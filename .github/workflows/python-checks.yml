@@ -1,4 +1,4 @@
-# CI for icd10-codes: code-health, ruff, ty + pytest and zizmor on every pull request and every push to main.
+# CI for icd10-codes: code-health, ruff, ty + pytest and zizmor on every pull request and every push to master.
 # Based on templates/github-actions/python-checks.yml in seanreed1111/claude-plugins-for-python-devs at 6d33d92.
 #
 # Rules this file follows, worth keeping when you edit it:
@@ -11,7 +11,7 @@ name: python-checks
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [master]
 
 permissions:
   contents: read

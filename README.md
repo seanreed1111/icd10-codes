@@ -296,7 +296,7 @@ uv run ty check src/ tests/
 
 ## Continuous integration
 
-`.github/workflows/python-checks.yml` runs on every pull request and every push to `main`:
+`.github/workflows/python-checks.yml` runs on every pull request and every push to `master`:
 
 | Job | What it checks |
 |-----|----------------|

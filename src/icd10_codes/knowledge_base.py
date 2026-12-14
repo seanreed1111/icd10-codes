@@ -5,13 +5,7 @@ from pathlib import Path
 
 import polars as pl
 
-# src/icd10_codes/knowledge_base.py -> repo root. The data folder lives in the repo, so this
-# works from a checkout (uv installs the package in editable mode). Moving the data location
-# into a setting is plan task 4.
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-PROCESSED = PROJECT_ROOT / "data" / "processed"
-CODES_FILE_NAME = "icd10cm-codes-enriched-April-1-2026.csv"
-CODES_FILE_PATH = PROCESSED / CODES_FILE_NAME
+from icd10_codes.settings import Settings
 
 
 @dataclass
@@ -31,8 +25,12 @@ class ICD10Code:
 
 
 class KnowledgeBase:
-    def __init__(self, file_path: Path = CODES_FILE_PATH) -> None:
-        self.file_path: Path = file_path
+    def __init__(self, file_path: Path | None = None) -> None:
+        """Load the enriched codes table (.parquet or .csv).
+
+        With no file_path, loads the release that Settings picks (ICD10_RELEASE).
+        """
+        self.file_path: Path = file_path or Settings().codes_path
         self.entries: list[ICD10Code] = self._construct_entries()
 
     # ------------------------------------------------------------------
@@ -63,7 +61,10 @@ class KnowledgeBase:
         ]
 
     def _construct_entries(self) -> list[ICD10Code]:
-        df = pl.read_csv(self.file_path)
+        if self.file_path.suffix == ".parquet":
+            df = pl.read_parquet(self.file_path)
+        else:
+            df = pl.read_csv(self.file_path)
         return KnowledgeBase._entries_from_df(df)
 
     # ------------------------------------------------------------------

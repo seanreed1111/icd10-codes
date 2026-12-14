@@ -1,11 +1,27 @@
 """CLI for looking up ICD-10-CM codes by natural-language condition description."""
 
+from datetime import date
+
 import typer
 
 from icd10_codes.knowledge_base import KnowledgeBase
+from icd10_codes.releases import Release
 from icd10_codes.retriever import TfidfRetriever
+from icd10_codes.settings import Settings
 
 app = typer.Typer(help="Look up ICD-10-CM codes by natural-language condition.")
+
+
+def release_warning(release: Release, today: date) -> str | None:
+    """A warning when the code set in use is not in effect on today's date."""
+    if release.is_effective_on(today):
+        return None
+    return (
+        f"Warning: ICD-10-CM {release.label} is effective "
+        f"{release.effective_from:%B %-d, %Y} to {release.effective_to:%B %-d, %Y}, "
+        f"not on {today:%B %-d, %Y}. Codes may be out of date; set ICD10_RELEASE to a "
+        "current release and run icd10-refresh-data."
+    )
 
 
 def _build_retriever() -> TfidfRetriever:
@@ -22,6 +38,9 @@ def search(
         False, "--siblings", "-s", help="Include sibling codes from the same category"
     ),
 ) -> None:
+    warning = release_warning(Settings().release_info, date.today())
+    if warning:
+        typer.echo(warning, err=True)
     retriever = _build_retriever()
 
     if siblings:

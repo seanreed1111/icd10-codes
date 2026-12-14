@@ -7,14 +7,17 @@ license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
+    "httpx2>=2.18.1",
     "numpy>=2.4.2",
     "polars>=1.38.1",
+    "pydantic-settings>=2.16.4",
     "scikit-learn>=1.8.0",
     "typer>=0.24.1",
 ]
 
 [project.scripts]
 icd10-search = "icd10_codes.cli:app"
+icd10-refresh-data = "icd10_codes.refresh:app"
 
 [build-system]
 requires = ["hatchling>=1.33.0"]

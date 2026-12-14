@@ -176,8 +176,8 @@ class TestSearchWithSiblings:
 
 @pytest.fixture(scope="session")
 def full_retriever() -> TfidfRetriever:
-    """Build retriever from the real enriched CSV (slow, cached per session)."""
-    kb = KnowledgeBase()  # uses default CODES_FILE_PATH
+    """Build retriever from the real processed data (slow, cached per session)."""
+    kb = KnowledgeBase()  # the release Settings picks (ICD10_RELEASE, default 2027)
     return TfidfRetriever(kb)
 
 

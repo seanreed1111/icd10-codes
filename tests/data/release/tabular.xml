@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ICD10CM.tabular>
+  <version>2027</version>
+  <chapter>
+    <name>1</name>
+    <desc>Certain infectious and parasitic diseases (A00-B99)</desc>
+    <section id="A00-A09">
+      <desc>Intestinal infectious diseases (A00-A09)</desc>
+      <diag>
+        <name>A00</name>
+        <desc>Cholera</desc>
+        <diag>
+          <name>A00.0</name>
+          <desc>Cholera due to Vibrio cholerae 01, biovar cholerae</desc>
+        </diag>
+      </diag>
+    </section>
+  </chapter>
+  <chapter>
+    <name>9</name>
+    <desc>Diseases of the circulatory system (I00-I99)</desc>
+    <section id="I10-I1A">
+      <desc>Hypertensive diseases (I10-I1A)</desc>
+      <diag>
+        <name>I10</name>
+        <desc>Essential (primary)
+          hypertension</desc>
+        <inclusionTerm>
+          <note>high blood pressure</note>
+        </inclusionTerm>
+      </diag>
+      <diag>
+        <name>I11</name>
+        <desc>Hypertensive heart disease</desc>
+      </diag>
+    </section>
+  </chapter>
+</ICD10CM.tabular>

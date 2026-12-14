@@ -1,4 +1,4 @@
-# ICD-10 Code Lookup
+# icd10-codes
 
 A tool for looking up ICD-10-CM diagnosis codes by natural-language condition description, designed for nurses and clinical staff. Given a condition (e.g., "acute respiratory failure"), it returns the best matching code along with its category description and sibling codes so the user can confirm the correct level of specificity.
 
@@ -260,16 +260,6 @@ results/
 | `aggregation` | `"max"` | How chunk scores are combined (`"max"`, `"mean"`, `"sum"`) |
 | `final_threshold` | 0.04 | Aggregated score must exceed this to enter the prediction set |
 
-### 5. Extract codes from external sources (optional)
-
-Scrapes additional codes from a website and two PDFs (Optum, LTC coding guides):
-
-```bash
-uv run python src/scripts/extract_icd10.py
-```
-
-PDF paths are hardcoded in the script and must exist locally. Output is written to `data/raw/icd10_codes-simplified.csv`.
-
 ## Running tests
 
 ```bash
@@ -283,6 +273,7 @@ The test suite covers:
 | `tests/test_knowledge_base.py` | `KnowledgeBase` CSV load, `save()` / `load_from_parquet()` round-trip, entry integrity |
 | `tests/test_retriever.py` | `TfidfRetriever.search()` ranking, scoring, edge cases; `search_with_siblings()` sibling correctness; integration tests against `tests/data/test_v1.json` |
 | `tests/test_cli.py` | CLI output format, `--top-k` / `-k` flag, `--siblings` / `-s` flag, no-results message |
+| `tests/test_parse_codiesp.py` | CodiEsp gold-label Parquet save / load round-trip |
 
 Useful flags:
 
@@ -293,11 +284,28 @@ uv run pytest --tb=short          # shorter tracebacks
 uv run pytest -x                  # stop after first failure
 ```
 
-## Type checking
+## Linting and type checking
 
 ```bash
-uv run ty check src/
+uv run ruff check .
+uv run ruff format --check .
+uv run ty check src/ tests/
 ```
+
+`src/pipeline_v5.py` is excluded from `ty` until its `NotImplemented` branches are removed (see `[tool.ty.src]` in `pyproject.toml`).
+
+## Continuous integration
+
+`.github/workflows/python-checks.yml` runs on every pull request and every push to `master`:
+
+| Job | What it checks |
+|-----|----------------|
+| `code-health` | Health score of each changed Python file, before and after (warn mode: reports, never fails) |
+| `ruff` | `ruff check` and `ruff format --check`, with the ruff version from `uv.lock` |
+| `ty-pytest` | `ty check src/ tests/` and `pytest`, after `uv sync --locked --all-groups` |
+| `zizmor` | The workflows themselves: unpinned actions, risky triggers, broad token permissions |
+
+Every action is pinned to a full commit SHA, the token is read-only, and no workflow uses `pull_request_target`.
 
 ## Project structure
 
@@ -306,7 +314,6 @@ data/
   raw/
     icd10cm-codes-April-1-2026.csv        # 74,719 billable codes (source of truth)
     icd10cm-categories-April-1-2026.csv   # 1,918 category codes with section/chapter
-    icd10_codes-simplified.csv            # Smaller set from extract_icd10.py
   processed/
     icd10cm-codes-enriched-April-1-2026.csv  # Joined output used by KnowledgeBase
   test-datasets/
@@ -320,12 +327,18 @@ src/
   retriever.py           # TfidfRetriever, SearchResult, SearchResultWithSiblings
   scripts/
     enrich_codes.py      # Joins codes → categories → writes processed CSV
-    extract_icd10.py     # Scrapes/extracts codes from web + PDFs
+    parse_codiesp.py     # CodiEsp dev split → gold codes per note (Parquet)
+    convert_cot_symp_to_json.py  # COT-SYMP Arrow files → JSON (uv run --group scripts ...)
   tfidf-demo/            # Step-by-step TF-IDF exploration scripts
 tests/
   test_cli.py            # CLI output format, flags, no-results behaviour
   test_knowledge_base.py # KnowledgeBase unit + round-trip tests
+  test_parse_codiesp.py  # CodiEsp parser round-trip tests
   test_retriever.py      # Retriever unit + integration tests
   data/
     test_v1.json         # Integration test cases (condition → expected_code)
 ```
+
+## License
+
+The code in this repository is released under the [MIT License](LICENSE). The ICD-10-CM files in `data/raw/` are public US government data from CDC/NCHS. The CodiEsp corpus in `data/test-datasets/codiesp/` keeps its own CC BY 4.0 license.

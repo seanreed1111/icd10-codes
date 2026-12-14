@@ -7,7 +7,7 @@ and per-document non-zero terms.
 import json
 from pathlib import Path
 
-import pandas as pd
+import polars as pl
 from sklearn.feature_extraction.text import TfidfVectorizer
 
 
@@ -30,17 +30,20 @@ def main() -> None:
 
     # --- IDF weights ---
     print("\n=== IDF Weights (most common to rarest) ===")
-    idf_series = pd.Series(vectorizer.idf_, index=features).sort_values()
+    idf = pl.DataFrame({"term": features, "idf": vectorizer.idf_}).sort("idf")
     print("Lowest IDF (most common):")
-    print(idf_series.head())
+    print(idf.head())
     print("\nHighest IDF (rarest):")
-    print(idf_series.tail())
+    print(idf.tail())
 
     # --- Dense view ---
     print("\n=== Dense TF-IDF Matrix ===")
     dense = X.toarray()
-    df = pd.DataFrame(dense, columns=features, index=codes)
-    print(df.round(3).to_string())
+    df = pl.DataFrame(dense.round(3), schema=list(features)).insert_column(
+        0, pl.Series("code", codes)
+    )
+    with pl.Config(tbl_cols=-1, tbl_rows=-1, tbl_width_chars=10_000):
+        print(df)
 
     # --- Sparsity ---
     total = X.shape[0] * X.shape[1]

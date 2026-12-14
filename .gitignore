@@ -148,3 +148,7 @@ $RECYCLE.BIN/
 .directory
 .Trash-*
 .nfs*
+
+# ── Claude Code ──
+# Personal, machine-specific permission list
+.claude/settings.local.json

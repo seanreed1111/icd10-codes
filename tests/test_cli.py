@@ -6,9 +6,9 @@ import polars as pl
 import pytest
 from typer.testing import CliRunner
 
-from cli import app
-from knowledge_base import KnowledgeBase
-from retriever import TfidfRetriever
+from icd10_codes.cli import app
+from icd10_codes.knowledge_base import KnowledgeBase
+from icd10_codes.retriever import TfidfRetriever
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -49,7 +49,7 @@ def patched_retriever(
 ) -> TfidfRetriever:
     """Replace _build_retriever with one backed by sample data."""
     retriever = TfidfRetriever(KnowledgeBase(sample_csv))
-    monkeypatch.setattr("cli._build_retriever", lambda: retriever)
+    monkeypatch.setattr("icd10_codes.cli._build_retriever", lambda: retriever)
     return retriever
 
 

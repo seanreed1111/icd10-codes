@@ -14,10 +14,14 @@ dependencies = [
 ]
 
 [project.scripts]
-icd10-search = "cli:app"
+icd10-search = "icd10_codes.cli:app"
 
-[tool.uv]
-package = true
+[build-system]
+requires = ["hatchling>=1.33.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/icd10_codes"]
 
 [tool.ruff]
 line-length = 88
@@ -39,7 +43,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["src"]
+known-first-party = ["icd10_codes"]
 
 [tool.ruff.format]
 # Ruff 0.17 also formats Python code blocks inside Markdown. Plans and notes keep their
@@ -50,17 +54,16 @@ indent-style = "space"
 
 [tool.ty.environment]
 python-version = "3.12"
-root = ["src", "tests"]
+root = ["src", "scripts", "examples", "tests"]
 
 [tool.ty.src]
-# pipeline_v5.py returns NotImplemented from every function when
+# scripts/pipeline_v5.py returns NotImplemented from every function when
 # IGNORE_THREE_CHARACTER_CODE is false, which ty rightly flags 17 times. Task 9 of the
 # modernization plan removes those branches; until then it is left out of ty.
-exclude = ["src/pipeline_v5.py"]
+exclude = ["scripts/pipeline_v5.py"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
 addopts = [
     # pytest-xdist: run tests in parallel across 2 cores of the CPU
     "-n", "2",
@@ -81,7 +84,7 @@ dev = [
     "pytest-sugar>=1.1.1",
     "pytest-xdist>=3.8.0",
 ]
-# Only for src/scripts/convert_cot_symp_to_json.py: uv run --group scripts python ...
+# Only for scripts/convert_cot_symp_to_json.py: uv run --group scripts python ...
 scripts = [
     "pyarrow>=23.0.0",
 ]

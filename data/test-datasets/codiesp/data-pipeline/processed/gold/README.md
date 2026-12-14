@@ -19,7 +19,7 @@ NLP for Spanish. The `devX.tsv` file contains annotation rows with columns:
 
 ## Processing Steps
 
-Performed by `src/scripts/parse_codiesp.py` (run from the project root):
+Performed by `src/icd10_codes/codiesp.py` (run from the project root):
 
 1. **Filter to text files only** — only rows whose `file_stem` matches a `.txt` file
    in `text_files_en/` are retained, discarding any annotations without a corresponding
@@ -45,7 +45,7 @@ Performed by `src/scripts/parse_codiesp.py` (run from the project root):
 Run from the project root:
 
 ```bash
-uv run python src/scripts/parse_codiesp.py
+uv run python -m icd10_codes.codiesp
 ```
 
 This overwrites `codiesp_ground_truth.parquet` in this directory.

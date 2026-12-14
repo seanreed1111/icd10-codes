@@ -9,7 +9,7 @@ from sklearn.metrics.pairwise import (
     linear_kernel,  # same as cosine similarity when l2 normalized
 )
 
-from knowledge_base import KnowledgeBase
+from icd10_codes.knowledge_base import KnowledgeBase
 
 
 @dataclass

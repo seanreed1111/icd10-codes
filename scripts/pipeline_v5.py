@@ -10,13 +10,12 @@ rather than a regular function argument. This is a deliberate deviation
 from PEP 8 to make the flag's special status visually distinct.
 
 Run from project root:
-    uv run python src/pipeline_v5.py
+    uv run python scripts/pipeline_v5.py
 """
 
 from __future__ import annotations
 
 import re
-import sys
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime
@@ -25,10 +24,8 @@ from typing import TYPE_CHECKING
 
 import polars as pl
 
-sys.path.insert(0, str(Path(__file__).parent))  # makes bare imports work
-
-from knowledge_base import KnowledgeBase
-from retriever import TfidfRetriever
+from icd10_codes.knowledge_base import KnowledgeBase
+from icd10_codes.retriever import TfidfRetriever
 
 if TYPE_CHECKING:
     from types import NotImplementedType

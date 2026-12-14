@@ -1,14 +1,9 @@
 """CLI for looking up ICD-10-CM codes by natural-language condition description."""
 
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).parent))  # makes bare imports work
-
 import typer
 
-from knowledge_base import KnowledgeBase
-from retriever import TfidfRetriever
+from icd10_codes.knowledge_base import KnowledgeBase
+from icd10_codes.retriever import TfidfRetriever
 
 app = typer.Typer(help="Look up ICD-10-CM codes by natural-language condition.")
 

@@ -1,33 +1,33 @@
+"""Load ICD-10-CM codes from the enriched CSV into dataclasses, with Parquet save and load."""
+
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import polars as pl
 
-PROJECT_ROOT = Path(__file__).parent.parent
+# src/icd10_codes/knowledge_base.py -> repo root. The data folder lives in the repo, so this
+# works from a checkout (uv installs the package in editable mode). Moving the data location
+# into a setting is plan task 4.
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 PROCESSED = PROJECT_ROOT / "data" / "processed"
 CODES_FILE_NAME = "icd10cm-codes-enriched-April-1-2026.csv"
 CODES_FILE_PATH = PROCESSED / CODES_FILE_NAME
 
 
 @dataclass
-class Category:
-    code: str
-    description: str
-
-
-@dataclass
-class Chapter:
-    code: str
-    description: str
-
-
-@dataclass
 class ICD10Code:
+    """One billable ICD-10-CM code.
+
+    category is the 3-character category code (A00 for A000) and chapter is the
+    chapter number (1 to 22). description_aliases holds other names for the code;
+    until synonyms are indexed (plan task 6) it holds only the description.
+    """
+
     code: str
     description: str
     description_aliases: list[str] = field(default_factory=list)
-    category: Category | None = field(default=None)
-    chapter: Chapter | None = field(default=None)
+    category: str | None = None
+    chapter: int | None = None
 
 
 class KnowledgeBase:
@@ -44,9 +44,14 @@ class KnowledgeBase:
         if (
             "description_aliases" not in df.columns
         ):  # no aliases yet; mirror description
-            df = df.with_columns(pl.col("description").alias("description_aliases"))
+            df = df.with_columns(
+                pl.concat_list(pl.col("description")).alias("description_aliases")
+            )
+        elif df.schema["description_aliases"] == pl.String:
+            # Parquet files written before aliases became a list hold one string.
+            df = df.with_columns(pl.concat_list(pl.col("description_aliases")))
         return [
-            ICD10Code(code, description, description_aliases, category, chapter)
+            ICD10Code(code, description, list(description_aliases), category, chapter)
             for code, description, description_aliases, category, chapter in zip(
                 df["ICD10-CM-CODE"],
                 df["description"],

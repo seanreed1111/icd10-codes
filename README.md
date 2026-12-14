@@ -44,13 +44,22 @@ Example output with `--siblings`:
 
 ## Data
 
-Raw reference data is sourced from the **CDC/NCHS ICD-10-CM April 1, 2026 release** (effective April 1 – September 30, 2026). The ICD-10-CM hierarchy has four levels:
+The code set is the **CDC/NCHS ICD-10-CM FY2027 release**, effective October 1, 2026 through September 30, 2027. The ICD-10-CM hierarchy has four levels:
 
 ```
-Chapter (22)  →  Section (297)  →  Category (1,918 three-char codes)  →  Code (74,719 billable codes)
+Chapter (@@CHAPTERS@@)  →  Section (@@SECTIONS@@)  →  Category (@@CATEGORIES@@ three-char codes)  →  Code (@@CODES@@ billable codes)
 ```
 
-The processed dataset (`data/processed/icd10cm-codes-enriched-April-1-2026.csv`) joins all 74,719 billable codes with their category, section, and chapter metadata.
+Which release the tool uses is a setting, not a file name:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `ICD10_RELEASE` | `2027` | Code-set release, a key of `RELEASES` in `src/icd10_codes/releases.py` |
+| `ICD10_DATA_DIR` | `data/` in the repo | Folder holding `raw/<release>/` and `processed/<release>/` |
+
+Set them in the environment or in a `.env` file. `icd10-search` prints a warning when the release in use is past its effective dates.
+
+`data/processed/2027/codes-enriched.parquet` joins every billable code with its category, section and chapter, and is what `KnowledgeBase` loads. `data/processed/2027/changes.md` lists the codes added, deleted and revised since the April 1, 2026 update.
 
 ## Setup
 
@@ -68,19 +77,26 @@ uv run pre-commit install
 
 ## Usage
 
-### 1. Build the enriched dataset
+### 1. Refresh the code set (once a year)
 
-Run once from the project root to join codes with category/section/chapter metadata:
+The processed data for the current release is committed, so you only need this when CDC publishes a new release (each October, and some Aprils). Add the release to `RELEASES` in `src/icd10_codes/releases.py` with its CMS zip URLs and effective dates, then:
 
 ```bash
-uv run python -m icd10_codes.enrich_codes
+# Download both zips from CMS and rebuild data/raw/<release>/ and data/processed/<release>/
+uv run icd10-refresh-data --release 2028 --compare-to data/raw/2027/codes.txt
+
+# Or, with the zips already downloaded
+uv run icd10-refresh-data --release 2028 \
+  --descriptions-zip 2028-code-descriptions-tabular-order.zip \
+  --tables-zip 2028-code-tables-tabular-index.zip \
+  --compare-to data/raw/2027/codes.txt
 ```
 
-This reads `data/raw/icd10cm-codes-April-1-2026.csv` and `data/raw/icd10cm-categories-April-1-2026.csv` and writes `data/processed/icd10cm-codes-enriched-April-1-2026.csv`.
+It keeps the codes file, tabular XML and index XML under fixed names in `data/raw/<release>/`, writes the enriched Parquet plus `categories.csv`, `sections.csv` and `chapters.csv` to `data/processed/<release>/`, and with `--compare-to` lists the added, deleted and revised codes in `changes.md`. Then set `ICD10_RELEASE` (or `DEFAULT_RELEASE`) to the new release and run the tests, which check that every expected code in `tests/data/test_v1.json` still exists.
 
 ### 2. Load the knowledge base
 
-`KnowledgeBase` reads the enriched CSV into a list of `ICD10Code` dataclass instances. Each entry carries: `code`, `description`, `description_aliases`, `category` (3-char code), and `chapter`.
+`KnowledgeBase` reads the enriched Parquet for the release in `ICD10_RELEASE` (or a CSV or Parquet path you pass) into a list of `ICD10Code` dataclass instances. Each entry carries: `code`, `description`, `description_aliases`, `category` (3-char code), and `chapter`.
 
 ```python
 from icd10_codes.knowledge_base import KnowledgeBase
@@ -99,7 +115,7 @@ from icd10_codes.knowledge_base import KnowledgeBase
 kb = KnowledgeBase()
 kb.save(Path("data/processed/kb.parquet"))
 
-# Later — skip re-parsing the CSV
+# Later, load the saved copy directly
 kb2 = KnowledgeBase.load_from_parquet(Path("data/processed/kb.parquet"))
 ```
 
@@ -107,7 +123,7 @@ kb2 = KnowledgeBase.load_from_parquet(Path("data/processed/kb.parquet"))
 
 #### How it works
 
-`TfidfRetriever` (`src/icd10_codes/retriever.py`) fits a **TF-IDF vectorizer** over all 74,719 code descriptions at construction time and answers queries with **cosine similarity**.
+`TfidfRetriever` (`src/icd10_codes/retriever.py`) fits a **TF-IDF vectorizer** over all @@CODES@@ code descriptions at construction time and answers queries with **cosine similarity**.
 
 **Vectorizer configuration:**
 
@@ -203,7 +219,7 @@ uv run python scripts/pipeline_v5.py
 ```
 
 The script:
-1. Loads the KB (74,719 codes) and builds the TF-IDF index **once**
+1. Loads the KB (@@CODES@@ codes) and builds the TF-IDF index **once**
 2. Runs a **baseline** config (default parameters)
 3. Runs a **27-config parameter sweep** over `window ∈ {2,3,5}`, `top_k ∈ {5,10,20}`, `threshold ∈ {0.03,0.05,0.08}` — reusing the same index throughout
 4. Prints a `Best:` summary line to stdout
@@ -216,7 +232,7 @@ Console output looks like:
 Multi-Label ICD-10 Retrieval - v5 Evaluation
 ========================================================================
 Documents: 250
-KB size: 74,719
+KB size: @@CODES@@
 
 Building TF-IDF index...
 
@@ -311,11 +327,14 @@ Every action is pinned to a full commit SHA, the token is read-only, and no work
 
 ```
 data/
-  raw/
-    icd10cm-codes-April-1-2026.csv        # 74,719 billable codes (source of truth)
-    icd10cm-categories-April-1-2026.csv   # 1,918 category codes with section/chapter
-  processed/
-    icd10cm-codes-enriched-April-1-2026.csv  # Joined output used by KnowledgeBase
+  raw/2027/
+    codes.txt            # @@CODES@@ billable codes as CDC publishes them
+    tabular.xml          # Tabular list: chapters, sections, categories, notes
+    index.xml            # Alphabetic index (not read yet)
+  processed/2027/
+    codes-enriched.parquet  # Joined output used by KnowledgeBase
+    categories.csv, sections.csv, chapters.csv
+    changes.md           # Codes added, deleted and revised since April 1, 2026
   test-datasets/
     codiesp/                              # CodiEsp CLEF eHealth 2020 dev split
 results/
@@ -330,15 +349,23 @@ src/
     cli.py               # Typer CLI behind `icd10-search`: --top-k and --siblings flags
     knowledge_base.py    # KnowledgeBase and the ICD10Code dataclass
     retriever.py         # TfidfRetriever, SearchResult, SearchResultWithSiblings
-    enrich_codes.py      # Joins codes → categories → writes processed CSV
+    settings.py          # ICD10_RELEASE and ICD10_DATA_DIR (pydantic-settings)
+    releases.py          # Known releases: effective dates and CMS download URLs
+    cdc_files.py         # Parse the codes .txt and tabular XML; enrich; diff releases
+    refresh.py           # `icd10-refresh-data`: download, unpack, rebuild processed data
     codiesp.py           # CodiEsp dev split → gold codes per note (Parquet)
 tests/
   test_cli.py            # CLI output format, flags, no-results behaviour
   test_knowledge_base.py # KnowledgeBase unit + round-trip tests
   test_parse_codiesp.py  # CodiEsp parser round-trip tests
   test_retriever.py      # Retriever unit + integration tests
+  test_cdc_files.py      # Parsing the CDC codes file and tabular XML, enrich, diff
+  test_refresh.py        # icd10-refresh-data on small fake CMS zips (no network)
+  test_settings.py       # ICD10_RELEASE and ICD10_DATA_DIR
+  test_release_data.py   # Committed release data: counts and every test_v1 code present
   data/
     test_v1.json         # Integration test cases (condition → expected_code)
+    release/             # Tiny codes.txt, tabular.xml and index.xml fixtures
 ```
 
 ## License

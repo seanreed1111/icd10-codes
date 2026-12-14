@@ -1,0 +1,44 @@
+"""Checks on the committed data for the default release."""
+
+import json
+from pathlib import Path
+
+import polars as pl
+import pytest
+
+from icd10_codes.cdc_files import CODE_COLUMN, read_codes_txt
+from icd10_codes.settings import Settings
+
+TEST_CASES = Path(__file__).parent / "data" / "test_v1.json"
+
+
+@pytest.fixture(scope="module")
+def settings() -> Settings:
+    return Settings(_env_file=None)
+
+
+@pytest.fixture(scope="module")
+def enriched(settings: Settings) -> pl.DataFrame:
+    return pl.read_parquet(settings.codes_path)
+
+
+def test_enriched_matches_raw_codes(settings: Settings, enriched: pl.DataFrame) -> None:
+    raw = read_codes_txt(settings.raw_dir / "codes.txt")
+    assert enriched.height == raw.height
+    assert set(enriched[CODE_COLUMN]) == set(raw[CODE_COLUMN])
+
+
+def test_every_code_has_a_category_section_and_chapter(enriched: pl.DataFrame) -> None:
+    for column in ("category_code", "category_description", "section", "chapter"):
+        assert enriched[column].null_count() == 0, column
+
+
+def test_every_test_v1_code_is_in_the_release(enriched: pl.DataFrame) -> None:
+    expected = {case["expected_code"] for case in json.loads(TEST_CASES.read_text())}
+    missing = expected - set(enriched[CODE_COLUMN])
+    assert not missing, f"test_v1.json codes not in this release: {sorted(missing)}"
+
+
+def test_processed_tables_exist(settings: Settings) -> None:
+    for name in ("categories.csv", "sections.csv", "chapters.csv"):
+        assert (settings.processed_dir / name).is_file(), name

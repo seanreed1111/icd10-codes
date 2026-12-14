@@ -19,8 +19,8 @@ uv sync
 # Search from the terminal (entry point icd10-search = icd10_codes.cli:app)
 uv run icd10-search "type 2 diabetes with hyperglycemia" -k 3 -s
 
-# Rebuild the enriched dataset (run from the project root: paths are relative)
-uv run python -m icd10_codes.enrich_codes
+# Rebuild a release's data from the CMS zips (downloads them unless both zips are given)
+uv run icd10-refresh-data --release 2027 --descriptions-zip D.zip --tables-zip T.zip --compare-to OLD_codes.txt
 
 # Multi-label evaluation on CodiEsp (slow: 5 to 15 minutes)
 uv run python scripts/pipeline_v5.py
@@ -36,10 +36,11 @@ uv run pytest
 
 ### Lookup path
 
-- `src/icd10_codes/enrich_codes.py` joins `data/raw/icd10cm-codes-April-1-2026.csv` to `data/raw/icd10cm-categories-April-1-2026.csv` on `code[:3]` with polars and writes `data/processed/icd10cm-codes-enriched-April-1-2026.csv`.
-- `src/icd10_codes/knowledge_base.py`: `KnowledgeBase` loads the enriched CSV into `ICD10Code` dataclasses and can save to and load from Parquet.
+- `src/icd10_codes/settings.py`: pydantic-settings `Settings` with `ICD10_RELEASE` (default `2027`, must be a key of `RELEASES` in `releases.py`) and `ICD10_DATA_DIR` (default `data/`). Paths are `data/raw/<release>/` and `data/processed/<release>/`.
+- `src/icd10_codes/refresh.py` (`icd10-refresh-data`): downloads the two CMS zips with httpx2 (or takes local zips), keeps `codes.txt`, `tabular.xml` and `index.xml` in `data/raw/<release>/`, and writes `codes-enriched.parquet`, `categories.csv`, `sections.csv`, `chapters.csv` and, with `--compare-to`, `changes.md` to `data/processed/<release>/`. Parsing and the `code[:3]` join live in `cdc_files.py` (polars).
+- `src/icd10_codes/knowledge_base.py`: `KnowledgeBase` loads `Settings().codes_path` (or a CSV/Parquet path you pass) into `ICD10Code` dataclasses and can save to and load from Parquet.
 - `src/icd10_codes/retriever.py`: `TfidfRetriever` fits a scikit-learn `TfidfVectorizer` and ranks codes by cosine similarity. `search_with_siblings` adds every code in the same 3-character category.
-- `src/icd10_codes/cli.py`: Typer CLI behind the `icd10-search` command. It rebuilds the index on every call.
+- `src/icd10_codes/cli.py`: Typer CLI behind the `icd10-search` command. It rebuilds the index on every call and warns on stderr when the release is past its effective dates.
 
 ### Research path
 
@@ -49,17 +50,18 @@ uv run pytest
 ### ICD-10-CM hierarchy
 
 ```
-Chapter (22)  →  Section (297)  →  Category (1,918, 3-char codes)  →  Code (74,719, 4–7 chars)
+Chapter (@@CHAPTERS@@)  →  Section (@@SECTIONS@@)  →  Category (@@CATEGORIES@@, 3-char codes)  →  Code (@@CODES@@, 4–7 chars)
 ```
 
 ## Key file paths
 
 | Path | Contents |
 |------|----------|
-| `data/raw/icd10cm-codes-April-1-2026.csv` | 74,719 billable codes (source of truth) |
-| `data/raw/icd10cm-categories-April-1-2026.csv` | 1,918 category codes with section and chapter |
-| `data/raw/xml/` | CDC tabular, index, drug, neoplasm and external-cause XML (not read by any code yet) |
-| `data/processed/icd10cm-codes-enriched-April-1-2026.csv` | Joined output used by `KnowledgeBase` |
+| `data/raw/2027/codes.txt` | @@CODES@@ billable codes as CDC publishes them (source of truth) |
+| `data/raw/2027/tabular.xml` | Tabular list: chapters, sections, categories |
+| `data/raw/2027/index.xml` | Alphabetic index (not read by any code yet) |
+| `data/processed/2027/codes-enriched.parquet` | Joined output used by `KnowledgeBase` |
+| `data/processed/2027/changes.md` | Codes added, deleted and revised since April 1, 2026 |
 | `data/test-datasets/codiesp/` | CodiEsp corpus (CC BY 4.0) |
 | `tests/data/test_v1.json` | Integration cases (`condition`, `expected_code`) |
 | `.github/workflows/python-checks.yml` | CI: code-health, ruff, ty + pytest, zizmor |
@@ -71,5 +73,5 @@ Chapter (22)  →  Section (297)  →  Category (1,918, 3-char codes)  →  Code
 - Ruff formats only `.py` files here; Markdown is excluded under `[tool.ruff.format]`.
 - Pre-commit runs `ruff-check` (not the legacy `ruff` hook id) and `ruff-format`. Install with `uv run pre-commit install`. Keep the hook's `rev` equal to the ruff version in `uv.lock`.
 - GitHub Actions: pin every action to a full commit SHA, keep `permissions: contents: read`, use `persist-credentials: false` on checkout, and never use `pull_request_target`. zizmor fails CI on findings.
-- Raw data is the CDC/NCHS ICD-10-CM April 1, 2026 update. The FY2027 release replaced it on October 1, 2026.
+- Raw data is the CDC/NCHS ICD-10-CM FY2027 release, effective October 1, 2026 through September 30, 2027. A new release goes in `RELEASES`, then `icd10-refresh-data`, then `DEFAULT_RELEASE`.
 - Code is MIT licensed (`LICENSE`).

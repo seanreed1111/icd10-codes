@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- **Breaking:** the code is now an installable package, `icd10_codes`, built with hatchling. Import `icd10_codes.knowledge_base`, `icd10_codes.retriever` and `icd10_codes.cli` instead of the bare module names, and run the CLI as `uv run icd10-search` instead of `python src/cli.py`
+- Move `src/scripts/enrich_codes.py` to `icd10_codes.enrich_codes` and `src/scripts/parse_codiesp.py` to `icd10_codes.codiesp` (run with `python -m`); move `src/pipeline_v5.py` and `convert_cot_symp_to_json.py` to `scripts/`, and the TF-IDF teaching scripts to `examples/tfidf-demo/`
+- `ICD10Code.category` is typed as the 3-character category code (`str`), `chapter` as the chapter number (`int`), and `description_aliases` is a `list[str]`; Parquet files written with string aliases still load
+- Remove the unused `Category` and `Chapter` dataclasses
+- CI builds the wheel and checks that it ships only the `icd10_codes` package; `ty` also checks `scripts/` and `examples/`
+
 ## [Unreleased] - 2026-02-27
 
 ### Added

@@ -8,21 +8,21 @@ After running `uv sync` and building the enriched dataset (see [Setup](#setup) a
 
 ```bash
 # Basic search — returns top 5 matches ranked by cosine similarity
-uv run python src/cli.py "type 2 diabetes with hyperglycemia"
+uv run icd10-search "type 2 diabetes with hyperglycemia"
 
 # Limit results
-uv run python src/cli.py "acute respiratory failure" --top-k 3
-uv run python src/cli.py "acute respiratory failure" -k 3
+uv run icd10-search "acute respiratory failure" --top-k 3
+uv run icd10-search "acute respiratory failure" -k 3
 
 # Include sibling codes from the same 3-char category
-uv run python src/cli.py "cholera unspecified" --siblings
-uv run python src/cli.py "cholera unspecified" -s
+uv run icd10-search "cholera unspecified" --siblings
+uv run icd10-search "cholera unspecified" -s
 
 # Combine flags
-uv run python src/cli.py "chronic obstructive pulmonary disease" -k 3 -s
+uv run icd10-search "chronic obstructive pulmonary disease" -k 3 -s
 ```
 
-If the package entry point is installed (`uv run` installs it automatically):
+`uv sync` installs the `icd10_codes` package and its `icd10-search` command into the project's virtual environment, so with that environment active you can drop `uv run`:
 
 ```bash
 icd10-search "type 2 diabetes with hyperglycemia" -k 3 -s
@@ -73,7 +73,7 @@ uv run pre-commit install
 Run once from the project root to join codes with category/section/chapter metadata:
 
 ```bash
-uv run python src/scripts/enrich_codes.py
+uv run python -m icd10_codes.enrich_codes
 ```
 
 This reads `data/raw/icd10cm-codes-April-1-2026.csv` and `data/raw/icd10cm-categories-April-1-2026.csv` and writes `data/processed/icd10cm-codes-enriched-April-1-2026.csv`.
@@ -83,7 +83,7 @@ This reads `data/raw/icd10cm-codes-April-1-2026.csv` and `data/raw/icd10cm-categ
 `KnowledgeBase` reads the enriched CSV into a list of `ICD10Code` dataclass instances. Each entry carries: `code`, `description`, `description_aliases`, `category` (3-char code), and `chapter`.
 
 ```python
-from src.knowledge_base import KnowledgeBase
+from icd10_codes.knowledge_base import KnowledgeBase
 
 kb = KnowledgeBase()
 print(kb.entries[0])
@@ -94,7 +94,7 @@ The knowledge base can be serialised to Parquet for fast subsequent loads:
 
 ```python
 from pathlib import Path
-from src.knowledge_base import KnowledgeBase
+from icd10_codes.knowledge_base import KnowledgeBase
 
 kb = KnowledgeBase()
 kb.save(Path("data/processed/kb.parquet"))
@@ -107,7 +107,7 @@ kb2 = KnowledgeBase.load_from_parquet(Path("data/processed/kb.parquet"))
 
 #### How it works
 
-`TfidfRetriever` (`src/retriever.py`) fits a **TF-IDF vectorizer** over all 74,719 code descriptions at construction time and answers queries with **cosine similarity**.
+`TfidfRetriever` (`src/icd10_codes/retriever.py`) fits a **TF-IDF vectorizer** over all 74,719 code descriptions at construction time and answers queries with **cosine similarity**.
 
 **Vectorizer configuration:**
 
@@ -149,8 +149,8 @@ class SearchResultWithSiblings:
 #### Usage
 
 ```python
-from src.knowledge_base import KnowledgeBase
-from src.retriever import TfidfRetriever
+from icd10_codes.knowledge_base import KnowledgeBase
+from icd10_codes.retriever import TfidfRetriever
 
 kb = KnowledgeBase()
 retriever = TfidfRetriever(kb)
@@ -181,7 +181,7 @@ for r in results:
 
 ### 4. Multi-label evaluation pipeline
 
-`src/pipeline_v5.py` evaluates the retrieval system's ability to predict **sets** of ICD-10-CM codes for full clinical notes. It runs over the 250-document CodiEsp dev split and reports macro-averaged precision, recall, and F1.
+`scripts/pipeline_v5.py` evaluates the retrieval system's ability to predict **sets** of ICD-10-CM codes for full clinical notes. It runs over the 250-document CodiEsp dev split and reports macro-averaged precision, recall, and F1.
 
 #### How it works
 
@@ -199,7 +199,7 @@ Three-character category codes are discarded throughout. Only 4–7 character bi
 
 ```bash
 # From project root — takes 5–15 minutes
-uv run python src/pipeline_v5.py
+uv run python scripts/pipeline_v5.py
 ```
 
 The script:
@@ -289,10 +289,10 @@ uv run pytest -x                  # stop after first failure
 ```bash
 uv run ruff check .
 uv run ruff format --check .
-uv run ty check src/ tests/
+uv run ty check src/ scripts/ examples/ tests/
 ```
 
-`src/pipeline_v5.py` is excluded from `ty` until its `NotImplemented` branches are removed (see `[tool.ty.src]` in `pyproject.toml`).
+`scripts/pipeline_v5.py` is excluded from `ty` until its `NotImplemented` branches are removed (see `[tool.ty.src]` in `pyproject.toml`).
 
 ## Continuous integration
 
@@ -302,7 +302,7 @@ uv run ty check src/ tests/
 |-----|----------------|
 | `code-health` | Health score of each changed Python file, before and after (warn mode: reports, never fails) |
 | `ruff` | `ruff check` and `ruff format --check`, with the ruff version from `uv.lock` |
-| `ty-pytest` | `ty check src/ tests/` and `pytest`, after `uv sync --locked --all-groups` |
+| `ty-pytest` | `ty check src/ scripts/ examples/ tests/` and `pytest`, after `uv sync --locked --all-groups` |
 | `zizmor` | The workflows themselves: unpinned actions, risky triggers, broad token permissions |
 
 Every action is pinned to a full commit SHA, the token is read-only, and no workflow uses `pull_request_target`.
@@ -320,16 +320,18 @@ data/
     codiesp/                              # CodiEsp CLEF eHealth 2020 dev split
 results/
   pipeline_v5_<timestamp>.md             # Evaluation reports (one per run)
-src/
-  cli.py                 # Typer CLI — `search` command with --top-k and --siblings flags
-  knowledge_base.py      # KnowledgeBase, ICD10Code, Category, Chapter dataclasses
-  pipeline_v5.py         # Multi-label evaluation pipeline with parameter sweep
-  retriever.py           # TfidfRetriever, SearchResult, SearchResultWithSiblings
-  scripts/
-    enrich_codes.py      # Joins codes → categories → writes processed CSV
-    parse_codiesp.py     # CodiEsp dev split → gold codes per note (Parquet)
-    convert_cot_symp_to_json.py  # COT-SYMP Arrow files → JSON (uv run --group scripts ...)
+examples/
   tfidf-demo/            # Step-by-step TF-IDF exploration scripts
+scripts/
+  pipeline_v5.py         # Multi-label CodiEsp evaluation with parameter sweep (research)
+  convert_cot_symp_to_json.py  # COT-SYMP Arrow files → JSON (uv run --group scripts ...)
+src/
+  icd10_codes/           # the installable package
+    cli.py               # Typer CLI behind `icd10-search`: --top-k and --siblings flags
+    knowledge_base.py    # KnowledgeBase and the ICD10Code dataclass
+    retriever.py         # TfidfRetriever, SearchResult, SearchResultWithSiblings
+    enrich_codes.py      # Joins codes → categories → writes processed CSV
+    codiesp.py           # CodiEsp dev split → gold codes per note (Parquet)
 tests/
   test_cli.py            # CLI output format, flags, no-results behaviour
   test_knowledge_base.py # KnowledgeBase unit + round-trip tests

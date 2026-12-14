@@ -6,8 +6,8 @@ from pathlib import Path
 import polars as pl
 import pytest
 
-from knowledge_base import KnowledgeBase
-from retriever import SearchResult, SearchResultWithSiblings, TfidfRetriever
+from icd10_codes.knowledge_base import KnowledgeBase
+from icd10_codes.retriever import SearchResult, SearchResultWithSiblings, TfidfRetriever
 
 # ---------------------------------------------------------------------------
 # Fixtures

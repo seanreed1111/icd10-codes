@@ -5,7 +5,7 @@ from pathlib import Path
 import polars as pl
 import pytest
 
-from knowledge_base import ICD10Code, KnowledgeBase
+from icd10_codes.knowledge_base import ICD10Code, KnowledgeBase
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -147,3 +147,40 @@ def test_roundtrip_specific_entry(saved_parquet: Path) -> None:
     assert entry.description == "Cholera, unspecified"
     assert entry.category == "A00"
     assert entry.chapter == 1
+
+
+# ---------------------------------------------------------------------------
+# Field types
+# ---------------------------------------------------------------------------
+
+
+def test_description_aliases_is_list_of_descriptions(kb: KnowledgeBase) -> None:
+    """Until synonyms are indexed, each code's only alias is its own description."""
+    for entry in kb.entries:
+        assert entry.description_aliases == [entry.description]
+
+
+def test_category_and_chapter_types(kb: KnowledgeBase) -> None:
+    for entry in kb.entries:
+        assert entry.category == entry.code[:3]
+        assert isinstance(entry.chapter, int)
+
+
+def test_load_parquet_with_string_aliases(tmp_path: Path) -> None:
+    """Parquet files written before aliases became a list still load, as one-item lists."""
+    path = tmp_path / "old.parquet"
+    pl.DataFrame(
+        {
+            "ICD10-CM-CODE": ["A000"],
+            "description": ["Cholera due to Vibrio cholerae 01, biovar cholerae"],
+            "description_aliases": [
+                "Cholera due to Vibrio cholerae 01, biovar cholerae"
+            ],
+            "category_code": ["A00"],
+            "chapter": [1],
+        }
+    ).write_parquet(path)
+    loaded = KnowledgeBase.load_from_parquet(path)
+    assert loaded.entries[0].description_aliases == [
+        "Cholera due to Vibrio cholerae 01, biovar cholerae"
+    ]

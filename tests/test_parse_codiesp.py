@@ -5,7 +5,7 @@ from pathlib import Path
 import polars as pl
 import pytest
 
-from scripts.parse_codiesp import load_from_parquet, save_to_parquet
+from icd10_codes.codiesp import load_from_parquet, save_to_parquet
 
 SAMPLE_RESULTS: list[tuple[str, str]] = [
     ("S0010", "M545;M791"),

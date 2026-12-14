@@ -54,8 +54,8 @@ jobs:
           version-file: uv.lock
           args: format --check
 
-  # ty and pytest against the locked environment. --all-groups brings in pyarrow so ty can resolve
-  # src/scripts/convert_cot_symp_to_json.py.
+  # ty, pytest and a wheel build against the locked environment. --all-groups brings in pyarrow so ty
+  # can resolve scripts/convert_cot_symp_to_json.py.
   ty-pytest:
     runs-on: ubuntu-latest
     env:
@@ -73,9 +73,13 @@ jobs:
       - name: Install
         run: uv sync --locked --all-groups
       - name: ty
-        run: uv run ty check src/ tests/ --output-format github
+        run: uv run ty check src/ scripts/ examples/ tests/ --output-format github
       - name: pytest
         run: uv run pytest
+      - name: Build wheel and check its contents
+        run: |
+          uv build --wheel --out-dir dist
+          uv run python scripts/check_wheel.py dist/*.whl
 
   # zizmor audits the workflows themselves, this file included. Any finding fails the job.
   # advanced-security: false keeps results in the log and as annotations, so no write permission is needed.

@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Look up ICD-10-CM diagnosis codes from a natural-language condition description, for nurses and clinical staff. A search returns the best matching codes with their category description and the sibling codes in the same 3-character category, so the user can confirm the right level of specificity. The tool suggests codes; a person confirms them.
 
-A second, research path (`src/pipeline_v5.py`) tries to predict every code for a whole clinical note from the CodiEsp benchmark.
+A second, research path (`scripts/pipeline_v5.py`) tries to predict every code for a whole clinical note from the CodiEsp benchmark.
 
 ## Commands
 
@@ -16,19 +16,19 @@ This project uses `uv` for dependencies, `ruff` for lint and format, `ty` for ty
 # Install dependencies (add --all-groups for pyarrow, used by convert_cot_symp_to_json.py)
 uv sync
 
-# Search from the terminal (entry point icd10-search = cli:app)
+# Search from the terminal (entry point icd10-search = icd10_codes.cli:app)
 uv run icd10-search "type 2 diabetes with hyperglycemia" -k 3 -s
 
 # Rebuild the enriched dataset (run from the project root: paths are relative)
-uv run python src/scripts/enrich_codes.py
+uv run python -m icd10_codes.enrich_codes
 
 # Multi-label evaluation on CodiEsp (slow: 5 to 15 minutes)
-uv run python src/pipeline_v5.py
+uv run python scripts/pipeline_v5.py
 
 # Lint, format, types, tests (the same checks CI runs)
 uv run ruff check .
 uv run ruff format --check .
-uv run ty check src/ tests/
+uv run ty check src/ scripts/ examples/ tests/
 uv run pytest
 ```
 
@@ -36,15 +36,15 @@ uv run pytest
 
 ### Lookup path
 
-- `src/scripts/enrich_codes.py` joins `data/raw/icd10cm-codes-April-1-2026.csv` to `data/raw/icd10cm-categories-April-1-2026.csv` on `code[:3]` with polars and writes `data/processed/icd10cm-codes-enriched-April-1-2026.csv`.
-- `src/knowledge_base.py`: `KnowledgeBase` loads the enriched CSV into `ICD10Code` dataclasses and can save to and load from Parquet.
-- `src/retriever.py`: `TfidfRetriever` fits a scikit-learn `TfidfVectorizer` and ranks codes by cosine similarity. `search_with_siblings` adds every code in the same 3-character category.
-- `src/cli.py`: Typer CLI behind the `icd10-search` command. It rebuilds the index on every call.
+- `src/icd10_codes/enrich_codes.py` joins `data/raw/icd10cm-codes-April-1-2026.csv` to `data/raw/icd10cm-categories-April-1-2026.csv` on `code[:3]` with polars and writes `data/processed/icd10cm-codes-enriched-April-1-2026.csv`.
+- `src/icd10_codes/knowledge_base.py`: `KnowledgeBase` loads the enriched CSV into `ICD10Code` dataclasses and can save to and load from Parquet.
+- `src/icd10_codes/retriever.py`: `TfidfRetriever` fits a scikit-learn `TfidfVectorizer` and ranks codes by cosine similarity. `search_with_siblings` adds every code in the same 3-character category.
+- `src/icd10_codes/cli.py`: Typer CLI behind the `icd10-search` command. It rebuilds the index on every call.
 
 ### Research path
 
-- `src/scripts/parse_codiesp.py` turns the CodiEsp dev split into a Parquet of gold codes per note.
-- `src/pipeline_v5.py` splits notes into sentence windows, searches each, merges scores, sweeps settings and writes a markdown report to `results/`.
+- `src/icd10_codes/codiesp.py` turns the CodiEsp dev split into a Parquet of gold codes per note.
+- `scripts/pipeline_v5.py` splits notes into sentence windows, searches each, merges scores, sweeps settings and writes a markdown report to `results/`.
 
 ### ICD-10-CM hierarchy
 
@@ -67,7 +67,7 @@ Chapter (22)  →  Section (297)  →  Category (1,918, 3-char codes)  →  Code
 ## Notes
 
 - Use **polars** for all data processing. Do not use pandas.
-- `ty` (not mypy) is the type checker; config is under `[tool.ty]` in `pyproject.toml`. `src/pipeline_v5.py` is excluded until its `NotImplemented` branches are removed.
+- `ty` (not mypy) is the type checker; config is under `[tool.ty]` in `pyproject.toml`. `scripts/pipeline_v5.py` is excluded until its `NotImplemented` branches are removed.
 - Ruff formats only `.py` files here; Markdown is excluded under `[tool.ruff.format]`.
 - Pre-commit runs `ruff-check` (not the legacy `ruff` hook id) and `ruff-format`. Install with `uv run pre-commit install`. Keep the hook's `rev` equal to the ruff version in `uv.lock`.
 - GitHub Actions: pin every action to a full commit SHA, keep `permissions: contents: read`, use `persist-credentials: false` on checkout, and never use `pull_request_target`. zizmor fails CI on findings.

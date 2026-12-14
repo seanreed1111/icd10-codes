@@ -4,83 +4,72 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project purpose
 
-Build a tool that lets nurses look up ICD-10-CM diagnosis codes by natural-language condition description. The goal is to return the best matching code along with its category description and sibling codes within that category, so the nurse can confirm the correct code.
+Look up ICD-10-CM diagnosis codes from a natural-language condition description, for nurses and clinical staff. A search returns the best matching codes with their category description and the sibling codes in the same 3-character category, so the user can confirm the right level of specificity. The tool suggests codes; a person confirms them.
+
+A second, research path (`src/pipeline_v5.py`) tries to predict every code for a whole clinical note from the CodiEsp benchmark.
 
 ## Commands
 
-This project uses `uv` for dependency management and `ty` for type checking.
+This project uses `uv` for dependencies, `ruff` for lint and format, `ty` for types and `pytest` for tests. Dev tools live in the `dev` dependency group, which `uv sync` installs by default.
 
 ```bash
-# Install dependencies
+# Install dependencies (add --all-groups for pyarrow, used by convert_cot_symp_to_json.py)
 uv sync
 
-# Run a script
-uv run python src/codes.py
+# Search from the terminal (entry point icd10-search = cli:app)
+uv run icd10-search "type 2 diabetes with hyperglycemia" -k 3 -s
+
+# Rebuild the enriched dataset (run from the project root: paths are relative)
 uv run python src/scripts/enrich_codes.py
-uv run python src/scripts/extract_icd10.py
 
-# Type check
+# Multi-label evaluation on CodiEsp (slow: 5 to 15 minutes)
+uv run python src/pipeline_v5.py
+
+# Lint, format, types, tests (the same checks CI runs)
+uv run ruff check .
+uv run ruff format --check .
 uv run ty check src/ tests/
-
-# Run tests (pytest is a dependency; no test files yet beyond test_data.json)
 uv run pytest
 ```
 
 ## Architecture
 
-### Data pipeline (two-stage)
+### Lookup path
 
-**Stage 1 — Extraction** (`src/scripts/extract_icd10.py`): Scrapes ICD-10 codes from a website and two PDFs (Optum, LTC), deduplicates by normalized code, and writes `data/raw/icd10_codes-simplified.csv`.
+- `src/scripts/enrich_codes.py` joins `data/raw/icd10cm-codes-April-1-2026.csv` to `data/raw/icd10cm-categories-April-1-2026.csv` on `code[:3]` with polars and writes `data/processed/icd10cm-codes-enriched-April-1-2026.csv`.
+- `src/knowledge_base.py`: `KnowledgeBase` loads the enriched CSV into `ICD10Code` dataclasses and can save to and load from Parquet.
+- `src/retriever.py`: `TfidfRetriever` fits a scikit-learn `TfidfVectorizer` and ranks codes by cosine similarity. `search_with_siblings` adds every code in the same 3-character category.
+- `src/cli.py`: Typer CLI behind the `icd10-search` command. It rebuilds the index on every call.
 
-**Stage 2 — Enrichment** (`src/scripts/enrich_codes.py`): Joins the full 74,719-row codes CSV to the categories CSV (left join on first 3 chars of code), then writes the enriched result to `data/processed/icd10cm-codes-enriched-April-1-2026.csv`. Run this from the project root.
+### Research path
 
-### Knowledge base (`src/codes.py`)
+- `src/scripts/parse_codiesp.py` turns the CodiEsp dev split into a Parquet of gold codes per note.
+- `src/pipeline_v5.py` splits notes into sentence windows, searches each, merges scores, sweeps settings and writes a markdown report to `results/`.
 
-`KnowledgeBase` reads the enriched CSV and populates a list of `ICD10Code` dataclass instances. Each `ICD10Code` holds: `code`, `description`, `description_aliases`, a `Category` object, and a `Chapter` (stored as a raw string from the CSV for now). This is the main in-memory representation for search.
-
-### ICD-10-CM hierarchy (from `data/raw/`)
+### ICD-10-CM hierarchy
 
 ```
 Chapter (22)  →  Section (297)  →  Category (1,918, 3-char codes)  →  Code (74,719, 4–7 chars)
 ```
-
-The enriched CSV (`data/processed/`) combines the codes level with category, section, and chapter metadata. Joining is done by taking `code[:3]` as the category key.
-
-### Search design intent (`thoughts/search-thoughts.md`)
-
-When returning a code lookup result, also return the category description and all sibling codes in that category so the nurse can confirm the right specificity.
 
 ## Key file paths
 
 | Path | Contents |
 |------|----------|
 | `data/raw/icd10cm-codes-April-1-2026.csv` | 74,719 billable codes (source of truth) |
-| `data/raw/icd10cm-categories-April-1-2026.csv` | 1,918 category codes with section/chapter |
+| `data/raw/icd10cm-categories-April-1-2026.csv` | 1,918 category codes with section and chapter |
+| `data/raw/xml/` | CDC tabular, index, drug, neoplasm and external-cause XML (not read by any code yet) |
 | `data/processed/icd10cm-codes-enriched-April-1-2026.csv` | Joined output used by `KnowledgeBase` |
-| `data/raw/icd10_codes-simplified.csv` | Smaller set scraped/extracted by `extract_icd10.py` |
-| `tests/test_data.json` | Sample search test cases (`expected_code`, `condition`) |
-
-## Linting and formatting
-
-This project uses `ruff` via `pre-commit`. Hooks are installed with `uv run pre-commit install`.
-
-`.pre-commit-config.yaml` uses `id: ruff-check` (not the legacy alias `id: ruff`) plus `id: ruff-format`. The legacy `ruff` hook ID still works but prints a deprecation warning; always use `ruff-check` instead.
-
-```yaml
-repos:
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.15.2
-    hooks:
-      - id: ruff-check   # linter (replaces legacy id: ruff)
-        args: [--fix]
-      - id: ruff-format  # formatter
-```
-
-Ruff config lives in `pyproject.toml` under `[tool.ruff]`. `.venv` is listed in `exclude` so third-party packages are never checked.
+| `data/test-datasets/codiesp/` | CodiEsp corpus (CC BY 4.0) |
+| `tests/data/test_v1.json` | Integration cases (`condition`, `expected_code`) |
+| `.github/workflows/python-checks.yml` | CI: code-health, ruff, ty + pytest, zizmor |
 
 ## Notes
 
-- Use **polars** for all data processing — do not use pandas.
-- `ty` (not mypy) is the type checker; config is in `pyproject.toml` under `[tool.ty]`. Several third-party packages (polars, requests, bs4, etc.) are set to `replace-imports-with-any` to suppress unresolved-import errors.
-- `enrich_codes.py` must be run from the project root because it uses relative paths (`data/raw/`, `data/processed/`).
-- Raw data files are sourced from the CDC NCHS ICD-10-CM April 1, 2026 release (effective April 1 – September 30, 2026).
+- Use **polars** for all data processing. Do not use pandas.
+- `ty` (not mypy) is the type checker; config is under `[tool.ty]` in `pyproject.toml`. `src/pipeline_v5.py` is excluded until its `NotImplemented` branches are removed.
+- Ruff formats only `.py` files here; Markdown is excluded under `[tool.ruff.format]`.
+- Pre-commit runs `ruff-check` (not the legacy `ruff` hook id) and `ruff-format`. Install with `uv run pre-commit install`. Keep the hook's `rev` equal to the ruff version in `uv.lock`.
+- GitHub Actions: pin every action to a full commit SHA, keep `permissions: contents: read`, use `persist-credentials: false` on checkout, and never use `pull_request_target`. zizmor fails CI on findings.
+- Raw data is the CDC/NCHS ICD-10-CM April 1, 2026 update. The FY2027 release replaced it on October 1, 2026.
+- Code is MIT licensed (`LICENSE`).

@@ -56,6 +56,8 @@ Which release the tool uses is a setting, not a file name:
 |---|---|---|
 | `ICD10_RELEASE` | `2027` | Code-set release, a key of `RELEASES` in `src/icd10_codes/releases.py` |
 | `ICD10_DATA_DIR` | `data/` in the repo | Folder holding `raw/<release>/` and `processed/<release>/` |
+| `ICD10_BENCHMARK_DIR` | `benchmarks/lookup/` in the repo | Lookup benchmark case files |
+| `ICD10_RESULTS_DIR` | `results/` in the repo | Where `icd10-benchmark` writes its reports |
 
 Set them in the environment or in a `.env` file. `icd10-search` prints a warning when the release in use is past its effective dates.
 
@@ -195,7 +197,34 @@ for r in results:
 | `top_k` larger than corpus | Returns at most as many results as there are codes with non-zero score |
 | Query with no matching tokens | Returns `[]` |
 
-### 4. Multi-label evaluation pipeline
+### 4. Lookup benchmark
+
+`icd10-benchmark` measures what the CLI is for: type a phrase, get the right code. It searches each benchmark phrase and records where the first right code lands in the top 10, then reports **hit@1**, **hit@5** and **mean reciprocal rank** (MRR, a miss counts as 0), overall, by case source, and split by whether the expected code is an "unspecified" one.
+
+| Source | Cases | Where |
+|---|---|---|
+| `test_v1` | 20 | `tests/data/test_v1.json`: the integration cases, all Z and U codes |
+| `lay` | 247 | `benchmarks/lookup/lay-phrases.jsonl`: everyday phrases ("high blood pressure", "pink eye"), each with the code a coder would pick, checked against the FY2027 codes |
+| `index` | 300 | `benchmarks/lookup/index-terms-heldout.jsonl`: Alphabetic Index terms that name a billable code, sampled with a fixed seed, leaving out terms that are their code's own description |
+
+```bash
+uv run icd10-benchmark run              # writes results/lookup_benchmark_<timestamp>.md
+uv run icd10-benchmark run -k 20        # search the top 20 instead
+uv run icd10-benchmark sample-index-terms   # re-pick the held-out Index terms (after a new release)
+```
+
+Baseline for the TF-IDF retriever on FY2027 ([`results/lookup_benchmark_20261230_144158.md`](results/lookup_benchmark_20261230_144158.md)):
+
+| Cases | n | hit@1 | hit@5 | MRR |
+|---|---|---|---|---|
+| All | 567 | 0.307 | 0.503 | 0.391 |
+| index | 300 | 0.307 | 0.507 | 0.391 |
+| lay | 247 | 0.251 | 0.457 | 0.342 |
+| test_v1 | 20 | 1.000 | 1.000 | 1.000 |
+
+The 20 `test_v1` cases are nearly the codes' own wording, so they score perfectly and say little; the lay and Index cases are the ones to watch. Anything that indexes Index terms as synonyms must leave out the held-out terms, or they leak into the search index and inflate the score.
+
+### 5. Multi-label evaluation pipeline
 
 `scripts/pipeline_v5.py` evaluates the retrieval system's ability to predict **sets** of ICD-10-CM codes for full clinical notes. It runs over the 250-document CodiEsp dev split and reports macro-averaged precision, recall, and F1.
 
@@ -337,8 +366,13 @@ data/
     changes.md           # Codes added, deleted and revised since April 1, 2026
   test-datasets/
     codiesp/                              # CodiEsp CLEF eHealth 2020 dev split
+benchmarks/
+  lookup/
+    lay-phrases.jsonl          # Hand-written everyday phrases and their codes
+    index-terms-heldout.jsonl  # Alphabetic Index terms kept out of any synonym index
 results/
   pipeline_v5_<timestamp>.md             # Evaluation reports (one per run)
+  lookup_benchmark_<timestamp>.md        # Lookup benchmark reports
 examples/
   tfidf-demo/            # Step-by-step TF-IDF exploration scripts
 scripts/
@@ -349,10 +383,11 @@ src/
     cli.py               # Typer CLI behind `icd10-search`: --top-k and --siblings flags
     knowledge_base.py    # KnowledgeBase and the ICD10Code dataclass
     retriever.py         # TfidfRetriever, SearchResult, SearchResultWithSiblings
-    settings.py          # ICD10_RELEASE and ICD10_DATA_DIR (pydantic-settings)
+    settings.py          # ICD10_* settings: release, data, benchmark and results folders (pydantic-settings)
     releases.py          # Known releases: effective dates and CMS download URLs
-    cdc_files.py         # Parse the codes .txt and tabular XML; enrich; diff releases
+    cdc_files.py         # Parse the codes .txt, tabular XML and Index XML; enrich; diff releases
     refresh.py           # `icd10-refresh-data`: download, unpack, rebuild processed data
+    benchmark.py         # `icd10-benchmark`: hit@1, hit@5 and MRR for phrase to code
     codiesp.py           # CodiEsp dev split → gold codes per note (Parquet)
 tests/
   test_cli.py            # CLI output format, flags, no-results behaviour
@@ -362,7 +397,8 @@ tests/
   test_cdc_files.py      # Parsing the CDC codes file and tabular XML, enrich, diff
   test_refresh.py        # icd10-refresh-data on small fake CMS zips (no network)
   test_settings.py       # ICD10_RELEASE and ICD10_DATA_DIR
-  test_release_data.py   # Committed release data: counts and every test_v1 code present
+  test_release_data.py   # Committed release data and benchmark cases: every code present
+  test_benchmark.py      # Benchmark case files, Index sampling, scoring and report
   data/
     test_v1.json         # Integration test cases (condition → expected_code)
     release/             # Tiny codes.txt, tabular.xml and index.xml fixtures

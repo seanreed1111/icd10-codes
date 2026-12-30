@@ -18,6 +18,7 @@ dependencies = [
 [project.scripts]
 icd10-search = "icd10_codes.cli:app"
 icd10-refresh-data = "icd10_codes.refresh:app"
+icd10-benchmark = "icd10_codes.benchmark:app"
 
 [build-system]
 requires = ["hatchling>=1.33.0"]

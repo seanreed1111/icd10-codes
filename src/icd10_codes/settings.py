@@ -2,6 +2,8 @@
 
 ICD10_RELEASE picks the code-set release (a key of releases.RELEASES, such as "2027").
 ICD10_DATA_DIR points at the data folder; it defaults to data/ in the repository.
+ICD10_BENCHMARK_DIR holds the lookup benchmark's cases (benchmarks/lookup/ by default), and
+ICD10_RESULTS_DIR is where reports go (results/ by default).
 """
 
 from pathlib import Path
@@ -23,6 +25,8 @@ class Settings(BaseSettings):
 
     release: str = DEFAULT_RELEASE
     data_dir: Path = PROJECT_ROOT / "data"
+    benchmark_dir: Path = PROJECT_ROOT / "benchmarks" / "lookup"
+    results_dir: Path = PROJECT_ROOT / "results"
 
     @field_validator("release")
     @classmethod

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ICD10CM.index>
-  <version>2026</version>
+  <version>2027</version>
   <title>ICD-10-CM INDEX TO DISEASES and INJURIES</title>
   <letter>
     <title>A</title>
@@ -3846,7 +3846,7 @@
       </term>
       <term level="1">
         <title>cul-de-sac<nemod>(Douglas') (posterior)</nemod></title>
-        <see>Peritonitis, pelvic, female</see>
+        <see>Abscess, pelvic, female, peritoneal</see>
       </term>
       <term level="1">
         <title>cutaneous</title>
@@ -3874,7 +3874,7 @@
       </term>
       <term level="1">
         <title>Douglas' cul-de-sac or pouch</title>
-        <see>Peritonitis, pelvic, female</see>
+        <see>Abscess, pelvic, female, peritoneal</see>
       </term>
       <term level="1">
         <title>Dubois</title>
@@ -3959,6 +3959,10 @@
       <term level="1">
         <title>extraperitoneal</title>
         <code>K68.19</code>
+        <term level="2">
+          <title>meaning pelvic</title>
+          <see>Abscess, pelvic</see>
+        </term>
       </term>
       <term level="1">
         <title>eye</title>
@@ -4003,10 +4007,10 @@
           <title>nail</title>
           <see>Cellulitis, finger</see>
         </term>
-        <term level="2">
-          <title>flank</title>
-          <code>L02.217</code>
-        </term>
+      </term>
+      <term level="1">
+        <title>flank</title>
+        <code>L02.217</code>
       </term>
       <term level="1">
         <title>foot</title>
@@ -4696,13 +4700,28 @@
       </term>
       <term level="1">
         <title>pelvis, pelvic</title>
+        <code>K6A.09</code>
         <term level="2">
-          <title>female</title>
-          <see>Disease, pelvis, inflammatory</see>
+          <title>female -</title>
+          <seeAlso>Disease, pelvis, inflammatory</seeAlso>
+          <code>K6A.09</code>
+          <term level="3">
+            <title>peritoneal</title>
+            <seeAlso>Peritonitis, pelvic, female</seeAlso>
+            <code>K65.1</code>
+          </term>
         </term>
         <term level="2">
-          <title>male, peritoneal</title>
-          <code>K65.1</code>
+          <title>male</title>
+          <code>K6A.09</code>
+          <term level="3">
+            <title>peritoneal</title>
+            <code>K65.1</code>
+          </term>
+        </term>
+        <term level="2">
+          <title>specified NEC</title>
+          <code>K6A.09</code>
         </term>
       </term>
       <term level="1">
@@ -4954,7 +4973,7 @@
       </term>
       <term level="1">
         <title>pouch of Douglas</title>
-        <see>Peritonitis, pelvic, female</see>
+        <see>Abscess, pelvic, female, peritoneal</see>
       </term>
       <term level="1">
         <title>premammary</title>
@@ -4967,6 +4986,10 @@
       <term level="1">
         <title>presacral</title>
         <code>K68.19</code>
+      </term>
+      <term level="1">
+        <title>prevesical</title>
+        <code>K6A.01</code>
       </term>
       <term level="1">
         <title>prostate</title>
@@ -5046,6 +5069,10 @@
       <term level="1">
         <title>retropharyngeal</title>
         <code>J39.0</code>
+      </term>
+      <term level="1">
+        <title>retropubic</title>
+        <code>K6A.01</code>
       </term>
       <term level="1">
         <title>retrouterine</title>
@@ -9373,7 +9400,7 @@
     </mainTerm>
     <mainTerm>
       <title>Acrodermatitis</title>
-      <code>L30.8</code>
+      <code>L30.89</code>
       <term level="1">
         <title>atrophicans<nemod>(chronica)</nemod></title>
         <code>L90.4</code>
@@ -20210,6 +20237,10 @@
         <code>I78.1</code>
       </term>
       <term level="1">
+        <title>cherry</title>
+        <seeAlso>Hemangioma</seeAlso>
+      </term>
+      <term level="1">
         <title>hemorrhagicum hereditaria</title>
         <code>I78.0</code>
       </term>
@@ -25331,11 +25362,11 @@
       </term>
       <term level="1">
         <title>sinus</title>
-        <code>I49.8</code>
+        <code>I49.89</code>
       </term>
       <term level="1">
         <title>specified NEC</title>
-        <code>I49.8</code>
+        <code>I49.89</code>
       </term>
       <term level="1">
         <title>vagal</title>
@@ -35018,6 +35049,10 @@
       <code>A78</code>
     </mainTerm>
     <mainTerm>
+      <title>Ball, pulmonary fungal</title>
+      <code>J4B</code>
+    </mainTerm>
+    <mainTerm>
       <title>Balloon disease</title>
       <see>Effect, adverse, high altitude</see>
     </mainTerm>
@@ -35500,7 +35535,7 @@
       <title>Becker's</title>
       <term level="1">
         <title>cardiomyopathy</title>
-        <code>I42.8</code>
+        <code>I42.89</code>
       </term>
       <term level="1">
         <title>disease</title>
@@ -35794,8 +35829,8 @@
       <code>G90.2</code>
     </mainTerm>
     <mainTerm>
-      <title>Bernard-Soulier disease or  thrombopathia</title>
-      <code>D69.1</code>
+      <title>Bernard-Soulier disease or thrombopathia</title>
+      <code>D69.19</code>
     </mainTerm>
     <mainTerm>
       <title>Bernhardt<nemod>(-Roth)</nemod> disease</title>
@@ -36005,6 +36040,10 @@
     <mainTerm>
       <title>Bigeminal pulse</title>
       <code>R00.8</code>
+    </mainTerm>
+    <mainTerm>
+      <title>Bigeminy, ventricular</title>
+      <code>I49.82</code>
     </mainTerm>
     <mainTerm>
       <title>Bigorexia</title>
@@ -36550,14 +36589,14 @@
       </term>
       <term level="1">
         <title>amphibian<nemod>(venomous)</nemod></title>
-        <see>Venom, bite, amphibian</see>
+        <see>Table of Drugs and Chemicals, by animal or substance, poisoning</see>
       </term>
       <term level="1">
         <title>animal</title>
         <seeAlso>Bite, by site</seeAlso>
         <term level="2">
           <title>venomous</title>
-          <see>Venom</see>
+          <see>Table of Drugs and Chemicals, by animal or substance, poisoning</see>
         </term>
       </term>
       <term level="1">
@@ -36606,7 +36645,7 @@
       </term>
       <term level="1">
         <title>arthropod NEC</title>
-        <see>Venom, bite, arthropod</see>
+        <see>Table of Drugs and Chemicals, by animal or substance, poisoning</see>
       </term>
       <term level="1">
         <title>auditory canal<nemod>(external) (meatus)</nemod></title>
@@ -36694,7 +36733,7 @@
       </term>
       <term level="1">
         <title>centipede</title>
-        <see>Toxicity, venom, arthropod, centipede</see>
+        <see>Table of Drugs and Chemicals, by animal or substance, poisoning</see>
       </term>
       <term level="1">
         <title>cheek<nemod>(external)</nemod></title>
@@ -37257,7 +37296,7 @@
       </term>
       <term level="1">
         <title>lizard<nemod>(venomous)</nemod></title>
-        <see>Venom, bite, reptile</see>
+        <see>Table of Drugs and Chemicals, by animal or substance, poisoning</see>
       </term>
       <term level="1">
         <title>loin</title>
@@ -37281,7 +37320,7 @@
       </term>
       <term level="1">
         <title>marine animals<nemod>(venomous)</nemod></title>
-        <see>Toxicity, venom, marine animal</see>
+        <see>Table of Drugs and Chemicals, by animal or substance, poisoning</see>
       </term>
       <term level="1">
         <title>mastoid region</title>
@@ -37489,7 +37528,7 @@
       </term>
       <term level="1">
         <title>poisonous</title>
-        <see>Venom</see>
+        <see>Table of Drugs and Chemicals, by animal or substance, poisoning</see>
       </term>
       <term level="1">
         <title>popliteal space</title>
@@ -37513,14 +37552,14 @@
       </term>
       <term level="1">
         <title>reptile NEC</title>
-        <seeAlso>Venom, bite, reptile</seeAlso>
+        <see>Table of Drugs and Chemicals, by animal or substance, poisoning</see>
         <term level="2">
           <title>nonvenomous</title>
           <see>Bite, by site</see>
         </term>
         <term level="2">
           <title>snake</title>
-          <see>Venom, bite, snake</see>
+          <see>Table of Drugs and Chemicals, by animal or substance, poisoning</see>
         </term>
       </term>
       <term level="1">
@@ -37565,7 +37604,7 @@
       </term>
       <term level="1">
         <title>sea-snake<nemod>(venomous)</nemod></title>
-        <see>Toxicity, venom, snake, sea snake</see>
+        <see>Table of Drugs and Chemicals, by animal or substance, poisoning</see>
       </term>
       <term level="1">
         <title>shin</title>
@@ -37585,7 +37624,7 @@
       </term>
       <term level="1">
         <title>snake</title>
-        <seeAlso>Venom, bite, snake</seeAlso>
+        <see>Table of Drugs and Chemicals, by animal or substance, poisoning</see>
         <term level="2">
           <title>nonvenomous</title>
           <see>Bite, by site</see>
@@ -37597,7 +37636,7 @@
       </term>
       <term level="1">
         <title>spider<nemod>(venomous)</nemod></title>
-        <see>Toxicity, venom, spider</see>
+        <see>Table of Drugs and Chemicals, by animal or substance, poisoning</see>
         <term level="2">
           <title>nonvenomous</title>
           <see>Bite, by site, superficial, insect</see>
@@ -37840,7 +37879,7 @@
       </term>
       <term level="1">
         <title>venomous</title>
-        <see>Venom</see>
+        <see>Table of Drugs and Chemicals, by animal or substance, poisoning</see>
       </term>
       <term level="1">
         <title>vocal cords</title>
@@ -39848,8 +39887,12 @@
         <term level="2">
           <title>adult</title>
           <term level="3">
-            <title>19.9 or less</title>
-            <code>Z68.1</code>
+            <title>18.4 or less, adult</title>
+            <code>Z68.18</code>
+          </term>
+          <term level="3">
+            <title>18.5-19.9</title>
+            <code>Z68.19</code>
           </term>
           <term level="3">
             <title>20.0-20.9</title>
@@ -40289,7 +40332,7 @@
     </mainTerm>
     <mainTerm>
       <title>Bradyarrhythmia, cardiac</title>
-      <code>I49.8</code>
+      <code>I49.89</code>
     </mainTerm>
     <mainTerm>
       <title>Bradycardia<nemod>(sinoatrial) (sinus) (vagal)</nemod></title>
@@ -41258,13 +41301,12 @@
         <code>J68.0</code>
         <term level="2">
           <title>chronic</title>
-          <seeAlso>Disease, respiratory, chronic, due to chemicals, gases, fumes or vapors</seeAlso>
-          <code>J42</code>
+          <code>J68.4</code>
         </term>
         <term level="2">
           <title>due to fumes or vapors</title>
           <seeAlso>Disease, respiratory, chronic, due to chemicals, gases, fumes or vapors</seeAlso>
-          <code>J42</code>
+          <code>J68.4</code>
           <term level="3">
             <title>chronic</title>
             <code>J68.4</code>
@@ -41295,15 +41337,13 @@
         </term>
         <term level="2">
           <title>chemical<nemod>(due to fumes or vapors)</nemod></title>
-          <seeAlso>Disease, respiratory, chronic, due to chemicals, gases, fumes or vapors</seeAlso>
-          <code>J42</code>
+          <code>J68.4</code>
         </term>
         <term level="2">
           <title>due to</title>
           <term level="3">
             <title>chemicals, gases, fumes or vapors<nemod>(inhalation)</nemod></title>
-            <seeAlso>Disease, respiratory, chronic, due to chemicals, gases, fumes or vapors</seeAlso>
-            <code>J42</code>
+            <code>J68.4</code>
           </term>
           <term level="3">
             <title>radiation</title>
@@ -46956,7 +46996,7 @@
         <code>L02.43-</code>
       </term>
       <term level="1">
-        <title>back<nemod>(any part)</nemod></title>
+        <title>back<nemod>(any part except buttock and flank)</nemod></title>
         <code>L02.232</code>
       </term>
       <term level="1">
@@ -47009,7 +47049,7 @@
       </term>
       <term level="1">
         <title>flank</title>
-        <code>L02.231</code>
+        <code>L02.237</code>
       </term>
       <term level="1">
         <title>foot</title>
@@ -48689,6 +48729,18 @@
         </term>
       </term>
       <term level="1">
+        <title>arrhythmogenic</title>
+        <code>I42.81</code>
+        <term level="2">
+          <title>biventricular</title>
+          <code>I42.81</code>
+        </term>
+        <term level="2">
+          <title>ventricular<nemod>(left) (right)</nemod></title>
+          <code>I42.81</code>
+        </term>
+      </term>
+      <term level="1">
         <title>arteriosclerotic</title>
         <see>Disease, heart, ischemic, atherosclerotic</see>
       </term>
@@ -48706,7 +48758,7 @@
       </term>
       <term level="1">
         <title>congestive</title>
-        <code>I42.0</code>
+        <code>I42.00</code>
       </term>
       <term level="1">
         <title>constrictive NOS</title>
@@ -48714,7 +48766,15 @@
       </term>
       <term level="1">
         <title>dilated</title>
-        <code>I42.0</code>
+        <code>I42.00</code>
+        <term level="2">
+          <title>familial-genetic</title>
+          <code>I42.01</code>
+        </term>
+        <term level="2">
+          <title>specified<nemod>(nonfamilial)</nemod> NEC</title>
+          <code>I42.09</code>
+        </term>
       </term>
       <term level="1">
         <title>due to</title>
@@ -48812,7 +48872,7 @@
       </term>
       <term level="1">
         <title>newborn</title>
-        <code>I42.8</code>
+        <code>I42.89</code>
         <term level="2">
           <title>congenital</title>
           <code>I42.4</code>
@@ -48821,7 +48881,7 @@
       <term level="1">
         <title>non-ischemic</title>
         <seeAlso>by cause</seeAlso>
-        <code>I42.8</code>
+        <code>I42.89</code>
       </term>
       <term level="1">
         <title>nutritional</title>
@@ -48834,7 +48894,7 @@
       </term>
       <term level="1">
         <title>obscure of Africa</title>
-        <code>I42.8</code>
+        <code>I42.89</code>
       </term>
       <term level="1">
         <title>peripartum</title>
@@ -48858,7 +48918,7 @@
       </term>
       <term level="1">
         <title>specified NEC</title>
-        <code>I42.8</code>
+        <code>I42.89</code>
       </term>
       <term level="1">
         <title>stress induced</title>
@@ -49000,6 +49060,10 @@
         <code>Z76.2</code>
       </term>
       <term level="1">
+        <title>comfort</title>
+        <code>Z51.5</code>
+      </term>
+      <term level="1">
         <title>family member<nemod>(handicapped) (sick)</nemod></title>
         <term level="2">
           <title>creating problem for family</title>
@@ -49028,6 +49092,10 @@
       <term level="1">
         <title>holiday relief</title>
         <code>Z75.5</code>
+      </term>
+      <term level="1">
+        <title>hospice</title>
+        <code>Z51.5</code>
       </term>
       <term level="1">
         <title>improper</title>
@@ -50392,7 +50460,7 @@
         <code>L03.11-</code>
       </term>
       <term level="1">
-        <title>back<nemod>(any part)</nemod></title>
+        <title>back<nemod>(any part except buttock and flank)</nemod></title>
         <code>L03.312</code>
       </term>
       <term level="1">
@@ -50783,7 +50851,7 @@
           <code>L03.311</code>
         </term>
         <term level="2">
-          <title>back<nemod>(any part)</nemod></title>
+          <title>back<nemod>(any part except buttock and flank)</nemod></title>
           <code>L03.312</code>
         </term>
         <term level="2">
@@ -51406,7 +51474,7 @@
         <seeAlso>Disorder, bone</seeAlso>
         <term level="2">
           <title>diabetic</title>
-          <see>Diabetes, bone change</see>
+          <see>Diabetes, by type, with complication, specified NEC</see>
         </term>
       </term>
       <term level="1">
@@ -55454,7 +55522,7 @@
       <code>M35.9</code>
       <term level="1">
         <title>cardiovascular</title>
-        <code>I42.8</code>
+        <code>I42.89</code>
       </term>
       <term level="1">
         <title>reactive perforating</title>
@@ -59827,6 +59895,10 @@
         <term level="2">
           <title>orbital prosthesis</title>
           <see>Complications, orbital prosthesis</see>
+        </term>
+        <term level="2">
+          <title>postprocedural</title>
+          <code>H59.-</code>
         </term>
       </term>
       <term level="1">
@@ -66585,6 +66657,14 @@
       <title>Confusion, confused</title>
       <code>R41.0</code>
       <term level="1">
+        <title>acute</title>
+        <code>R41.0</code>
+        <term level="2">
+          <title>with dementia</title>
+          <code>F05</code>
+        </term>
+      </term>
+      <term level="1">
         <title>epileptic</title>
         <code>F05</code>
       </term>
@@ -67904,7 +67984,7 @@
         <title>pylorus<nemod>(adult hypertrophic)</nemod></title>
         <code>K31.1</code>
         <term level="2">
-          <title>congenital or infantile</title>
+          <title>congenital</title>
           <code>Q40.0</code>
         </term>
         <term level="2">
@@ -67988,6 +68068,10 @@
         <code>Z20.7</code>
       </term>
       <term level="1">
+        <title>Agent Orange</title>
+        <code>Z77.33</code>
+      </term>
+      <term level="1">
         <title>AIDS virus</title>
         <code>Z20.6</code>
       </term>
@@ -68034,6 +68118,22 @@
       <term level="1">
         <title>benzene</title>
         <code>Z77.021</code>
+      </term>
+      <term level="1">
+        <title>blast overpressure NOS</title>
+        <code>Z77.40</code>
+        <term level="2">
+          <title>high-level<nemod>(HLB)</nemod></title>
+          <code>Z77.42</code>
+        </term>
+        <term level="2">
+          <title>low-level<nemod>(LLB)</nemod></title>
+          <code>Z77.41</code>
+        </term>
+        <term level="2">
+          <title>specified NEC</title>
+          <code>Z77.49</code>
+        </term>
       </term>
       <term level="1">
         <title>blue-green algae bloom</title>
@@ -68102,6 +68202,10 @@
       <term level="1">
         <title>fiberglass</title>
         <see>Table of Drugs and Chemicals, fiberglass</see>
+      </term>
+      <term level="1">
+        <title>gadolinium</title>
+        <code>Z77.013</code>
       </term>
       <term level="1">
         <title>German measles</title>
@@ -68285,6 +68389,10 @@
       <term level="1">
         <title>war theater<nemod>(Gulf) (Persian Gulf)</nemod></title>
         <code>Z77.31</code>
+        <term level="2">
+          <title>burn pits</title>
+          <code>Z77.32</code>
+        </term>
         <term level="2">
           <title>specified NEC</title>
           <code>Z77.39</code>
@@ -68557,7 +68665,7 @@
         </term>
         <term level="2">
           <title>plantar</title>
-          <code>M72.2</code>
+          <code>M72.2-</code>
         </term>
       </term>
       <term level="1">
@@ -68868,7 +68976,7 @@
       </term>
       <term level="1">
         <title>plantar fascia</title>
-        <code>M72.2</code>
+        <code>M72.2-</code>
       </term>
       <term level="1">
         <title>premature</title>
@@ -70478,10 +70586,10 @@
     </mainTerm>
     <mainTerm>
       <title>Cornual gestation or pregnancy</title>
-      <code>O00.80</code>
+      <code>O00.51-</code>
       <term level="1">
         <title>with intrauterine pregnancy</title>
-        <code>O00.81</code>
+        <code>O00.52-</code>
       </term>
     </mainTerm>
     <mainTerm>
@@ -73878,6 +73986,10 @@
         <title>specific disease NEC</title>
         <code>B33.8</code>
       </term>
+    </mainTerm>
+    <mainTerm>
+      <title>CPVT<nemod>(catecholaminergic polymorphic ventricular tachycardia)</nemod></title>
+      <code>I47.22</code>
     </mainTerm>
     <mainTerm>
       <title>Crabs, meaning pubic lice</title>
@@ -79143,7 +79255,7 @@
     </mainTerm>
     <mainTerm>
       <title>De Morgan's spots<nemod>(senile angiomas)</nemod></title>
-      <code>I78.1</code>
+      <code>D18.-</code>
     </mainTerm>
     <mainTerm>
       <title>De Quervain's</title>
@@ -80443,7 +80555,7 @@
       </term>
       <term level="1">
         <title>platelets, qualitative</title>
-        <code>D69.1</code>
+        <code>D69.19</code>
         <term level="2">
           <title>constitutional</title>
           <see>Disease, von Willebrand</see>
@@ -81936,7 +82048,7 @@
       </term>
       <term level="1">
         <title>platelet NEC</title>
-        <code>D69.1</code>
+        <code>D69.19</code>
         <term level="2">
           <title>constitutional</title>
           <see>Disease, von Willebrand</see>
@@ -86270,6 +86382,10 @@
         <term level="2">
           <title>fascia<nemod>(muscular) (superficial)</nemod></title>
           <code>T81.328</code>
+          <term level="3">
+            <title>abdominal</title>
+            <code>T81.321</code>
+          </term>
         </term>
         <term level="2">
           <title>gastrointestinal tract anastomosis, repair, or closure</title>
@@ -86294,6 +86410,10 @@
         <term level="2">
           <title>muscle or muscle flap</title>
           <code>T81.328</code>
+          <term level="3">
+            <title>abdominal</title>
+            <code>T81.321</code>
+          </term>
         </term>
         <term level="2">
           <title>ribs or rib cage</title>
@@ -88256,7 +88376,7 @@
             </term>
             <term level="4">
               <title>without obstruction</title>
-              <seeAlso>Delivery, complicated by, obstruction</seeAlso>
+              <seeAlso>Delivery, complicated by, obstructed labor</seeAlso>
               <code>O32.9</code>
               <term level="5">
                 <title>breech</title>
@@ -92269,7 +92389,7 @@
       </term>
       <term level="1">
         <title>autoimmune progesterone</title>
-        <code>L30.8</code>
+        <code>L30.89</code>
       </term>
       <term level="1">
         <title>berlock, berloque</title>
@@ -92292,7 +92412,7 @@
         </term>
         <term level="2">
           <title>seasonal</title>
-          <code>L30.8</code>
+          <code>L30.89</code>
         </term>
         <term level="2">
           <title>specified NEC</title>
@@ -92314,6 +92434,10 @@
       <term level="1">
         <title>cercarial</title>
         <code>B65.3</code>
+      </term>
+      <term level="1">
+        <title>chronic, following topical steroid use</title>
+        <code>L30.81</code>
       </term>
       <term level="1">
         <title>combustionis</title>
@@ -92589,7 +92713,7 @@
       </term>
       <term level="1">
         <title>desquamative</title>
-        <code>L30.8</code>
+        <code>L30.89</code>
       </term>
       <term level="1">
         <title>diabetic</title>
@@ -92679,7 +92803,7 @@
         </term>
         <term level="2">
           <title>cold weather</title>
-          <code>L30.8</code>
+          <code>L30.89</code>
         </term>
         <term level="2">
           <title>cosmetics<nemod>(contact)</nemod></title>
@@ -92898,7 +93022,7 @@
         </term>
         <term level="2">
           <title>low temperature</title>
-          <code>L30.8</code>
+          <code>L30.89</code>
         </term>
         <term level="2">
           <title>meat<nemod>(ingested)</nemod></title>
@@ -93251,7 +93375,7 @@
       </term>
       <term level="1">
         <title>hiemalis</title>
-        <code>L30.8</code>
+        <code>L30.89</code>
       </term>
       <term level="1">
         <title>hypostatic, hypostatica</title>
@@ -93335,7 +93459,7 @@
       </term>
       <term level="1">
         <title>pruritic NEC</title>
-        <code>L30.8</code>
+        <code>L30.89</code>
       </term>
       <term level="1">
         <title>psychogenic</title>
@@ -93382,7 +93506,7 @@
       </term>
       <term level="1">
         <title>seasonal bullous</title>
-        <code>L30.8</code>
+        <code>L30.89</code>
       </term>
       <term level="1">
         <title>seborrheic</title>
@@ -93410,7 +93534,7 @@
       </term>
       <term level="1">
         <title>specified NEC</title>
-        <code>L30.8</code>
+        <code>L30.89</code>
       </term>
       <term level="1">
         <title>stasis</title>
@@ -93434,6 +93558,14 @@
       <term level="1">
         <title>suppurative</title>
         <code>L08.0</code>
+      </term>
+      <term level="1">
+        <title>topical steroid withdrawal-induced<nemod>(chronic)</nemod></title>
+        <code>L30.81</code>
+        <term level="2">
+          <title>chronic</title>
+          <code>L30.81</code>
+        </term>
       </term>
       <term level="1">
         <title>traumatic NEC</title>
@@ -94932,6 +95064,10 @@
         <code>Z71.3</code>
       </term>
       <term level="1">
+        <title>double</title>
+        <see>Diabetes, specified type NEC</see>
+      </term>
+      <term level="1">
         <title>due to</title>
         <term level="2">
           <title>autoimmune process</title>
@@ -95511,6 +95647,10 @@
         <code>E13.9</code>
       </term>
       <term level="1">
+        <title>hybrid</title>
+        <see>Diabetes, specified type NEC</see>
+      </term>
+      <term level="1">
         <title>idiopathic</title>
         <see>Diabetes, type 1</see>
       </term>
@@ -95899,6 +96039,10 @@
             <code>E10.620</code>
           </term>
           <term level="3">
+            <title>diabetes type 2</title>
+            <see>Diabetes, specified type NEC</see>
+          </term>
+          <term level="3">
             <title>foot ulcer</title>
             <code>E10.621</code>
           </term>
@@ -96180,6 +96324,10 @@
             <code>E11.620</code>
           </term>
           <term level="3">
+            <title>diabetes type 1</title>
+            <see>Diabetes, specified type NEC</see>
+          </term>
+          <term level="3">
             <title>foot ulcer</title>
             <code>E11.621</code>
           </term>
@@ -96417,7 +96565,7 @@
     </mainTerm>
     <mainTerm>
       <title>Diacyclothrombopathia</title>
-      <code>D69.1</code>
+      <code>D69.19</code>
     </mainTerm>
     <mainTerm>
       <title>Diagnosis deferred</title>
@@ -96481,6 +96629,13 @@
     <mainTerm>
       <title>Diarrhea, diarrheal<nemod>(disease) (infantile) (inflammatory)</nemod></title>
       <code>R19.7</code>
+      <term level="1">
+        <title>with</title>
+        <term level="2">
+          <title>melena</title>
+          <code>K92.1</code>
+        </term>
+      </term>
       <term level="1">
         <title>achlorhydric</title>
         <code>K31.83</code>
@@ -98642,7 +98797,7 @@
       </term>
       <term level="1">
         <title>Bernard-Soulier<nemod>(thrombopathy)</nemod></title>
-        <code>D69.1</code>
+        <code>D69.19</code>
       </term>
       <term level="1">
         <title>Bernhardt<nemod>(-Roth)</nemod></title>
@@ -100195,8 +100350,8 @@
         <code>I89.9</code>
       </term>
       <term level="1">
-        <title>Glanzmann's<nemod>(hereditary hemorrhagic  thrombasthenia)</nemod></title>
-        <code>D69.1</code>
+        <title>Glanzmann's<nemod>(hereditary hemorrhagic thrombasthenia)</nemod></title>
+        <code>D69.11</code>
       </term>
       <term level="1">
         <title>glass-blower's<nemod>(cataract)</nemod></title>
@@ -101827,6 +101982,10 @@
         <code>J38.7</code>
       </term>
       <term level="1">
+        <title>Ledderhose</title>
+        <code>M72.2-</code>
+      </term>
+      <term level="1">
         <title>legionnaires'</title>
         <code>A48.1</code>
         <term level="2">
@@ -102016,6 +102175,10 @@
             <title>specified NEC</title>
             <code>K75.89</code>
           </term>
+        </term>
+        <term level="2">
+          <title>intestinal failure-associated<nemod>(IFALD)</nemod></title>
+          <code>K76.83</code>
         </term>
         <term level="2">
           <title>metabolic dysfunction-associated steatotic<nemod>(MASLD)</nemod></title>
@@ -102646,7 +102809,11 @@
       </term>
       <term level="1">
         <title>Naegeli's</title>
-        <code>D69.1</code>
+        <code>Q82.8</code>
+        <term level="2">
+          <title>meaning Glanzmann-Naegeli disease or thrombasthenia</title>
+          <code>D69.11</code>
+        </term>
       </term>
       <term level="1">
         <title>nails</title>
@@ -103035,6 +103202,7 @@
       </term>
       <term level="1">
         <title>pelvis, pelvic</title>
+        <code>K6A.8</code>
         <term level="2">
           <title>female NOS</title>
           <code>N94.9</code>
@@ -103078,6 +103246,10 @@
             <title>tuberculous</title>
             <code>A18.17</code>
           </term>
+        </term>
+        <term level="2">
+          <title>male</title>
+          <code>K6A.8</code>
         </term>
         <term level="2">
           <title>organ, female</title>
@@ -110372,6 +110544,10 @@
           <code>F66</code>
         </term>
         <term level="2">
+          <title>in remission</title>
+          <code>F64.A</code>
+        </term>
+        <term level="2">
           <title>of adolescence or adulthood</title>
           <code>F64.0</code>
           <term level="3">
@@ -113401,24 +113577,12 @@
                 <code>F11.288</code>
               </term>
               <term level="5">
-                <title>anxiety disorder</title>
-                <code>F11.988</code>
-              </term>
-              <term level="5">
                 <title>depressive disorder</title>
                 <code>F11.24</code>
               </term>
               <term level="5">
-                <title>depressive disorder</title>
-                <code>F11.94</code>
-              </term>
-              <term level="5">
                 <title>sexual dysfunction</title>
                 <code>F11.281</code>
-              </term>
-              <term level="5">
-                <title>sexual dysfunction</title>
-                <code>F11.981</code>
               </term>
             </term>
             <term level="4">
@@ -114141,7 +114305,7 @@
       </term>
       <term level="1">
         <title>platelets</title>
-        <code>D69.1</code>
+        <code>D69.19</code>
       </term>
       <term level="1">
         <title>plexus</title>
@@ -119544,7 +119708,7 @@
     </mainTerm>
     <mainTerm>
       <title>Dog bite</title>
-      <see>Bite</see>
+      <see>External Cause of Injuries Index - Bite, bitten by, dog</see>
     </mainTerm>
     <mainTerm>
       <title>Dohle body panmyelopathic syndrome</title>
@@ -121298,7 +121462,7 @@
       </term>
       <term level="1">
         <title>platelets</title>
-        <code>D69.1</code>
+        <code>D69.19</code>
       </term>
       <term level="1">
         <title>polyglandular</title>
@@ -121361,6 +121525,17 @@
         <term level="2">
           <title>alcohol</title>
           <code>F10.981</code>
+          <term level="3">
+            <title>in</title>
+            <term level="4">
+              <title>abuse</title>
+              <code>F10.181</code>
+            </term>
+            <term level="4">
+              <title>dependence</title>
+              <code>F10.281</code>
+            </term>
+          </term>
         </term>
         <term level="2">
           <title>amphetamine</title>
@@ -122447,6 +122622,10 @@
             <title>children</title>
             <code>F64.2</code>
           </term>
+          <term level="3">
+            <title>remission<nemod>(desistance)</nemod></title>
+            <code>F64.A</code>
+          </term>
         </term>
         <term level="2">
           <title>specified NEC</title>
@@ -122483,7 +122662,7 @@
       </term>
       <term level="1">
         <title>arrhythmogenic right ventricular</title>
-        <code>I42.8</code>
+        <code>I42.81</code>
       </term>
       <term level="1">
         <title>arterial, fibromuscular</title>
@@ -122747,7 +122926,7 @@
       </term>
       <term level="1">
         <title>right ventricular, arrhythmogenic</title>
-        <code>I42.8</code>
+        <code>I42.81</code>
       </term>
       <term level="1">
         <title>septo-optic</title>
@@ -122784,6 +122963,10 @@
           <title>severe NEC</title>
           <code>D07.2</code>
         </term>
+      </term>
+      <term level="1">
+        <title>ventricular<nemod>(biventricular) (left) (right)</nemod>, arrhythmogenic</title>
+        <code>I42.81</code>
       </term>
       <term level="1">
         <title>vulva</title>
@@ -129038,8 +129221,16 @@
           <code>Z36.83</code>
         </term>
         <term level="2">
+          <title>Down syndrome</title>
+          <code>Z36.0</code>
+        </term>
+        <term level="2">
           <title>elevated maternal serum alphafetoprotein level</title>
           <code>Z36.1</code>
+        </term>
+        <term level="2">
+          <title>fetal aneuploidy</title>
+          <code>Z36.0</code>
         </term>
         <term level="2">
           <title>fetal growth retardation</title>
@@ -129082,6 +129273,10 @@
           <code>Z36.82</code>
         </term>
         <term level="2">
+          <title>Patau syndrome</title>
+          <code>Z36.0</code>
+        </term>
+        <term level="2">
           <title>raised alphafetoprotein level</title>
           <code>Z36.1</code>
         </term>
@@ -129108,6 +129303,14 @@
         <term level="2">
           <title>suspected anomaly</title>
           <code>Z36.3</code>
+        </term>
+        <term level="2">
+          <title>Trisomy 13</title>
+          <code>Z36.0</code>
+        </term>
+        <term level="2">
+          <title>Trisomy 21</title>
+          <code>Z36.0</code>
         </term>
         <term level="2">
           <title>uncertain dates</title>
@@ -129153,6 +129356,10 @@
       <term level="1">
         <title>colonoscopy, screening</title>
         <code>Z12.11</code>
+      </term>
+      <term level="1">
+        <title>comfort</title>
+        <code>Z51.5</code>
       </term>
       <term level="1">
         <title>counseling</title>
@@ -129222,6 +129429,10 @@
           <title>PrEP</title>
           <code>Z29.81</code>
         </term>
+      </term>
+      <term level="1">
+        <title>hospice</title>
+        <code>Z51.5</code>
       </term>
       <term level="1">
         <title>immunotherapy for neoplasm</title>
@@ -136743,7 +136954,7 @@
       </term>
       <term level="1">
         <title>Agent Orange</title>
-        <code>Z77.39</code>
+        <code>Z77.33</code>
       </term>
       <term level="1">
         <title>AIDS virus</title>
@@ -136798,12 +137009,32 @@
         <code>Z77.121</code>
       </term>
       <term level="1">
+        <title>blast overpressure NOS</title>
+        <code>Z77.40</code>
+        <term level="2">
+          <title>high-level<nemod>(HLB)</nemod></title>
+          <code>Z77.42</code>
+        </term>
+        <term level="2">
+          <title>low-level<nemod>(LLB)</nemod></title>
+          <code>Z77.41</code>
+        </term>
+        <term level="2">
+          <title>specified NEC</title>
+          <code>Z77.49</code>
+        </term>
+      </term>
+      <term level="1">
         <title>body fluids<nemod>(potentially hazardous)</nemod></title>
         <code>Z77.21</code>
       </term>
       <term level="1">
         <title>brown tide</title>
         <code>Z77.121</code>
+      </term>
+      <term level="1">
+        <title>burn pits in war theater</title>
+        <code>Z77.32</code>
       </term>
       <term level="1">
         <title>chemicals<nemod>(chiefly nonmedicinal) (hazardous)</nemod> NEC</title>
@@ -136888,6 +137119,10 @@
       <term level="1">
         <title>fiberglass</title>
         <see>Table of Drugs and Chemicals, fiberglass</see>
+      </term>
+      <term level="1">
+        <title>gadolinium</title>
+        <code>Z77.013</code>
       </term>
       <term level="1">
         <title>German measles</title>
@@ -137137,6 +137372,10 @@
       <term level="1">
         <title>war</title>
         <code>Z65.5</code>
+        <term level="2">
+          <title>theater, burn pits in</title>
+          <code>Z77.32</code>
+        </term>
       </term>
       <term level="1">
         <title>water pollution</title>
@@ -138819,8 +139058,8 @@
         </term>
       </term>
       <term level="1">
-        <title>plantar</title>
-        <code>M72.2</code>
+        <title>plantar<nemod>(foot)</nemod></title>
+        <code>M67.A0-</code>
       </term>
       <term level="1">
         <title>specified NEC</title>
@@ -140714,11 +140953,11 @@
       </term>
       <term level="1">
         <title>cardiac</title>
-        <code>I49.8</code>
+        <code>I49.89</code>
       </term>
       <term level="1">
         <title>heart</title>
-        <code>I49.8</code>
+        <code>I49.89</code>
       </term>
       <term level="1">
         <title>muscular</title>
@@ -141071,8 +141310,8 @@
         <code>M72.0</code>
       </term>
       <term level="1">
-        <title>plantar<nemod>(fascial)</nemod></title>
-        <code>M72.2</code>
+        <title>plantar<nemod>(fascial) (foot)</nemod></title>
+        <code>M72.2-</code>
       </term>
       <term level="1">
         <title>pseudosarcomatous<nemod>(proliferative) (subcutaneous)</nemod></title>
@@ -141448,10 +141687,22 @@
           <code>K74.01</code>
         </term>
         <term level="2">
+          <title>mild</title>
+          <code>K74.01</code>
+        </term>
+        <term level="2">
+          <title>moderate</title>
+          <code>K74.0A</code>
+        </term>
+        <term level="2">
           <title>stage</title>
           <term level="3">
-            <title>F1 or F2</title>
+            <title>F1</title>
             <code>K74.01</code>
+          </term>
+          <term level="3">
+            <title>F2</title>
+            <code>K74.0A</code>
           </term>
           <term level="3">
             <title>F3</title>
@@ -142183,6 +142434,10 @@
         <term level="2">
           <title>cocaine</title>
           <code>R78.2</code>
+        </term>
+        <term level="2">
+          <title>gadolinium level</title>
+          <code>R78.72</code>
         </term>
         <term level="2">
           <title>hallucinogen</title>
@@ -145204,7 +145459,7 @@
       </term>
       <term level="1">
         <title>heart</title>
-        <code>I49.8</code>
+        <code>I49.89</code>
         <term level="2">
           <title>atrial or auricular</title>
           <code>I48.92</code>
@@ -146296,7 +146551,7 @@
       </term>
       <term level="1">
         <title>feeling of, in throat</title>
-        <code>R09.89</code>
+        <code>R09.A2</code>
       </term>
       <term level="1">
         <title>fragment</title>
@@ -147537,6 +147792,10 @@
     <mainTerm>
       <title>FPIES<nemod>(food protein-induced enterocolitis syndrome)</nemod></title>
       <code>K52.21</code>
+    </mainTerm>
+    <mainTerm>
+      <title>FPVT<nemod>(familial polymorphic ventricular tachycardia)</nemod></title>
+      <code>I47.22</code>
     </mainTerm>
     <mainTerm>
       <title>Fracture, burst</title>
@@ -155818,8 +156077,8 @@
       <code>A24.0</code>
     </mainTerm>
     <mainTerm>
-      <title>Glanzmann<nemod>(-Naegeli)</nemod> disease or  thrombasthenia</title>
-      <code>D69.1</code>
+      <title>Glanzmann<nemod>(-Naegeli)</nemod> disease or thrombasthenia</title>
+      <code>D69.11</code>
     </mainTerm>
     <mainTerm>
       <title>Glasgow coma scale</title>
@@ -158376,6 +158635,7 @@
       <term level="1">
         <title>lung<nemod>(infectious)</nemod></title>
         <seeAlso>Fibrosis, lung</seeAlso>
+        <code>J98.4</code>
         <term level="2">
           <title>coccidioidal</title>
           <code>B38.1</code>
@@ -161068,8 +161328,16 @@
         </term>
       </term>
       <term level="1">
-        <title>pelvis<nemod>(female) (nontraumatic) (nonobstetric)</nemod></title>
-        <code>N94.89</code>
+        <title>pelvis</title>
+        <code>K6A.8</code>
+        <term level="2">
+          <title>female<nemod>(nontraumatic) (nonobstetric)</nemod></title>
+          <code>N94.89</code>
+        </term>
+        <term level="2">
+          <title>male</title>
+          <code>K6A.8</code>
+        </term>
         <term level="2">
           <title>obstetric</title>
           <code>O71.7</code>
@@ -167241,6 +167509,21 @@
           <code>Z87.732</code>
         </term>
         <term level="2">
+          <title>Clostridium difficile</title>
+          <term level="3">
+            <title>colitis<nemod>(fulminant) (nonfulminant)</nemod></title>
+            <code>Z86.17</code>
+          </term>
+          <term level="3">
+            <title>difficile infection</title>
+            <code>Z86.17</code>
+          </term>
+          <term level="3">
+            <title>foodborne intoxication</title>
+            <code>Z86.17</code>
+          </term>
+        </term>
+        <term level="2">
           <title>collapsed vertebra<nemod>(healed)</nemod></title>
           <code>Z87.311</code>
           <term level="3">
@@ -167700,6 +167983,11 @@
           <code>Z92.86</code>
         </term>
         <term level="2">
+          <title>gender transition</title>
+          <seeAlso>History, personal, transition, gender</seeAlso>
+          <code>Z87.890-</code>
+        </term>
+        <term level="2">
           <title>gestational diabetes</title>
           <code>Z86.32</code>
         </term>
@@ -167803,6 +168091,10 @@
           <term level="3">
             <title>central nervous system</title>
             <code>Z86.61</code>
+          </term>
+          <term level="3">
+            <title>Clostridioides<nemod>(Clostridium) difficile (colitis) (infection)</nemod></title>
+            <code>Z86.17</code>
           </term>
           <term level="3">
             <title>coronavirus<nemod>(disease) (novel)</nemod> 2019</title>
@@ -168066,6 +168358,10 @@
           <term level="3">
             <title>prostate</title>
             <code>Z85.46</code>
+          </term>
+          <term level="3">
+            <title>Pseudomembraneous colitis</title>
+            <code>Z86.17</code>
           </term>
           <term level="3">
             <title>rectosigmoid junction NEC</title>
@@ -168532,7 +168828,8 @@
         </term>
         <term level="2">
           <title>sex reassignment</title>
-          <code>Z87.890</code>
+          <seeAlso>History, personal, transition, gender</seeAlso>
+          <code>Z87.890-</code>
         </term>
         <term level="2">
           <title>sleep-wake cycle problem</title>
@@ -168577,12 +168874,16 @@
           <title>surgery NEC</title>
           <code>Z98.890</code>
           <term level="3">
+            <title>intersex</title>
+            <code>Z87.8904</code>
+          </term>
+          <term level="3">
             <title>with uterine scar</title>
             <code>Z98.891</code>
           </term>
           <term level="3">
             <title>sex reassignment</title>
-            <code>Z87.890</code>
+            <code>Z87.890-</code>
           </term>
           <term level="3">
             <title>transplant</title>
@@ -168619,6 +168920,26 @@
         <term level="2">
           <title>transient ischemic attack<nemod>(TIA)</nemod> without residual deficits</title>
           <code>Z86.73</code>
+        </term>
+        <term level="2">
+          <title>transition, gender</title>
+          <code>Z87.8909</code>
+          <term level="3">
+            <title>medical</title>
+            <code>Z87.8902</code>
+          </term>
+          <term level="3">
+            <title>pharmacological<nemod>(hormonal)</nemod></title>
+            <code>Z87.8902</code>
+          </term>
+          <term level="3">
+            <title>social</title>
+            <code>Z87.8901</code>
+          </term>
+          <term level="3">
+            <title>surgical</title>
+            <code>Z87.8903</code>
+          </term>
         </term>
         <term level="2">
           <title>trauma<nemod>(physical)</nemod> NEC</title>
@@ -173531,7 +173852,7 @@
         <title>pylorus<nemod>(adult) (muscle) (sphincter)</nemod></title>
         <code>K31.1</code>
         <term level="2">
-          <title>congenital or infantile</title>
+          <title>congenital</title>
           <code>Q40.0</code>
         </term>
       </term>
@@ -174197,6 +174518,18 @@
           <title>iatrogenic</title>
           <code>P70.3</code>
         </term>
+      </term>
+      <term level="1">
+        <title>post bariatric</title>
+        <code>E89.830</code>
+      </term>
+      <term level="1">
+        <title>post Nissen fundoplication</title>
+        <code>E89.838</code>
+      </term>
+      <term level="1">
+        <title>postprocedural</title>
+        <code>E89.838</code>
       </term>
       <term level="1">
         <title>reactive<nemod>(not drug-induced)</nemod></title>
@@ -175881,6 +176214,10 @@
         <title>microcephalic</title>
         <code>Q02</code>
       </term>
+    </mainTerm>
+    <mainTerm>
+      <title>IFALD<nemod>(intestinal failure-associated liver disease)</nemod></title>
+      <code>K76.83</code>
     </mainTerm>
     <mainTerm>
       <title>IgE asthma</title>
@@ -178049,7 +178386,7 @@
           </term>
           <term level="3">
             <title>sinus node dysfunction</title>
-            <code>I49.8</code>
+            <code>I49.5</code>
           </term>
         </term>
       </term>
@@ -199188,6 +199525,10 @@
         </term>
       </term>
       <term level="1">
+        <title>nipple, intraoperative and postprocedural</title>
+        <code>N99.860</code>
+      </term>
+      <term level="1">
         <title>renal</title>
         <code>N28.0</code>
       </term>
@@ -210488,7 +210829,7 @@
           <code>L03.12-</code>
         </term>
         <term level="2">
-          <title>back<nemod>(any part)</nemod></title>
+          <title>back<nemod>(any part except buttock and flank)</nemod></title>
           <code>L03.322</code>
         </term>
         <term level="2">
@@ -210646,7 +210987,7 @@
             <code>L03.321</code>
           </term>
           <term level="3">
-            <title>back<nemod>(any part)</nemod></title>
+            <title>back<nemod>(any part except buttock and flank)</nemod></title>
             <code>L03.322</code>
           </term>
           <term level="3">
@@ -221972,6 +222313,10 @@
         <title>nocardial</title>
         <code>B47.1</code>
       </term>
+      <term level="1">
+        <title>pulmonary</title>
+        <code>J4B</code>
+      </term>
     </mainTerm>
     <mainTerm>
       <title>Mycobacteriosis</title>
@@ -222397,6 +222742,10 @@
         <code>C90.0-</code>
       </term>
       <term level="1">
+        <title>smoldering</title>
+        <code>D47.2</code>
+      </term>
+      <term level="1">
         <title>solitary</title>
         <seeAlso>Plasmacytoma, solitary</seeAlso>
         <code>C90.3-</code>
@@ -222721,7 +223070,7 @@
       </term>
       <term level="1">
         <title>obscure<nemod>(African)</nemod></title>
-        <code>I42.8</code>
+        <code>I42.89</code>
       </term>
       <term level="1">
         <title>secondary</title>
@@ -224827,6 +225176,10 @@
       <term level="1">
         <title>myocardium, myocardial</title>
         <see>Infarct, myocardium</see>
+      </term>
+      <term level="1">
+        <title>nipple, intraoperative and postprocedural</title>
+        <code>N99.861</code>
       </term>
       <term level="1">
         <title>nose</title>
@@ -227279,6 +227632,10 @@
       </term>
     </mainTerm>
     <mainTerm>
+      <title>Neurogenic stunned myocardium</title>
+      <code>I5A</code>
+    </mainTerm>
+    <mainTerm>
       <title>Neuroglioma</title>
       <see>Neoplasm, uncertain behavior, by site</see>
     </mainTerm>
@@ -228992,7 +229349,7 @@
         </term>
         <term level="2">
           <title>cardiomyopathy</title>
-          <code>I42.8</code>
+          <code>I42.89</code>
           <term level="3">
             <title>congenital</title>
             <code>I42.4</code>
@@ -230093,7 +230450,7 @@
     </mainTerm>
     <mainTerm>
       <title>Nodal rhythm</title>
-      <code>I49.8</code>
+      <code>I49.89</code>
     </mainTerm>
     <mainTerm>
       <title>Node<nemod>(s)</nemod></title>
@@ -232243,7 +232600,7 @@
           <code>K31.1</code>
         </term>
         <term level="2">
-          <title>congenital or infantile</title>
+          <title>congenital</title>
           <code>Q40.0</code>
         </term>
       </term>
@@ -234098,7 +234455,7 @@
         <title>induced, without use disorder</title>
         <term level="2">
           <title>anxiety disorder</title>
-          <code>F11.988</code>
+          <code>F11.288</code>
         </term>
         <term level="2">
           <title>delirium</title>
@@ -234106,11 +234463,11 @@
         </term>
         <term level="2">
           <title>depressive disorder</title>
-          <code>F11.94</code>
+          <code>F11.24</code>
         </term>
         <term level="2">
           <title>sexual dysfunction</title>
-          <code>F11.981</code>
+          <code>F11.281</code>
         </term>
         <term level="2">
           <title>sleep disorder</title>
@@ -241850,6 +242207,10 @@
       <code>H44.01-</code>
     </mainTerm>
     <mainTerm>
+      <title>PANS<nemod>(Pediatric Acute-onset Neuropsychiatric Syndrome)</nemod></title>
+      <code>D89.89</code>
+    </mainTerm>
+    <mainTerm>
       <title>Pansynostosis</title>
       <code>Q75.052</code>
     </mainTerm>
@@ -246814,7 +247175,7 @@
         </term>
       </term>
       <term level="1">
-        <title>pelvic</title>
+        <title>pelvic<nemod>(see also, if applicable, Abscess, abdominopelvic)</nemod></title>
         <term level="2">
           <title>female</title>
           <code>N73.5</code>
@@ -247789,7 +248150,7 @@
       <code>D82.1</code>
     </mainTerm>
     <mainTerm>
-      <title>Pharyngitis<nemod>(acute) (catarrhal)(gangrenous) (infective) (malignant) (membranous) (phlegmonous) (pseudomembranous) (simple) (subacute) (suppurative) (ulcerative) (viral)</nemod></title>
+      <title>Pharyngitis<nemod>(acute) (catarrhal)(gangrenous) (infective) (malignant) (membranous) (phlegmonous) (pseudomembranous) (simple) (subacute) (suppurative) (ulcerative)</nemod></title>
       <code>J02.9</code>
       <term level="1">
         <title>with influenza, flu, or grippe</title>
@@ -253062,7 +253423,11 @@
       </term>
       <term level="1">
         <title>cecum</title>
-        <code>D12.0</code>
+        <code>K63.5</code>
+        <term level="2">
+          <title>adenomatous</title>
+          <code>D12.6</code>
+        </term>
       </term>
       <term level="1">
         <title>cervix<nemod>(uteri)</nemod></title>
@@ -254152,7 +254517,7 @@
       </term>
       <term level="1">
         <title>tumor, puffy</title>
-        <see>Osteomyelitis, specified type NEC</see>
+        <code>M86.8X8-</code>
       </term>
     </mainTerm>
     <mainTerm>
@@ -254443,10 +254808,10 @@
       </term>
       <term level="1">
         <title>cervical</title>
-        <code>O00.80</code>
+        <code>O00.41</code>
         <term level="2">
           <title>with intrauterine pregnancy</title>
-          <code>O00.81</code>
+          <code>O00.42</code>
         </term>
       </term>
       <term level="1">
@@ -255168,6 +255533,22 @@
             <title>chromosomal abnormality<nemod>(conditions in Q90-Q99)</nemod></title>
             <code>O35.10</code>
             <term level="4">
+              <title>Down syndrome</title>
+              <code>O35.13</code>
+            </term>
+            <term level="4">
+              <title>Edwards syndrome</title>
+              <code>O35.12</code>
+            </term>
+            <term level="4">
+              <title>Klinefelter syndrome</title>
+              <code>O35.15</code>
+            </term>
+            <term level="4">
+              <title>Patau syndrome</title>
+              <code>O35.11</code>
+            </term>
+            <term level="4">
               <title>sex chromosome</title>
               <code>O35.15</code>
             </term>
@@ -255188,8 +255569,16 @@
               <code>O35.13</code>
             </term>
             <term level="4">
+              <title>Trisomy X</title>
+              <code>O35.15</code>
+            </term>
+            <term level="4">
               <title>Turner Syndrome</title>
               <code>O35.14</code>
+            </term>
+            <term level="4">
+              <title>XYY syndrome</title>
+              <code>O35.15</code>
             </term>
           </term>
           <term level="3">
@@ -256587,13 +256976,17 @@
           <title>spontaneous abortion of one or more fetus</title>
           <code>O31.1-</code>
         </term>
+        <term level="2">
+          <title>vanishing twin syndrome of one fetus or more</title>
+          <code>O31.4-</code>
+        </term>
       </term>
       <term level="1">
         <title>cornual</title>
-        <code>O00.80</code>
+        <code>O00.51-</code>
         <term level="2">
           <title>with intrauterine pregnancy</title>
-          <code>O00.81</code>
+          <code>O00.52-</code>
         </term>
       </term>
       <term level="1">
@@ -256620,10 +257013,18 @@
         </term>
         <term level="2">
           <title>cervical</title>
-          <code>O00.80</code>
+          <code>O00.41</code>
           <term level="3">
             <title>with intrauterine pregnancy</title>
-            <code>O00.81</code>
+            <code>O00.42</code>
+          </term>
+        </term>
+        <term level="2">
+          <title>Cesarean scar</title>
+          <code>O00.31</code>
+          <term level="3">
+            <title>with intrauterine pregnancy</title>
+            <code>O00.32</code>
           </term>
         </term>
         <term level="2">
@@ -256762,10 +257163,10 @@
         </term>
         <term level="2">
           <title>cornual</title>
-          <code>O00.80</code>
+          <code>O00.51-</code>
           <term level="3">
             <title>with intrauterine pregnancy</title>
-            <code>O00.81</code>
+            <code>O00.52-</code>
           </term>
         </term>
         <term level="2">
@@ -256774,6 +257175,14 @@
           <term level="3">
             <title>with intrauterine pregnancy</title>
             <code>O00.81</code>
+          </term>
+        </term>
+        <term level="2">
+          <title>interstitial</title>
+          <code>O00.12-</code>
+          <term level="3">
+            <title>with intrauterine pregnancy</title>
+            <code>O00.13-</code>
           </term>
         </term>
         <term level="2">
@@ -256867,10 +257276,10 @@
       </term>
       <term level="1">
         <title>interstitial</title>
-        <code>O00.80</code>
+        <code>O00.12-</code>
         <term level="2">
           <title>with intrauterine pregnancy</title>
-          <code>O00.81</code>
+          <code>O00.13-</code>
         </term>
       </term>
       <term level="1">
@@ -259395,7 +259804,7 @@
       </term>
       <term level="1">
         <title>new step-parent affecting child</title>
-        <code>Z62.898</code>
+        <code>Z62.823</code>
       </term>
       <term level="1">
         <title>none<nemod>(feared complaint unfounded)</nemod></title>
@@ -259452,6 +259861,18 @@
       <term level="1">
         <title>psychosocial</title>
         <code>Z65.9</code>
+        <term level="2">
+          <title>related to politics<nemod>(elections)</nemod></title>
+          <code>Z65.8</code>
+        </term>
+        <term level="2">
+          <title>related to<nemod>(prominent)</nemod> political figure</title>
+          <code>Z65.8</code>
+        </term>
+        <term level="2">
+          <title>related to stressful sociopolitical event</title>
+          <code>Z65.8</code>
+        </term>
         <term level="2">
           <title>religious or spiritual</title>
           <code>Z65.8</code>
@@ -260694,7 +261115,7 @@
         <code>T85.698</code>
         <term level="2">
           <title>arterial graft NEC</title>
-          <see>Complication, cardiovascular device, mechanical, vascular</see>
+          <see>Complication, vascular, mechanical, protrusion</see>
         </term>
         <term level="2">
           <title>breast<nemod>(implant)</nemod></title>
@@ -266162,7 +266583,7 @@
       <title>Pylorospasm<nemod>(reflex)</nemod> NEC</title>
       <code>K31.3</code>
       <term level="1">
-        <title>congenital or infantile</title>
+        <title>congenital</title>
         <code>Q40.0</code>
       </term>
       <term level="1">
@@ -267790,6 +268211,10 @@
     <mainTerm>
       <title>Red-cedar lung or pneumonitis</title>
       <code>J67.8</code>
+    </mainTerm>
+    <mainTerm>
+      <title>Red skin syndrome</title>
+      <code>L30.81</code>
     </mainTerm>
     <mainTerm>
       <title>Red tide</title>
@@ -270939,22 +271364,22 @@
       <title>Rhythm</title>
       <term level="1">
         <title>atrioventricular nodal</title>
-        <code>I49.8</code>
+        <code>I49.89</code>
       </term>
       <term level="1">
         <title>disorder</title>
         <code>I49.9</code>
         <term level="2">
           <title>coronary sinus</title>
-          <code>I49.8</code>
+          <code>I49.89</code>
         </term>
         <term level="2">
           <title>ectopic</title>
-          <code>I49.8</code>
+          <code>I49.89</code>
         </term>
         <term level="2">
           <title>nodal</title>
-          <code>I49.8</code>
+          <code>I49.89</code>
         </term>
       </term>
       <term level="1">
@@ -270971,7 +271396,7 @@
       </term>
       <term level="1">
         <title>nodal</title>
-        <code>I49.8</code>
+        <code>I49.89</code>
       </term>
       <term level="1">
         <title>sleep, inversion</title>
@@ -279604,7 +280029,7 @@
       </term>
       <term level="1">
         <title>reassignment surgery status</title>
-        <code>Z87.890</code>
+        <code>Z87.890-</code>
       </term>
     </mainTerm>
     <mainTerm>
@@ -279706,6 +280131,18 @@
       <term level="1">
         <title>mediastinal</title>
         <code>R93.89</code>
+      </term>
+      <term level="1">
+        <title>midline, brain</title>
+        <code>G93.5</code>
+        <term level="2">
+          <title>traumatic</title>
+          <code>S06.A0</code>
+          <term level="3">
+            <title>with herniation</title>
+            <code>S06.A1</code>
+          </term>
+        </term>
       </term>
     </mainTerm>
     <mainTerm>
@@ -280920,7 +281357,7 @@
       </term>
       <term level="1">
         <title>arrhythmia</title>
-        <code>I49.8</code>
+        <code>I49.89</code>
       </term>
       <term level="1">
         <title>bradycardia</title>
@@ -281144,6 +281581,26 @@
             <title>recurrent</title>
             <code>J01.01</code>
           </term>
+        </term>
+      </term>
+      <term level="1">
+        <title>odontogenic NOS</title>
+        <code>J34.839</code>
+        <term level="2">
+          <title>ethmoid sinus</title>
+          <code>J34.831</code>
+        </term>
+        <term level="2">
+          <title>frontal sinus</title>
+          <code>J34.832</code>
+        </term>
+        <term level="2">
+          <title>maxillary sinus</title>
+          <code>J34.830</code>
+        </term>
+        <term level="2">
+          <title>sphenoid sinus</title>
+          <code>J34.833</code>
         </term>
       </term>
       <term level="1">
@@ -282056,7 +282513,7 @@
     </mainTerm>
     <mainTerm>
       <title>South African cardiomyopathy syndrome</title>
-      <code>I42.8</code>
+      <code>I42.89</code>
     </mainTerm>
     <mainTerm>
       <title>Southeast Asian hemorrhagic fever</title>
@@ -282383,7 +282840,7 @@
           <code>K31.89</code>
         </term>
         <term level="2">
-          <title>congenital or infantile</title>
+          <title>congenital</title>
           <code>Q40.0</code>
         </term>
         <term level="2">
@@ -283887,7 +284344,7 @@
       </term>
       <term level="1">
         <title>de Morgan's<nemod>(senile angiomas)</nemod></title>
-        <code>I78.1</code>
+        <code>D18.-</code>
       </term>
       <term level="1">
         <title>Fuchs' black<nemod>(myopic)</nemod></title>
@@ -286086,7 +286543,7 @@
       </term>
       <term level="1">
         <title>sex reassignment surgery status</title>
-        <code>Z87.890</code>
+        <code>Z87.890-</code>
       </term>
       <term level="1">
         <title>shunt</title>
@@ -287494,8 +287951,16 @@
           <code>Q40.0</code>
         </term>
         <term level="2">
+          <title>in childhood</title>
+          <code>K31.B</code>
+        </term>
+        <term level="2">
           <title>infantile</title>
-          <code>Q40.0</code>
+          <code>K31.B</code>
+        </term>
+        <term level="2">
+          <title>pediatric<nemod>(hypertrophic)</nemod></title>
+          <code>K31.B</code>
         </term>
       </term>
       <term level="1">
@@ -289495,7 +289960,7 @@
         </term>
         <term level="2">
           <title>infantile</title>
-          <code>Q40.0</code>
+          <code>K31.B</code>
         </term>
       </term>
       <term level="1">
@@ -290263,6 +290728,10 @@
     <mainTerm>
       <title>Stump</title>
       <see>Amputation</see>
+    </mainTerm>
+    <mainTerm>
+      <title>Stunned myocardium, neurogenic</title>
+      <code>I5A</code>
     </mainTerm>
     <mainTerm>
       <title>Stunting, nutritional</title>
@@ -291968,6 +292437,10 @@
       <title>Susceptibility to disease, genetic</title>
       <code>Z15.89</code>
       <term level="1">
+        <title>hereditary nonpolyposis colorectal cancer</title>
+        <code>QA1.71</code>
+      </term>
+      <term level="1">
         <title>malignant neoplasm</title>
         <code>Z15.09</code>
         <term level="2">
@@ -292891,6 +293364,10 @@
         <code>R41.4</code>
       </term>
       <term level="1">
+        <title>Alpha-gal</title>
+        <code>Z91.014</code>
+      </term>
+      <term level="1">
         <title>Alport</title>
         <code>Q87.81</code>
       </term>
@@ -293376,6 +293853,14 @@
         <code>E83.2</code>
       </term>
       <term level="1">
+        <title>BRCA1-cancer predisposition</title>
+        <code>QA1.790</code>
+      </term>
+      <term level="1">
+        <title>BRCA2-cancer predisposition</title>
+        <code>QA1.791</code>
+      </term>
+      <term level="1">
         <title>broad ligament laceration</title>
         <code>N83.8</code>
       </term>
@@ -293398,7 +293883,7 @@
       </term>
       <term level="1">
         <title>Brugada</title>
-        <code>I49.8</code>
+        <code>I49.81</code>
       </term>
       <term level="1">
         <title>bubbly lung</title>
@@ -294450,6 +294935,20 @@
         <code>Q21.3</code>
       </term>
       <term level="1">
+        <title>familial cancer</title>
+        <term level="2">
+          <title>with</title>
+          <term level="3">
+            <title>pathogenic BRCA1 mutation</title>
+            <code>QA1.790</code>
+          </term>
+          <term level="3">
+            <title>pathogenic BRCA2 mutation</title>
+            <code>QA1.791</code>
+          </term>
+        </term>
+      </term>
+      <term level="1">
         <title>familial cold autoinflammatory</title>
         <code>M04.2</code>
       </term>
@@ -294704,7 +295203,7 @@
       </term>
       <term level="1">
         <title>giant platelet<nemod>(Bernard-Soulier)</nemod></title>
-        <code>D69.1</code>
+        <code>D69.19</code>
       </term>
       <term level="1">
         <title>Gilles de la Tourette's</title>
@@ -294759,7 +295258,7 @@
         <code>P93.0</code>
         <term level="2">
           <title>platelet</title>
-          <code>D69.1</code>
+          <code>D69.19</code>
         </term>
       </term>
       <term level="1">
@@ -294952,6 +295451,20 @@
       <term level="1">
         <title>hereditary alpha tryptasemia</title>
         <code>D89.44</code>
+      </term>
+      <term level="1">
+        <title>hereditary breast and ovarian cancer</title>
+        <term level="2">
+          <title>with</title>
+          <term level="3">
+            <title>pathogenic BRCA1 mutation</title>
+            <code>QA1.790</code>
+          </term>
+          <term level="3">
+            <title>pathogenic BRCA2 mutation</title>
+            <code>QA1.791</code>
+          </term>
+        </term>
       </term>
       <term level="1">
         <title>Herter<nemod>(-Gee) (nontropical sprue)</nemod></title>
@@ -295261,6 +295774,10 @@
         <code>I87.1</code>
       </term>
       <term level="1">
+        <title>inherited neoplasm predisposition syndrome of multiple systems, specified NEC</title>
+        <code>QA1.798</code>
+      </term>
+      <term level="1">
         <title>inspissated bile<nemod>(newborn)</nemod></title>
         <code>P59.1</code>
       </term>
@@ -295475,7 +295992,11 @@
         <code>F04</code>
         <term level="2">
           <title>alcoholic</title>
-          <code>F10.26</code>
+          <code>F10.9-</code>
+          <term level="3">
+            <title>with dependence</title>
+            <code>F10.2-</code>
+          </term>
         </term>
       </term>
       <term level="1">
@@ -295601,7 +296122,7 @@
       </term>
       <term level="1">
         <title>Li-Fraumeni</title>
-        <code>Z15.01</code>
+        <code>QA1.792</code>
       </term>
       <term level="1">
         <title>Lichtheim's</title>
@@ -295634,6 +296155,10 @@
       <term level="1">
         <title>lobotomy</title>
         <code>F07.0</code>
+      </term>
+      <term level="1">
+        <title>Loeys-Dietz</title>
+        <code>Q87.A</code>
       </term>
       <term level="1">
         <title>Löffler's</title>
@@ -295681,6 +296206,10 @@
       <term level="1">
         <title>Lutembacher's</title>
         <code>Q21.19</code>
+      </term>
+      <term level="1">
+        <title>Lynch<nemod>(due to EPCAM) (due to MLH1) (due to MSH2) (due to MSH6) (due to PMS2)</nemod></title>
+        <code>QA1.71</code>
       </term>
       <term level="1">
         <title>macrophage activation</title>
@@ -296429,6 +296958,10 @@
         <code>I77.89</code>
       </term>
       <term level="1">
+        <title>pediatric acute-onset neuropsychiatric<nemod>(PANS)</nemod></title>
+        <code>D89.89</code>
+      </term>
+      <term level="1">
         <title>pediatric autoimmune neuropsychiatric disorders associated with streptococcal infections<nemod>(PANDAS)</nemod></title>
         <code>D89.89</code>
       </term>
@@ -296531,7 +297064,7 @@
       </term>
       <term level="1">
         <title>plantar fascia</title>
-        <code>M72.2</code>
+        <code>M72.2-</code>
       </term>
       <term level="1">
         <title>placental transfusion</title>
@@ -296649,6 +297182,10 @@
       <term level="1">
         <title>post endometrial ablation</title>
         <code>N99.85</code>
+      </term>
+      <term level="1">
+        <title>post-polypectomy coagulation</title>
+        <code>K91.89</code>
       </term>
       <term level="1">
         <title>posterior</title>
@@ -296956,6 +297493,10 @@
       <term level="1">
         <title>reactive airways dysfunction</title>
         <code>J68.3</code>
+      </term>
+      <term level="1">
+        <title>red skin</title>
+        <code>L30.81</code>
       </term>
       <term level="1">
         <title>Refsum's</title>
@@ -297404,7 +297945,7 @@
       </term>
       <term level="1">
         <title>South African cardiomyopathy</title>
-        <code>I42.8</code>
+        <code>I42.89</code>
       </term>
       <term level="1">
         <title>spasmodic</title>
@@ -297708,6 +298249,10 @@
         </term>
       </term>
       <term level="1">
+        <title>topical steroid withdrawal</title>
+        <code>L30.81</code>
+      </term>
+      <term level="1">
         <title>Touraine's</title>
         <code>Q79.8</code>
       </term>
@@ -297864,7 +298409,7 @@
         <code>Q99.819</code>
         <term level="2">
           <title>specified NEC</title>
-          <code>Q99.814</code>
+          <code>Q99.818</code>
         </term>
         <term level="2">
           <title>type 1</title>
@@ -297880,12 +298425,20 @@
         </term>
         <term level="2">
           <title>type 4</title>
-          <code>Q99.814</code>
+          <code>Q99.818</code>
         </term>
+      </term>
+      <term level="1">
+        <title>vacuoles, E1 ubiquitin-activating enzyme, X-linked, autoinflammatory, somatic<nemod>(VEXAS)</nemod></title>
+        <code>M04.3</code>
       </term>
       <term level="1">
         <title>vago-hypoglossal</title>
         <code>G52.7</code>
+      </term>
+      <term level="1">
+        <title>vanishing twin of one fetus or more</title>
+        <code>O31.4-</code>
       </term>
       <term level="1">
         <title>vascular NEC in cerebrovascular disease</title>
@@ -297954,6 +298507,10 @@
       <term level="1">
         <title>vertiginous</title>
         <see>Disorder, vestibular function</see>
+      </term>
+      <term level="1">
+        <title>VEXAS<nemod>(vacuoles, E1 ubiquitin-activating enzyme, X-linked, autoinflammatory, somatic)</nemod></title>
+        <code>M04.3</code>
       </term>
       <term level="1">
         <title>Vinson-Plummer</title>
@@ -298084,7 +298641,11 @@
         <code>F04</code>
         <term level="2">
           <title>alcoholic</title>
-          <code>F10.26</code>
+          <code>F10.9-</code>
+          <term level="3">
+            <title>with dependence</title>
+            <code>F10.2-</code>
+          </term>
         </term>
       </term>
       <term level="1">
@@ -300568,6 +301129,14 @@
           <title>ventricular</title>
           <code>I47.20</code>
           <term level="3">
+            <title>catecholaminergic polymorphic<nemod>(CPVT)</nemod></title>
+            <code>I47.22</code>
+          </term>
+          <term level="3">
+            <title>familial polymorphic<nemod>(FPVT)</nemod></title>
+            <code>I47.22</code>
+          </term>
+          <term level="3">
             <title>psychogenic</title>
             <code>F54</code>
           </term>
@@ -302956,7 +303525,7 @@
     </mainTerm>
     <mainTerm>
       <title>Thrombasthenia<nemod>(Glanzmann) (hemorrhagic) (hereditary)</nemod></title>
-      <code>D69.1</code>
+      <code>D69.11</code>
     </mainTerm>
     <mainTerm>
       <title>Thromboangiitis</title>
@@ -302987,11 +303556,11 @@
     </mainTerm>
     <mainTerm>
       <title>Thromboasthenia<nemod>(Glanzmann) (hemorrhagic) (hereditary)</nemod></title>
-      <code>D69.1</code>
+      <code>D69.11</code>
     </mainTerm>
     <mainTerm>
       <title>Thrombocytasthenia<nemod>(Glanzmann)</nemod></title>
-      <code>D69.1</code>
+      <code>D69.11</code>
     </mainTerm>
     <mainTerm>
       <title>Thrombocythemia<nemod>(hemorrhagic)</nemod></title>
@@ -303012,7 +303581,7 @@
     </mainTerm>
     <mainTerm>
       <title>Thrombocytopathy<nemod>(dystrophic) (granulopenic)</nemod></title>
-      <code>D69.1</code>
+      <code>D69.19</code>
     </mainTerm>
     <mainTerm>
       <title>Thrombocytopenia, thrombocytopenic</title>
@@ -303185,7 +303754,7 @@
     </mainTerm>
     <mainTerm>
       <title>Thrombopathy<nemod>(Bernard-Soulier)</nemod></title>
-      <code>D69.1</code>
+      <code>D69.19</code>
       <term level="1">
         <title>constitutional</title>
         <see>Disease, von Willebrand</see>
@@ -303324,11 +303893,7 @@
       </term>
       <term level="1">
         <title>leg</title>
-        <code>I80.3</code>
-        <term level="2">
-          <title>superficial</title>
-          <code>I80.0-</code>
-        </term>
+        <see>Phlebitis, leg</see>
       </term>
       <term level="1">
         <title>longitudinal<nemod>(venous)</nemod> sinus</title>
@@ -303340,7 +303905,12 @@
       </term>
       <term level="1">
         <title>lower extremity</title>
-        <code>I80.299</code>
+        <see>Phlebitis, leg</see>
+        <term level="2">
+          <title>deep</title>
+          <seeAlso>Phlebitis, leg, deep</seeAlso>
+          <code>I80.29-</code>
+        </term>
       </term>
       <term level="1">
         <title>migrans, migrating</title>
@@ -303863,7 +304433,7 @@
         <code>I66.9</code>
         <term level="2">
           <title>venous sinus<nemod>(any)</nemod></title>
-          <code>G08</code>
+          <code>I67.6</code>
           <term level="3">
             <title>nonpyogenic</title>
             <code>I67.6</code>
@@ -305453,6 +306023,14 @@
       <see>Gout, chronic</see>
     </mainTerm>
     <mainTerm>
+      <title>Topical steroid withdrawal</title>
+      <code>L30.81</code>
+    </mainTerm>
+    <mainTerm>
+      <title>Topical steroid withdrawal syndrome</title>
+      <code>L30.81</code>
+    </mainTerm>
+    <mainTerm>
       <title>TORCH infection</title>
       <see>Infection, congenital</see>
       <term level="1">
@@ -306234,6 +306812,10 @@
       </term>
     </mainTerm>
     <mainTerm>
+      <title>Transaminasemia</title>
+      <code>R74.01</code>
+    </mainTerm>
+    <mainTerm>
       <title>Transection</title>
       <term level="1">
         <title>abdomen<nemod>(partial)</nemod></title>
@@ -306342,10 +306924,6 @@
           <see>Injury, blood vessel, vertebral, laceration, major</see>
         </term>
       </term>
-    </mainTerm>
-    <mainTerm>
-      <title>Transaminasemia</title>
-      <code>R74.01</code>
     </mainTerm>
     <mainTerm>
       <title>Transfusion</title>
@@ -310604,7 +311182,7 @@
       </term>
       <term level="1">
         <title>Pott's puffy</title>
-        <see>Osteomyelitis, specified NEC</see>
+        <code>M86.8X8-</code>
       </term>
       <term level="1">
         <title>Rathke's pouch</title>
@@ -316436,7 +317014,7 @@
           </term>
           <term level="3">
             <title>opioid-associated amnestic syndrome</title>
-            <code>F11.988</code>
+            <code>F11.288</code>
           </term>
           <term level="3">
             <title>withdrawal</title>
@@ -319308,7 +319886,7 @@
       </term>
       <term level="1">
         <title>pacemaker<nemod>(heart)</nemod></title>
-        <code>I49.8</code>
+        <code>I49.89</code>
       </term>
       <term level="1">
         <title>spleen</title>
@@ -319814,10 +320392,10 @@
     </mainTerm>
     <mainTerm>
       <title>Wernicke-Korsakoff's syndrome or psychosis<nemod>(alcoholic)</nemod></title>
-      <code>F10.96</code>
+      <code>F10.9-</code>
       <term level="1">
         <title>with dependence</title>
-        <code>F10.26</code>
+        <code>F10.2-</code>
       </term>
       <term level="1">
         <title>drug-induced</title>

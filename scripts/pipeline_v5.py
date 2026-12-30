@@ -35,9 +35,6 @@ if TYPE_CHECKING:
 # ===================================================================
 
 PROJECT_ROOT = Path(__file__).parent.parent
-KB_PATH = (
-    PROJECT_ROOT / "data" / "processed" / "icd10cm-codes-enriched-April-1-2026.csv"
-)
 GT_PATH = (
     PROJECT_ROOT
     / "data"
@@ -774,7 +771,7 @@ def save_results_markdown(
 if __name__ == "__main__":
     import itertools
 
-    kb_original = KnowledgeBase(KB_PATH)
+    kb_original = KnowledgeBase()  # release from ICD10_RELEASE
     gold_map = load_gold_map(IGNORE_THREE_CHARACTER_CODE=True)
     stems = sorted(gold_map.keys())
 

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ICD10CM.tabular>
-  <version>2026</version>
+  <version>2027</version>
   <introduction>
     <introSection type="title">
       <title>ICD-10-CM TABULAR LIST of DISEASES and INJURIES</title>
@@ -61,11 +61,9 @@
     <useAdditionalCode>
       <note>code to identify resistance to antimicrobial drugs (Z16.-)</note>
     </useAdditionalCode>
-    <excludes1>
-      <note>certain localized infections - see body system-related chapters</note>
-    </excludes1>
     <excludes2>
       <note>carrier or suspected carrier of infectious disease (Z22.-)</note>
+      <note>certain localized infections - see body system-related chapters</note>
       <note>infectious and parasitic diseases complicating pregnancy, childbirth and the puerperium (O98.-)</note>
       <note>infectious and parasitic diseases specific to the perinatal period (P35-P39)</note>
       <note>influenza and other acute respiratory infections (J00-J22)</note>
@@ -2161,11 +2159,13 @@
         <desc>Bacterial infection of unspecified site</desc>
         <excludes1>
           <note>bacterial agents as the cause of diseases classified elsewhere (B95-B96)</note>
-          <note>chlamydial infection NOS (A74.9)</note>
           <note>meningococcal infection NOS (A39.9)</note>
           <note>rickettsial infection NOS (A79.9)</note>
           <note>spirochetal infection NOS (A69.9)</note>
         </excludes1>
+        <excludes2>
+          <note>chlamydial infection NOS (A74.9)</note>
+        </excludes2>
         <diag>
           <name>A49.0</name>
           <desc>Staphylococcal infection, unspecified site</desc>
@@ -5657,6 +5657,10 @@
             <note>Candidal bronchitis</note>
             <note>Candidal pneumonia</note>
           </inclusionTerm>
+          <codeAlso>
+            <note>, if applicable:</note>
+            <note>pulmonary mycetoma (J4B)</note>
+          </codeAlso>
         </diag>
         <diag>
           <name>B37.2</name>
@@ -5771,14 +5775,26 @@
         <diag>
           <name>B38.0</name>
           <desc>Acute pulmonary coccidioidomycosis</desc>
+          <codeAlso>
+            <note>, if applicable:</note>
+            <note>pulmonary mycetoma (J4B)</note>
+          </codeAlso>
         </diag>
         <diag>
           <name>B38.1</name>
           <desc>Chronic pulmonary coccidioidomycosis</desc>
+          <codeAlso>
+            <note>, if applicable:</note>
+            <note>pulmonary mycetoma (J4B)</note>
+          </codeAlso>
         </diag>
         <diag>
           <name>B38.2</name>
           <desc>Pulmonary coccidioidomycosis, unspecified</desc>
+          <codeAlso>
+            <note>, if applicable:</note>
+            <note>pulmonary mycetoma (J4B)</note>
+          </codeAlso>
         </diag>
         <diag>
           <name>B38.3</name>
@@ -6015,9 +6031,14 @@
       <diag>
         <name>B44</name>
         <desc>Aspergillosis</desc>
-        <includes>
-          <note>aspergilloma</note>
-        </includes>
+        <codeAlso>
+          <note>, if applicable:</note>
+          <note>aspergilloma of other site - code to chronic infection of site</note>
+          <note>pulmonary aspergilloma (J4B)</note>
+          <note>pulmonary aspergillosis fungal ball (J4B)</note>
+          <note>pulmonary mycetoma (J4B)</note>
+          <note>sinus aspergilloma (J32.-)</note>
+        </codeAlso>
         <diag>
           <name>B44.0</name>
           <desc>Invasive pulmonary aspergillosis</desc>
@@ -6144,6 +6165,9 @@
       <diag>
         <name>B47</name>
         <desc>Mycetoma</desc>
+        <excludes2>
+          <note>pulmonary mycetoma (J4B)</note>
+        </excludes2>
         <diag>
           <name>B47.0</name>
           <desc>Eumycetoma</desc>
@@ -12540,6 +12564,14 @@
             <desc>Secondary malignant neoplasm of unspecified respiratory organ</desc>
           </diag>
           <diag>
+            <name>C78.31</name>
+            <desc>Secondary malignant neoplasm of larynx</desc>
+          </diag>
+          <diag>
+            <name>C78.32</name>
+            <desc>Secondary malignant neoplasm of pharynx</desc>
+          </diag>
+          <diag>
             <name>C78.39</name>
             <desc>Secondary malignant neoplasm of other respiratory organs</desc>
           </diag>
@@ -12710,6 +12742,10 @@
           <diag>
             <name>C79.82</name>
             <desc>Secondary malignant neoplasm of genital organs</desc>
+          </diag>
+          <diag>
+            <name>C79.83</name>
+            <desc>Secondary malignant neoplasm of oral cavity</desc>
           </diag>
           <diag>
             <name>C79.89</name>
@@ -16478,12 +16514,10 @@
         <desc>Carcinoma in situ of breast</desc>
         <excludes1>
           <note>carcinoma in situ of skin of breast (D04.5)</note>
+          <note>malignant neoplasm of breast (C50.-)</note>
           <note>melanoma in situ of breast (skin) (D03.5)</note>
           <note>Paget's disease of breast or nipple (C50.-)</note>
         </excludes1>
-        <excludes2>
-          <note>malignant neoplasm of breast (C50.-)</note>
-        </excludes2>
         <diag>
           <name>D05.0</name>
           <desc>Lobular carcinoma in situ of breast</desc>
@@ -21044,7 +21078,7 @@
               <note>Pseudo-von Willebrand disease</note>
             </inclusionTerm>
             <codeAlso>
-              <note>, if applicable, qualitative platelet defects (D69.1)</note>
+              <note>, if applicable, qualitative platelet defects (D69.1-)</note>
             </codeAlso>
           </diag>
         </diag>
@@ -21294,19 +21328,29 @@
         <diag>
           <name>D69.1</name>
           <desc>Qualitative platelet defects</desc>
-          <inclusionTerm>
-            <note>Bernard-Soulier [giant platelet] syndrome</note>
-            <note>Glanzmann's disease</note>
-            <note>Grey platelet syndrome</note>
-            <note>Thromboasthenia (hemorrhagic) (hereditary)</note>
-            <note>Thrombocytopathy</note>
-          </inclusionTerm>
           <excludes1>
             <note>hemolytic-uremic syndrome (D59.3-)</note>
           </excludes1>
           <excludes2>
             <note>von Willebrand disease (D68.0-)</note>
           </excludes2>
+          <diag>
+            <name>D69.11</name>
+            <desc>Glanzmann thrombasthenia</desc>
+            <inclusionTerm>
+              <note>Glanzmann's disease</note>
+              <note>Thromboasthenia (hemorrhagic) (hereditary)</note>
+            </inclusionTerm>
+          </diag>
+          <diag>
+            <name>D69.19</name>
+            <desc>Other qualitative platelet defects</desc>
+            <inclusionTerm>
+              <note>Bernard-Soulier [giant platelet] syndrome</note>
+              <note>Grey platelet syndrome</note>
+              <note>Thrombocytopathy</note>
+            </inclusionTerm>
+          </diag>
         </diag>
         <diag>
           <name>D69.2</name>
@@ -22129,8 +22173,10 @@
       <excludes1>
         <note>autoimmune disease (systemic) NOS (M35.9)</note>
         <note>functional disorders of polymorphonuclear neutrophils (D71-)</note>
-        <note>human immunodeficiency virus [HIV] disease (B20)</note>
       </excludes1>
+      <excludes2>
+        <note>human immunodeficiency virus [HIV] disease (B20)</note>
+      </excludes2>
       <diag>
         <name>D80</name>
         <desc>Immunodeficiency with predominantly antibody defects</desc>
@@ -22660,7 +22706,7 @@
             </codeFirst>
             <useAdditionalCode>
               <note>code to identify associated manifestations, such as:</note>
-              <note>desquamative dermatitis (L30.8)</note>
+              <note>desquamative dermatitis (L30.89)</note>
               <note>diarrhea (R19.7)</note>
               <note>elevated bilirubin (R17)</note>
               <note>hair loss (L65.9)</note>
@@ -25781,7 +25827,7 @@
           <desc>Testicular hypofunction</desc>
           <inclusionTerm>
             <note>Defective biosynthesis of testicular androgen NOS</note>
-            <note>5-delta-Reductase deficiency (with male pseudohermaphroditism)</note>
+            <note>5-Alpha-reductase deficiency (with male pseudohermaphroditism)</note>
             <note>Testicular hypogonadism NOS</note>
           </inclusionTerm>
           <useAdditionalCode>
@@ -26119,10 +26165,6 @@
           <note>underlying disease, such as:</note>
           <note>late congenital syphilis of thymus gland [Dubois disease] (A50.59)</note>
         </codeFirst>
-        <useAdditionalCode>
-          <note>code, if applicable, to identify:</note>
-          <note>sequelae of tuberculosis of other organs (B90.8)</note>
-        </useAdditionalCode>
         <excludes1>
           <note>Echinococcus granulosus infection of thyroid gland (B67.3)</note>
           <note>meningococcal hemorrhagic adrenalitis (A39.1)</note>
@@ -27524,7 +27566,7 @@
             </inclusionTerm>
             <codeAlso>
               <note>, if applicable, associated manifestations such as:</note>
-              <note>dilated cardiomyopathy (I42.0)</note>
+              <note>dilated cardiomyopathy (I42.0-)</note>
               <note>obstructive hypertrophic cardiomyopathy (I42.1)</note>
             </codeAlso>
           </diag>
@@ -28709,7 +28751,7 @@
               <note>Chronic lactic acidosis</note>
             </inclusionTerm>
             <codeFirst>
-              <note>underlying etiology, if applicable</note>
+              <note>, if applicable, underlying etiology</note>
             </codeFirst>
           </diag>
           <diag>
@@ -29156,6 +29198,24 @@
             </diag>
           </diag>
           <diag>
+            <name>E89.83</name>
+            <desc>Postprocedural hypoglycemia following a procedure</desc>
+            <useAdditionalCode>
+              <note>code, if known, for hypoglycemia level (E16.A-)</note>
+            </useAdditionalCode>
+            <diag>
+              <name>E89.830</name>
+              <desc>Post bariatric hypoglycemia</desc>
+            </diag>
+            <diag>
+              <name>E89.838</name>
+              <desc>Other postprocedural hypoglycemia</desc>
+              <inclusionTerm>
+                <note>Post Nissen fundoplication hypoglycemia</note>
+              </inclusionTerm>
+            </diag>
+          </diag>
+          <diag>
             <name>E89.89</name>
             <desc>Other postprocedural endocrine and metabolic complications and disorders</desc>
             <useAdditionalCode>
@@ -29485,7 +29545,6 @@
           <note>cerebral lipidosis (E75.4)</note>
           <note>Creutzfeldt-Jakob disease (A81.0-)</note>
           <note>epilepsy and recurrent seizures (G40.-)</note>
-          <note>frontotemporal dementia (G31.09)</note>
           <note>hepatolenticular degeneration (E83.01)</note>
           <note>human immunodeficiency virus [HIV] disease (B20)</note>
           <note>Huntington's disease (G10)</note>
@@ -29497,7 +29556,7 @@
           <note>neurocognitive disorder with Lewy bodies (G31.83)</note>
           <note>neurosyphilis (A52.17)</note>
           <note>niacin deficiency [pellagra] (E52)</note>
-          <note>other frontotemporal neurocognitive disorder (G31.90)</note>
+          <note>other frontotemporal neurocognitive disorder (G31.09)</note>
           <note>Parkinson's disease (G20.-)</note>
           <note>Pick's disease (G31.01)</note>
           <note>polyarteritis nodosa (M30.0)</note>
@@ -35528,7 +35587,7 @@
           <name>F64.1</name>
           <desc>Dual role transvestism</desc>
           <useAdditionalCode>
-            <note>code to identify sex reassignment status (Z87.890)</note>
+            <note>code to identify sex reassignment status (Z87.890-)</note>
           </useAdditionalCode>
           <excludes1>
             <note>gender identity disorder in childhood (F64.2)</note>
@@ -35565,6 +35624,13 @@
             <note>Gender dysphoria, unspecified</note>
             <note>Gender incongruence, unspecified</note>
             <note>Gender-role disorder NOS</note>
+          </inclusionTerm>
+        </diag>
+        <diag>
+          <name>F64.A</name>
+          <desc>Gender identity disorder, in remission</desc>
+          <inclusionTerm>
+            <note>Gender dysphoria, in remission (desistance)</note>
           </inclusionTerm>
         </diag>
       </diag>
@@ -41993,6 +42059,7 @@
             <note>Arnold-Chiari type 1 compression of brain</note>
             <note>Compression of brain (stem)</note>
             <note>Herniation of brain (stem)</note>
+            <note>Midline shift of brain</note>
           </inclusionTerm>
           <excludes1>
             <note>traumatic compression of brain (S06.A-)</note>
@@ -62997,9 +63064,24 @@
         <diag>
           <name>I42.0</name>
           <desc>Dilated cardiomyopathy</desc>
-          <inclusionTerm>
-            <note>Congestive cardiomyopathy</note>
-          </inclusionTerm>
+          <diag>
+            <name>I42.00</name>
+            <desc>Dilated cardiomyopathy, unspecified</desc>
+            <inclusionTerm>
+              <note>Congestive cardiomyopathy, NOS</note>
+            </inclusionTerm>
+          </diag>
+          <diag>
+            <name>I42.01</name>
+            <desc>Familial-genetic dilated cardiomyopathy</desc>
+          </diag>
+          <diag>
+            <name>I42.09</name>
+            <desc>Other dilated cardiomyopathy</desc>
+            <inclusionTerm>
+              <note>Other nonfamilial dilated cardiomyopathy</note>
+            </inclusionTerm>
+          </diag>
         </diag>
         <diag>
           <name>I42.1</name>
@@ -63058,6 +63140,14 @@
         <diag>
           <name>I42.8</name>
           <desc>Other cardiomyopathies</desc>
+          <diag>
+            <name>I42.81</name>
+            <desc>Arrhythmogenic cardiomyopathy</desc>
+          </diag>
+          <diag>
+            <name>I42.89</name>
+            <desc>Other cardiomyopathies not elsewhere classified</desc>
+          </diag>
         </diag>
         <diag>
           <name>I42.9</name>
@@ -63326,6 +63416,13 @@
             </useAdditionalCode>
           </diag>
           <diag>
+            <name>I47.22</name>
+            <desc>Catecholaminergic polymorphic ventricular tachycardia [CPVT]</desc>
+            <inclusionTerm>
+              <note>Familial polymorphic ventricular tachycardia [FPVT]</note>
+            </inclusionTerm>
+          </diag>
+          <diag>
             <name>I47.29</name>
             <desc>Other ventricular tachycardia</desc>
           </diag>
@@ -63479,12 +63576,28 @@
         <diag>
           <name>I49.8</name>
           <desc>Other specified cardiac arrhythmias</desc>
-          <inclusionTerm>
-            <note>Brugada syndrome</note>
-            <note>Coronary sinus rhythm disorder</note>
-            <note>Ectopic rhythm disorder</note>
-            <note>Nodal rhythm disorder</note>
-          </inclusionTerm>
+          <diag>
+            <name>I49.81</name>
+            <desc>Brugada syndrome</desc>
+          </diag>
+          <diag>
+            <name>I49.82</name>
+            <desc>Ventricular bigeminy</desc>
+            <useAdditionalCode>
+              <note>code, if applicable, for associated symptoms such as:</note>
+              <note>dizziness (R42)</note>
+              <note>syncope (R55)</note>
+            </useAdditionalCode>
+          </diag>
+          <diag>
+            <name>I49.89</name>
+            <desc>Other specified cardiac arrhythmias not elsewhere classified</desc>
+            <inclusionTerm>
+              <note>Coronary sinus rhythm disorder</note>
+              <note>Ectopic rhythm disorder</note>
+              <note>Nodal rhythm disorder</note>
+            </inclusionTerm>
+          </diag>
         </diag>
         <diag>
           <name>I49.9</name>
@@ -70969,7 +71082,7 @@
       <sectionRef first="J30" last="J39" id="J30-J39">
          Other diseases of upper respiratory tract
       </sectionRef>
-      <sectionRef first="J40" last="J4A" id="J40-J4A">
+      <sectionRef first="J40" last="J4B" id="J40-J4B">
          Chronic lower respiratory diseases
       </sectionRef>
       <sectionRef first="J60" last="J70" id="J60-J70">
@@ -72452,6 +72565,33 @@
             </diag>
           </diag>
           <diag>
+            <name>J34.83</name>
+            <desc>Odontogenic sinusitis</desc>
+            <diag>
+              <name>J34.830</name>
+              <desc>Odontogenic sinusitis, maxillary sinus</desc>
+            </diag>
+            <diag>
+              <name>J34.831</name>
+              <desc>Odontogenic sinusitis, ethmoid sinus</desc>
+            </diag>
+            <diag>
+              <name>J34.832</name>
+              <desc>Odontogenic sinusitis, frontal sinus</desc>
+            </diag>
+            <diag>
+              <name>J34.833</name>
+              <desc>Odontogenic sinusitis, sphenoid sinus</desc>
+            </diag>
+            <diag>
+              <name>J34.839</name>
+              <desc>Odontogenic sinusitis, unspecified</desc>
+              <inclusionTerm>
+                <note>Odontogenic sinusitis NOS</note>
+              </inclusionTerm>
+            </diag>
+          </diag>
+          <diag>
             <name>J34.89</name>
             <desc>Other specified disorders of nose and nasal sinuses</desc>
             <inclusionTerm>
@@ -72746,8 +72886,8 @@
         </diag>
       </diag>
     </section>
-    <section id="J40-J4A">
-      <desc>Chronic lower respiratory diseases (J40-J4A)</desc>
+    <section id="J40-J4B">
+      <desc>Chronic lower respiratory diseases (J40-J4B)</desc>
       <excludes1>
         <note>bronchitis due to chemicals, gases, fumes and vapors (J68.0)</note>
       </excludes1>
@@ -72816,6 +72956,9 @@
           <note>Chronic tracheitis</note>
           <note>Chronic tracheobronchitis</note>
         </inclusionTerm>
+        <codeAlso>
+          <note>, if applicable, chronic respiratory conditions due to chemicals, gases, fumes and vapors (J68.4)</note>
+        </codeAlso>
         <useAdditionalCode>
           <note>code to identify:</note>
           <note>exposure to environmental tobacco smoke (Z77.22)</note>
@@ -73205,6 +73348,20 @@
             <note>Bronchiectasis NOS</note>
           </inclusionTerm>
         </diag>
+        <diag>
+          <name>J4B</name>
+          <desc>Pulmonary mycetoma</desc>
+          <inclusionTerm>
+            <note>Pulmonary fungal ball</note>
+          </inclusionTerm>
+          <codeAlso>
+            <note>, if known, associated infection, such as:</note>
+            <note>aspergillosis (B44.-)</note>
+            <note>chronic pulmonary coccidioidomycosis (B38.1)</note>
+            <note>pulmonary blastomycosis (B40.0-B40.2)</note>
+            <note>pulmonary candidiasis (B37.1)</note>
+          </codeAlso>
+        </diag>
       </diag>
     </section>
     <section id="J60-J70">
@@ -73473,6 +73630,7 @@
           <desc>Chronic respiratory conditions due to chemicals, gases, fumes and vapors</desc>
           <codeAlso>
             <note>, if applicable, chronic conditions, such as:</note>
+            <note>chronic bronchitis (J42)</note>
             <note>emphysema (J43.-)</note>
             <note>obliterative bronchiolitis (J44.81)</note>
             <note>pulmonary fibrosis (J84.10)</note>
@@ -73493,9 +73651,11 @@
       <diag>
         <name>J69</name>
         <desc>Pneumonitis due to solids and liquids</desc>
-        <inclusionTerm>
-          <note>Codes also, if applicable, other types of pneumonias</note>
-        </inclusionTerm>
+        <codeAlso>
+          <note>, if applicable, other types of pneumonias, such as:</note>
+          <note>bacterial pneumonia (J13-J15.-)</note>
+          <note>viral pneumonia (J12.-)</note>
+        </codeAlso>
         <excludes1>
           <note>neonatal aspiration syndromes (P24.-)</note>
           <note>postprocedural pneumonitis (J95.4)</note>
@@ -74687,6 +74847,7 @@
           <note>underlying disease, such as:</note>
           <note>amyloidosis (E85.-)</note>
           <note>ankylosing spondylitis (M45.-)</note>
+          <note>bronchomycosis (B49)</note>
           <note>congenital syphilis (A50.-)</note>
           <note>cryoglobulinemia (D89.1)</note>
           <note>early congenital syphilis (A50.0-)</note>
@@ -74744,7 +74905,7 @@
       <sectionRef first="K55" last="K64" id="K55-K64">
          Other diseases of intestines
       </sectionRef>
-      <sectionRef first="K65" last="K68" id="K65-K68">
+      <sectionRef first="K65" last="K6A" id="K65-K6A">
          Diseases of peritoneum and retroperitoneum
       </sectionRef>
       <sectionRef first="K70" last="K77" id="K70-K77">
@@ -77131,10 +77292,24 @@
           <name>K31.1</name>
           <desc>Adult hypertrophic pyloric stenosis</desc>
           <inclusionTerm>
+            <note>Acquired hypertrophic pyloric stenosis</note>
+            <note>Adult pyloric stenosis</note>
             <note>Pyloric stenosis NOS</note>
           </inclusionTerm>
           <excludes1>
-            <note>congenital or infantile pyloric stenosis (Q40.0)</note>
+            <note>congenital pyloric stenosis (Q40.0)</note>
+          </excludes1>
+        </diag>
+        <diag>
+          <name>K31.B</name>
+          <desc>Hypertrophic pyloric stenosis, in childhood</desc>
+          <inclusionTerm>
+            <note>Infantile hypertrophic pyloric stenosis</note>
+            <note>Pediatric hypertrophic pyloric stenosis</note>
+            <note>Pediatric pyloric stenosis</note>
+          </inclusionTerm>
+          <excludes1>
+            <note>congenital pyloric stenosis (Q40.0)</note>
           </excludes1>
         </diag>
         <diag>
@@ -78962,7 +79137,9 @@
         <name>K57</name>
         <desc>Diverticular disease of intestine</desc>
         <codeAlso>
-          <note>if applicable peritonitis K65.-</note>
+          <note>if applicable:</note>
+          <note>pelvic abscess (K6A.0-)</note>
+          <note>peritonitis (K65.-)</note>
         </codeAlso>
         <excludes1>
           <note>congenital diverticulum of intestine (Q43.8)</note>
@@ -79970,8 +80147,8 @@
         </diag>
       </diag>
     </section>
-    <section id="K65-K68">
-      <desc>Diseases of peritoneum and retroperitoneum (K65-K68)</desc>
+    <section id="K65-K6A">
+      <desc>Diseases of peritoneum, retroperitoneum and pelvis (K65-K6A)</desc>
       <diag>
         <name>K65</name>
         <desc>Peritonitis</desc>
@@ -80022,6 +80199,9 @@
             <note>Subhepatic abscess</note>
             <note>Subphrenic abscess</note>
           </inclusionTerm>
+          <excludes2>
+            <note>pelvic abscess (extraperitoneal) (K6A.0-)</note>
+          </excludes2>
         </diag>
         <diag>
           <name>K65.2</name>
@@ -80171,6 +80351,44 @@
         <diag>
           <name>K68.9</name>
           <desc>Other disorders of retroperitoneum</desc>
+        </diag>
+        <diag>
+          <name>K6A</name>
+          <desc>Diseases of the pelvis, not elsewhere classified</desc>
+          <diag>
+            <name>K6A.0</name>
+            <desc>Pelvic abscess</desc>
+            <codeAlso>
+              <note>, if applicable:</note>
+              <note>diverticular disease of intestine (K57.-)</note>
+              <note>female pelvic inflammatory disease (N73.-)</note>
+            </codeAlso>
+            <useAdditionalCode>
+              <note>code (B95-B97), to identify infectious agent, if known</note>
+            </useAdditionalCode>
+            <excludes2>
+              <note>peritoneal abscess (K65.1)</note>
+              <note>retroperitoneal abscess (K68.1-)</note>
+            </excludes2>
+            <diag>
+              <name>K6A.01</name>
+              <desc>Prevesical abscess</desc>
+              <inclusionTerm>
+                <note>Retropubic abscess</note>
+              </inclusionTerm>
+            </diag>
+            <diag>
+              <name>K6A.09</name>
+              <desc>Other pelvic abscess</desc>
+              <inclusionTerm>
+                <note>Pelvic abscess, unspecified</note>
+              </inclusionTerm>
+            </diag>
+          </diag>
+          <diag>
+            <name>K6A.8</name>
+            <desc>Other diseases of the pelvis, not elsewhere classified</desc>
+          </diag>
         </diag>
       </diag>
     </section>
@@ -80472,7 +80690,16 @@
             <name>K74.01</name>
             <desc>Hepatic fibrosis, early fibrosis</desc>
             <inclusionTerm>
-              <note>Hepatic fibrosis, stage F1 or stage F2</note>
+              <note>Hepatic fibrosis, stage F1</note>
+              <note>Mild hepatic fibrosis</note>
+            </inclusionTerm>
+          </diag>
+          <diag>
+            <name>K74.0A</name>
+            <desc>Hepatic fibrosis, moderate fibrosis</desc>
+            <inclusionTerm>
+              <note>Hepatic fibrosis, stage F2</note>
+              <note>Moderate hepatic fibrosis</note>
             </inclusionTerm>
           </diag>
           <diag>
@@ -80741,6 +80968,16 @@
               <note>alcoholic hepatic failure with coma (K70.41)</note>
               <note>chronic hepatic failure with coma (K72.11)</note>
               <note>hepatic failure with coma (K72.91)</note>
+            </excludes1>
+          </diag>
+          <diag>
+            <name>K76.83</name>
+            <desc>Intestinal failure-associated liver disease</desc>
+            <inclusionTerm>
+              <note>IFALD</note>
+            </inclusionTerm>
+            <excludes1>
+              <note>intestinal failure (K90.83)</note>
             </excludes1>
           </diag>
           <diag>
@@ -82190,7 +82427,7 @@
           </excludes1>
           <excludes2>
             <note>abscess of breast (N61.1)</note>
-            <note>abscess of buttocks (L02.3)</note>
+            <note>abscess of buttocks (L02.31)</note>
             <note>abscess of female external genital organs (N76.4)</note>
             <note>abscess of male external genital organs (N48.2, N49.-)</note>
             <note>abscess of hip (L02.4)</note>
@@ -82280,7 +82517,7 @@
             </diag>
             <diag>
               <name>L02.232</name>
-              <desc>Carbuncle of back [any part, except buttock]</desc>
+              <desc>Carbuncle of back [any part, except buttock and flank]</desc>
             </diag>
             <diag>
               <name>L02.233</name>
@@ -82297,6 +82534,10 @@
             <diag>
               <name>L02.236</name>
               <desc>Carbuncle of umbilicus</desc>
+            </diag>
+            <diag>
+              <name>L02.237</name>
+              <desc>Carbuncle of flank</desc>
             </diag>
             <diag>
               <name>L02.239</name>
@@ -82872,7 +83113,7 @@
             </diag>
             <diag>
               <name>L03.312</name>
-              <desc>Cellulitis of back [any part except buttock]</desc>
+              <desc>Cellulitis of back [any part except buttock and flank]</desc>
             </diag>
             <diag>
               <name>L03.313</name>
@@ -82912,7 +83153,7 @@
             </diag>
             <diag>
               <name>L03.322</name>
-              <desc>Acute lymphangitis of back [any part except buttock]</desc>
+              <desc>Acute lymphangitis of back [any part except buttock and flank]</desc>
             </diag>
             <diag>
               <name>L03.323</name>
@@ -83933,6 +84174,20 @@
         <diag>
           <name>L30.8</name>
           <desc>Other specified dermatitis</desc>
+          <diag>
+            <name>L30.81</name>
+            <desc>Chronic dermatitis following topical steroid use</desc>
+            <useAdditionalCode>
+              <note>code for adverse effect, to identify the drug (T49.0X5S)</note>
+              <note>Red skin syndrome</note>
+              <note>Topical steroid withdrawal</note>
+              <note>Topical steroid withdrawal syndrome</note>
+            </useAdditionalCode>
+          </diag>
+          <diag>
+            <name>L30.89</name>
+            <desc>Other specified dermatitis</desc>
+          </diag>
         </diag>
         <diag>
           <name>L30.9</name>
@@ -90080,6 +90335,16 @@
             <note>Muckle-Wells syndrome</note>
             <note>Neonatal onset multisystemic inflammatory disorder [NOMID]</note>
           </inclusionTerm>
+        </diag>
+        <diag>
+          <name>M04.3</name>
+          <desc>VEXAS syndrome</desc>
+          <inclusionTerm>
+            <note>Vacuoles, E1ubiquitin-activating enzyme, X-linked, autoinflammatory, somatic syndrome</note>
+          </inclusionTerm>
+          <codeAlso>
+            <note>any associated conditions</note>
+          </codeAlso>
         </diag>
         <diag>
           <name>M04.8</name>
@@ -109279,6 +109544,29 @@
             <desc>Unspecified disorder of synovium and tendon, multiple sites</desc>
           </diag>
         </diag>
+        <diag>
+          <name>M67.A</name>
+          <desc>Plantar fasciitis</desc>
+          <diag>
+            <name>M67.A0</name>
+            <desc>Plantar fasciitis, foot</desc>
+            <diag>
+              <name>M67.A01</name>
+              <desc>Plantar fasciitis, right foot</desc>
+            </diag>
+            <diag>
+              <name>M67.A02</name>
+              <desc>Plantar fasciitis, left foot</desc>
+            </diag>
+            <diag>
+              <name>M67.A09</name>
+              <desc>Plantar fasciitis, unspecified foot</desc>
+              <inclusionTerm>
+                <note>Plantar fasciitis NOS</note>
+              </inclusionTerm>
+            </diag>
+          </diag>
+        </diag>
       </diag>
     </section>
     <section id="M70-M79">
@@ -110502,8 +110790,20 @@
           <name>M72.2</name>
           <desc>Plantar fascial fibromatosis</desc>
           <inclusionTerm>
-            <note>Plantar fasciitis</note>
+            <note>Ledderhose disease</note>
           </inclusionTerm>
+          <diag>
+            <name>M72.20</name>
+            <desc>Plantar fascial fibromatosis, unspecified foot</desc>
+          </diag>
+          <diag>
+            <name>M72.21</name>
+            <desc>Plantar fascial fibromatosis, right foot</desc>
+          </diag>
+          <diag>
+            <name>M72.22</name>
+            <desc>Plantar fascial fibromatosis, left foot</desc>
+          </diag>
         </diag>
         <diag>
           <name>M72.4</name>
@@ -110536,7 +110836,7 @@
             <note>nodular fasciitis (M72.4)</note>
             <note>perirenal fasciitis NOS (N13.5)</note>
             <note>perirenal fasciitis with infection (N13.6)</note>
-            <note>plantar fasciitis (M72.2)</note>
+            <note>plantar fasciitis (M67.A0-)</note>
           </excludes1>
         </diag>
         <diag>
@@ -114718,34 +115018,133 @@
             <diag>
               <name>M86.8X1</name>
               <desc>Other osteomyelitis, shoulder</desc>
+              <diag>
+                <name>M86.8X11</name>
+                <desc>Other osteomyelitis, right shoulder</desc>
+              </diag>
+              <diag>
+                <name>M86.8X12</name>
+                <desc>Other osteomyelitis, left shoulder</desc>
+              </diag>
+              <diag>
+                <name>M86.8X19</name>
+                <desc>Other osteomyelitis, unspecified shoulder</desc>
+              </diag>
             </diag>
             <diag>
               <name>M86.8X2</name>
               <desc>Other osteomyelitis, upper arm</desc>
+              <diag>
+                <name>M86.8X21</name>
+                <desc>Other osteomyelitis, right upper arm</desc>
+              </diag>
+              <diag>
+                <name>M86.8X22</name>
+                <desc>Other osteomyelitis, left upper arm</desc>
+              </diag>
+              <diag>
+                <name>M86.8X29</name>
+                <desc>Other osteomyelitis, unspecified upper arm</desc>
+              </diag>
             </diag>
             <diag>
               <name>M86.8X3</name>
               <desc>Other osteomyelitis, forearm</desc>
+              <diag>
+                <name>M86.8X31</name>
+                <desc>Other osteomyelitis, right forearm</desc>
+              </diag>
+              <diag>
+                <name>M86.8X32</name>
+                <desc>Other osteomyelitis, left forearm</desc>
+              </diag>
+              <diag>
+                <name>M86.8X39</name>
+                <desc>Other osteomyelitis, unspecified forearm</desc>
+              </diag>
             </diag>
             <diag>
               <name>M86.8X4</name>
               <desc>Other osteomyelitis, hand</desc>
+              <diag>
+                <name>M86.8X41</name>
+                <desc>Other osteomyelitis, right hand</desc>
+              </diag>
+              <diag>
+                <name>M86.8X42</name>
+                <desc>Other osteomyelitis, left hand</desc>
+              </diag>
+              <diag>
+                <name>M86.8X49</name>
+                <desc>Other osteomyelitis, unspecified hand</desc>
+              </diag>
             </diag>
             <diag>
               <name>M86.8X5</name>
               <desc>Other osteomyelitis, thigh</desc>
+              <diag>
+                <name>M86.8X51</name>
+                <desc>Other osteomyelitis, right thigh</desc>
+              </diag>
+              <diag>
+                <name>M86.8X52</name>
+                <desc>Other osteomyelitis, left thigh</desc>
+              </diag>
+              <diag>
+                <name>M86.8X59</name>
+                <desc>Other osteomyelitis, unspecified thigh</desc>
+              </diag>
             </diag>
             <diag>
               <name>M86.8X6</name>
               <desc>Other osteomyelitis, lower leg</desc>
+              <diag>
+                <name>M86.8X61</name>
+                <desc>Other osteomyelitis, right lower leg</desc>
+              </diag>
+              <diag>
+                <name>M86.8X62</name>
+                <desc>Other osteomyelitis, left lower leg</desc>
+              </diag>
+              <diag>
+                <name>M86.8X69</name>
+                <desc>Other osteomyelitis, unspecified lower leg</desc>
+              </diag>
             </diag>
             <diag>
               <name>M86.8X7</name>
               <desc>Other osteomyelitis, ankle and foot</desc>
+              <diag>
+                <name>M86.8X71</name>
+                <desc>Other osteomyelitis, right ankle and foot</desc>
+              </diag>
+              <diag>
+                <name>M86.8X72</name>
+                <desc>Other osteomyelitis, left ankle and foot</desc>
+              </diag>
+              <diag>
+                <name>M86.8X79</name>
+                <desc>Other osteomyelitis, unspecified ankle and foot</desc>
+              </diag>
             </diag>
             <diag>
               <name>M86.8X8</name>
               <desc>Other osteomyelitis, other site</desc>
+              <diag>
+                <name>M86.8X80</name>
+                <desc>Other osteomyelitis, skull</desc>
+              </diag>
+              <diag>
+                <name>M86.8X81</name>
+                <desc>Other osteomyelitis, face and sinuses</desc>
+                <inclusionTerm>
+                  <note>Pott's puffy tumor</note>
+                </inclusionTerm>
+              </diag>
+              <diag>
+                <name>M86.8X89</name>
+                <desc>Other osteomyelitis, other site</desc>
+              </diag>
             </diag>
             <diag>
               <name>M86.8X9</name>
@@ -123237,6 +123636,9 @@
     </section>
     <section id="N70-N77">
       <desc>Inflammatory diseases of female pelvic organs (N70-N77)</desc>
+      <codeAlso>
+        <note>, if applicable, pelvic abscess (K6A.0-)</note>
+      </codeAlso>
       <excludes1>
         <note>inflammatory diseases of female pelvic organs complicating:</note>
         <note>abortion or ectopic or molar pregnancy (O00-O07, O08.0)</note>
@@ -125965,6 +126367,18 @@
             <desc>Post endometrial ablation syndrome</desc>
           </diag>
           <diag>
+            <name>N99.86</name>
+            <desc>Intraoperative and postprocedural complications and disorders of breast</desc>
+            <diag>
+              <name>N99.860</name>
+              <desc>Intraoperative and postprocedural nipple ischemia</desc>
+            </diag>
+            <diag>
+              <name>N99.861</name>
+              <desc>Intraoperative and postprocedural nipple necrosis</desc>
+            </diag>
+          </diag>
+          <diag>
             <name>N99.89</name>
             <desc>Other postprocedural complications and disorders of genitourinary system</desc>
           </diag>
@@ -126099,6 +126513,38 @@
               <desc>Unspecified tubal pregnancy with intrauterine pregnancy</desc>
             </diag>
           </diag>
+          <diag>
+            <name>O00.12</name>
+            <desc>Interstitial ectopic pregnancy without intrauterine pregnancy</desc>
+            <diag>
+              <name>O00.121</name>
+              <desc>Right interstitial ectopic pregnancy without intrauterine pregnancy</desc>
+            </diag>
+            <diag>
+              <name>O00.122</name>
+              <desc>Left interstitial ectopic pregnancy without intrauterine pregnancy</desc>
+            </diag>
+            <diag>
+              <name>O00.129</name>
+              <desc>Unspecified interstitial ectopic pregnancy without intrauterine pregnancy</desc>
+            </diag>
+          </diag>
+          <diag>
+            <name>O00.13</name>
+            <desc>Interstitial ectopic pregnancy with intrauterine pregnancy</desc>
+            <diag>
+              <name>O00.131</name>
+              <desc>Right interstitial ectopic pregnancy with intrauterine pregnancy</desc>
+            </diag>
+            <diag>
+              <name>O00.132</name>
+              <desc>Left interstitial ectopic pregnancy with intrauterine pregnancy</desc>
+            </diag>
+            <diag>
+              <name>O00.139</name>
+              <desc>Unspecified interstitial ectopic pregnancy with intrauterine pregnancy</desc>
+            </diag>
+          </diag>
         </diag>
         <diag>
           <name>O00.2</name>
@@ -126140,11 +126586,69 @@
           </diag>
         </diag>
         <diag>
+          <name>O00.3</name>
+          <desc>Cesarean scar ectopic pregnancy</desc>
+          <diag>
+            <name>O00.31</name>
+            <desc>Cesarean scar ectopic pregnancy without intrauterine pregnancy</desc>
+          </diag>
+          <diag>
+            <name>O00.32</name>
+            <desc>Cesarean scar ectopic pregnancy with intrauterine pregnancy</desc>
+          </diag>
+        </diag>
+        <diag>
+          <name>O00.4</name>
+          <desc>Cervical ectopic pregnancy</desc>
+          <diag>
+            <name>O00.41</name>
+            <desc>Cervical ectopic pregnancy without intrauterine pregnancy</desc>
+          </diag>
+          <diag>
+            <name>O00.42</name>
+            <desc>Cervical ectopic pregnancy with intrauterine pregnancy</desc>
+          </diag>
+        </diag>
+        <diag>
+          <name>O00.5</name>
+          <desc>Cornual ectopic pregnancy</desc>
+          <diag>
+            <name>O00.51</name>
+            <desc>Cornual ectopic pregnancy without intrauterine pregnancy</desc>
+            <diag>
+              <name>O00.511</name>
+              <desc>Right cornual ectopic pregnancy without intrauterine pregnancy</desc>
+            </diag>
+            <diag>
+              <name>O00.512</name>
+              <desc>Left cornual ectopic pregnancy without intrauterine pregnancy</desc>
+            </diag>
+            <diag>
+              <name>O00.519</name>
+              <desc>Unspecified cornual ectopic pregnancy without intrauterine pregnancy</desc>
+            </diag>
+          </diag>
+          <diag>
+            <name>O00.52</name>
+            <desc>Cornual ectopic pregnancy with intrauterine pregnancy</desc>
+            <diag>
+              <name>O00.521</name>
+              <desc>Right cornual ectopic pregnancy with intrauterine pregnancy</desc>
+            </diag>
+            <diag>
+              <name>O00.522</name>
+              <desc>Left cornual ectopic pregnancy with intrauterine pregnancy</desc>
+            </diag>
+            <diag>
+              <name>O00.529</name>
+              <desc>Unspecified cornual ectopic pregnancy with intrauterine pregnancy</desc>
+            </diag>
+          </diag>
+        </diag>
+        <diag>
           <name>O00.8</name>
           <desc>Other ectopic pregnancy</desc>
           <inclusionTerm>
-            <note>Cervical pregnancy</note>
-            <note>Cornual pregnancy</note>
             <note>Intraligamentous pregnancy</note>
             <note>Mural pregnancy</note>
           </inclusionTerm>
@@ -130022,6 +130526,26 @@
           </diag>
         </diag>
         <diag>
+          <name>O31.4</name>
+          <desc>Continuing pregnancy after vanishing twin syndrome of one fetus or more</desc>
+          <diag>
+            <name>O31.40</name>
+            <desc>Continuing pregnancy after vanishing twin syndrome of one fetus or more, unspecified trimester</desc>
+          </diag>
+          <diag>
+            <name>O31.41</name>
+            <desc>Continuing pregnancy after vanishing twin syndrome of one fetus or more, first trimester</desc>
+          </diag>
+          <diag>
+            <name>O31.42</name>
+            <desc>Continuing pregnancy after vanishing twin syndrome of one fetus or more, second trimester</desc>
+          </diag>
+          <diag>
+            <name>O31.43</name>
+            <desc>Continuing pregnancy after vanishing twin syndrome of one fetus or more, third trimester</desc>
+          </diag>
+        </diag>
+        <diag>
           <name>O31.8</name>
           <desc>Other complications specific to multiple gestation</desc>
           <diag placeholder="true">
@@ -130661,14 +131185,23 @@
           <diag>
             <name>O35.11</name>
             <desc>Maternal care for (suspected) chromosomal abnormality in fetus, Trisomy 13</desc>
+            <inclusionTerm>
+              <note>Maternal care for (suspected) chromosomal abnormality in fetus, Patau syndrome</note>
+            </inclusionTerm>
           </diag>
           <diag>
             <name>O35.12</name>
             <desc>Maternal care for (suspected) chromosomal abnormality in fetus, Trisomy 18</desc>
+            <inclusionTerm>
+              <note>Maternal care for (suspected) chromosomal abnormality in fetus, Edwards syndrome</note>
+            </inclusionTerm>
           </diag>
           <diag>
             <name>O35.13</name>
             <desc>Maternal care for (suspected) chromosomal abnormality in fetus, Trisomy 21</desc>
+            <inclusionTerm>
+              <note>Maternal care for (suspected) chromosomal abnormality in fetus, Down syndrome</note>
+            </inclusionTerm>
           </diag>
           <diag>
             <name>O35.14</name>
@@ -130677,6 +131210,11 @@
           <diag>
             <name>O35.15</name>
             <desc>Maternal care for (suspected) chromosomal abnormality in fetus, sex chromosome abnormality</desc>
+            <inclusionTerm>
+              <note>Maternal care for (suspected) chromosomal abnormality in fetus, Klinefelter syndrome</note>
+              <note>Maternal care for (suspected) chromosomal abnormality in fetus, Trisomy X</note>
+              <note>Maternal care for (suspected) chromosomal abnormality in fetus, XYY syndrome</note>
+            </inclusionTerm>
           </diag>
           <diag>
             <name>O35.19</name>
@@ -138706,7 +139244,7 @@
   </chapter>
   <chapter>
     <name>17</name>
-    <desc>Congenital malformations, deformations and chromosomal abnormalities (Q00-QA0)</desc>
+    <desc>Congenital malformations, deformations, chromosomal abnormalities, and genetic disorders (Q00-QA1)</desc>
     <notes>
       <note>Codes from this chapter are not for use on maternal records</note>
     </notes>
@@ -138747,7 +139285,7 @@
       <sectionRef first="Q90" last="Q99" id="Q90-Q99">
          Chromosomal abnormalities, not elsewhere classified
       </sectionRef>
-      <sectionRef first="QA0" last="QA0" id="QA0">
+      <sectionRef first="QA0" last="QA1" id="QA0-QA1">
          Genetic disorders, not elsewhere classified
       </sectionRef>
     </sectionIndex>
@@ -140917,11 +141455,11 @@
           <name>Q40.0</name>
           <desc>Congenital hypertrophic pyloric stenosis</desc>
           <inclusionTerm>
-            <note>Congenital or infantile constriction</note>
-            <note>Congenital or infantile hypertrophy</note>
-            <note>Congenital or infantile spasm</note>
-            <note>Congenital or infantile stenosis</note>
-            <note>Congenital or infantile stricture</note>
+            <note>Congenital constriction</note>
+            <note>Congenital hypertrophy</note>
+            <note>Congenital spasm</note>
+            <note>Congenital stenosis</note>
+            <note>Congenital stricture</note>
           </inclusionTerm>
         </diag>
         <diag>
@@ -144570,6 +145108,16 @@
             <desc>Other specified congenital malformation syndromes, not elsewhere classified</desc>
           </diag>
         </diag>
+        <diag>
+          <name>Q87.A</name>
+          <desc>Loeys-Dietz syndrome</desc>
+          <excludes1>
+            <note>arterial tortuosity syndrome (Q87.82)</note>
+            <note>Ehlers-Danlos syndrome (Q79.6)</note>
+            <note>Marfan syndrome (Q87.40-Q87.43)</note>
+            <note>other systemic involvement of connective tissue (M35)</note>
+          </excludes1>
+        </diag>
       </diag>
       <diag>
         <name>Q89</name>
@@ -145142,8 +145690,8 @@
         </diag>
       </diag>
     </section>
-    <section id="QA0">
-      <desc> Genetic disorders, not elsewhere classified (QA0)</desc>
+    <section id="QA0-QA1">
+      <desc>Genetic disorders, not elsewhere classified (QA0-QA1)</desc>
       <diag>
         <name>QA0</name>
         <desc>Neurodevelopmental disorders related to specific genetic pathogenic variants</desc>
@@ -145248,6 +145796,63 @@
         <diag>
           <name>QA0.8</name>
           <desc>Other neurodevelopmental disorders related to pathogenic variants in other specific genes</desc>
+        </diag>
+      </diag>
+      <diag>
+        <name>QA1</name>
+        <desc>Genetic disorders associated with neoplasms, not elsewhere classified</desc>
+        <codeAlso>
+          <note>, if applicable, any associated conditions, such as:</note>
+          <note>genetic susceptibility to malignant neoplasm by site (Z15.0-)</note>
+          <note>malignant neoplasms (C00.0-C96.9)</note>
+          <note>personal history of malignant neoplasm (Z85.-)</note>
+        </codeAlso>
+        <excludes2>
+          <note>multiple endocrine neoplasia [MEN] syndromes (E31.2-)</note>
+        </excludes2>
+        <diag>
+          <name>QA1.7</name>
+          <desc>Inherited neoplasm predisposition syndromes involving multiple systems, not elsewhere classified</desc>
+          <diag>
+            <name>QA1.71</name>
+            <desc>Lynch syndrome</desc>
+            <inclusionTerm>
+              <note>Hereditary nonpolyposis colorectal cancer susceptibility</note>
+              <note>Lynch syndrome due to EPCAM</note>
+              <note>Lynch syndrome due to MLH1</note>
+              <note>Lynch syndrome due to MSH2</note>
+              <note>Lynch syndrome due to MSH6</note>
+              <note>Lynch syndrome due to PMS2</note>
+            </inclusionTerm>
+          </diag>
+          <diag>
+            <name>QA1.79</name>
+            <desc>Other inherited neoplasm predisposition syndrome of multiple systems</desc>
+            <diag>
+              <name>QA1.790</name>
+              <desc>Familial cancer syndrome with pathogenic BRCA1 mutation</desc>
+              <inclusionTerm>
+                <note>BRCA1-cancer predisposition syndrome</note>
+                <note>Hereditary breast and ovarian cancer syndrome with pathogenic BRCA1 mutation</note>
+              </inclusionTerm>
+            </diag>
+            <diag>
+              <name>QA1.791</name>
+              <desc>Familial cancer syndrome with pathogenic BRCA2 mutation</desc>
+              <inclusionTerm>
+                <note>BRCA2-cancer predisposition syndrome</note>
+                <note>Hereditary breast and ovarian cancer syndrome with pathogenic BRCA2 mutation</note>
+              </inclusionTerm>
+            </diag>
+            <diag>
+              <name>QA1.792</name>
+              <desc>Li Fraumeni syndrome</desc>
+            </diag>
+            <diag>
+              <name>QA1.798</name>
+              <desc>Other inherited neoplasm predisposition syndrome of multiple systems</desc>
+            </diag>
+          </diag>
         </diag>
       </diag>
     </section>
@@ -146067,7 +146672,7 @@
               <note>abdominal rigidity NOS (R19.3)</note>
               <note>generalized abdominal pain associated with acute abdomen (R10.0)</note>
               <note>generalized abdominal pain NOS (R10.84)</note>
-              <note>localized abdominal pain (R10.1-R10.4-)</note>
+              <note>localized abdominal pain (R10.1-R10.3-)</note>
             </excludes1>
           </diag>
           <diag>
@@ -146206,7 +146811,7 @@
               <note>cannabis use, unspecified (F12.92-, F12.93, F12.95-, F12.98-, F12.99)</note>
               <note>manifestations, such as:</note>
               <note>dehydration  (E86.0)</note>
-              <note>electrolyte imbalance (E87.8}</note>
+              <note>electrolyte imbalance (E87.8)</note>
             </codeAlso>
           </diag>
         </diag>
@@ -146847,8 +147452,10 @@
           <desc>Difficulty in walking, not elsewhere classified</desc>
           <excludes1>
             <note>falling (R29.6)</note>
-            <note>unsteadiness on feet (R26.81)</note>
           </excludes1>
+          <excludes2>
+            <note>unsteadiness on feet (R26.81)</note>
+          </excludes2>
         </diag>
         <diag>
           <name>R26.8</name>
@@ -146957,7 +147564,7 @@
           <name>R29.7</name>
           <desc>National Institutes of Health Stroke Scale (NIHSS) score</desc>
           <codeFirst>
-            <note>the type of cerebral infarction (I63.-)</note>
+            <note>the type of cerebral infarction (I60.-, I61.-, I62.-, I63.-)</note>
           </codeFirst>
           <diag>
             <name>R29.70</name>
@@ -149445,7 +150052,7 @@
         <name>R78</name>
         <desc>Findings of drugs and other substances, not normally found in blood</desc>
         <useAdditionalCode>
-          <note>code to identify the any retained foreign body, if applicable (Z18.-)</note>
+          <note>code to identify any retained foreign body, if applicable (Z18.-)</note>
         </useAdditionalCode>
         <excludes2>
           <note>mental or behavioral disorders due to psychoactive substance use (F10-F19)</note>
@@ -149492,6 +150099,13 @@
             </excludes1>
           </diag>
           <diag>
+            <name>R78.72</name>
+            <desc>Abnormal gadolinium level in blood</desc>
+            <excludes1>
+              <note>toxic effect of gadolinium (T56.82-)</note>
+            </excludes1>
+          </diag>
+          <diag>
             <name>R78.79</name>
             <desc>Finding of abnormal level of heavy metals in blood</desc>
           </diag>
@@ -149527,13 +150141,15 @@
         </useAdditionalCode>
         <excludes1>
           <note>asymptomatic hyperuricemia (E79.0)</note>
-          <note>hyperglycemia NOS (R73.9)</note>
           <note>hypoglycemia NOS (E16.2)</note>
           <note>neonatal hypoglycemia (P70.3-P70.4)</note>
           <note>specific findings indicating disorder of amino-acid metabolism (E70-E72)</note>
           <note>specific findings indicating disorder of carbohydrate metabolism (E73-E74)</note>
           <note>specific findings indicating disorder of lipid metabolism (E75.-)</note>
         </excludes1>
+        <excludes2>
+          <note>hyperglycemia NOS (R73.9)</note>
+        </excludes2>
         <diag>
           <name>R79.0</name>
           <desc>Abnormal level of blood mineral</desc>
@@ -154502,6 +155118,7 @@
           <desc>Traumatic brain compression and herniation</desc>
           <inclusionTerm>
             <note>Traumatic cerebral compression</note>
+            <note>Traumatic midline shift of brain</note>
           </inclusionTerm>
           <codeFirst>
             <note>the underlying traumatic brain injury, such as:</note>
@@ -157862,10 +158479,12 @@
           <note>fracture of thoracic vertebra</note>
           <note>fracture of thoracic vertebral arch</note>
         </includes>
+        <codeFirst>
+          <note>, if applicable, spinal cord injury (S24.0-, S24.1-)</note>
+        </codeFirst>
         <codeAlso>
           <note>, if applicable, any associated condition such as:</note>
           <note>injury of intrathoracic organ (S27.-)</note>
-          <note>spinal cord injury (S24.0-, S24.1-)</note>
           <note>traumatic hemopneumothorax (S27.2)</note>
           <note>traumatic hemothorax (S27.1-)</note>
           <note>traumatic pneumothorax (S27.0)</note>
@@ -158391,10 +159010,6 @@
           <diag>
             <name>S23.42</name>
             <desc>Sprain of sternum</desc>
-            <diag>
-              <name>S23.420</name>
-              <desc>Sprain of sternoclavicular (joint) (ligament)</desc>
-            </diag>
             <diag>
               <name>S23.421</name>
               <desc>Sprain of chondrosternal joint</desc>
@@ -197631,10 +198246,10 @@
         <diag>
           <name>T37.5</name>
           <desc>Poisoning by, adverse effect of and underdosing of antiviral drugs</desc>
-          <excludes1>
+          <excludes2>
             <note>amantadine (T42.8-)</note>
             <note>cytarabine (T45.1-)</note>
-          </excludes1>
+          </excludes2>
           <diag placeholder="true">
             <name>T37.5X</name>
             <desc>Poisoning by, adverse effect of and underdosing of antiviral drugs</desc>
@@ -201257,7 +201872,7 @@
               <name>T45.AX1</name>
               <desc>Poisoning by immune checkpoint inhibitors and immunostimulant drugs, accidental (unintentional)</desc>
               <inclusionTerm>
-                <note>Poisoning by immune checkpoint inhibitors and immunosuppressive drugs NOS</note>
+                <note>Poisoning by immune checkpoint inhibitors and immunostimulant drugs NOS</note>
               </inclusionTerm>
             </diag>
             <diag>
@@ -203789,26 +204404,76 @@
         <diag>
           <name>T52.8</name>
           <desc>Toxic effects of other organic solvents</desc>
-          <diag placeholder="true">
-            <name>T52.8X</name>
+          <diag>
+            <name>T52.81</name>
+            <desc>Toxic effects of alkenes</desc>
+            <diag>
+              <name>T52.811</name>
+              <desc>Toxic effect of alkenes, accidental (unintentional)</desc>
+              <inclusionTerm>
+                <note>Toxic effects of alkenes NOS</note>
+              </inclusionTerm>
+            </diag>
+            <diag>
+              <name>T52.812</name>
+              <desc>Toxic effect of alkenes, intentional self-harm</desc>
+            </diag>
+            <diag>
+              <name>T52.813</name>
+              <desc>Toxic effect of alkenes, assault</desc>
+            </diag>
+            <diag>
+              <name>T52.814</name>
+              <desc>Toxic effect of alkenes, undetermined</desc>
+            </diag>
+          </diag>
+          <diag>
+            <name>T52.82</name>
+            <desc>Toxic effects of cycloparaffins</desc>
+            <inclusionTerm>
+              <note>Toxic effects of naphthenes</note>
+              <note>Toxic effects of cycloalkanes</note>
+            </inclusionTerm>
+            <diag>
+              <name>T52.821</name>
+              <desc>Toxic effect of cycloparaffins, accidental (unintentional)</desc>
+              <inclusionTerm>
+                <note>Toxic effects of cycloparaffins NOS</note>
+              </inclusionTerm>
+            </diag>
+            <diag>
+              <name>T52.822</name>
+              <desc>Toxic effect of cycloparaffins, intentional self-harm</desc>
+            </diag>
+            <diag>
+              <name>T52.823</name>
+              <desc>Toxic effect of cycloparaffins, assault</desc>
+            </diag>
+            <diag>
+              <name>T52.824</name>
+              <desc>Toxic effect of cycloparaffins, undetermined</desc>
+            </diag>
+          </diag>
+          <diag>
+            <name>T52.89</name>
             <desc>Toxic effects of other organic solvents</desc>
             <diag>
-              <name>T52.8X1</name>
+              <name>T52.891</name>
               <desc>Toxic effect of other organic solvents, accidental (unintentional)</desc>
               <inclusionTerm>
                 <note>Toxic effects of other organic solvents NOS</note>
               </inclusionTerm>
             </diag>
             <diag>
-              <name>T52.8X2</name>
+              <name>T52.892</name>
               <desc>Toxic effect of other organic solvents, intentional self-harm</desc>
             </diag>
             <diag>
-              <name>T52.8X3</name>
+              <name>T52.893</name>
               <desc>Toxic effect of other organic solvents, assault</desc>
             </diag>
             <diag>
-              <name>T52.8X4</name>
+              <name>T52.894</name>
               <desc>Toxic effect of other organic solvents, undetermined</desc>
             </diag>
           </diag>
@@ -205224,6 +205889,29 @@
             <diag>
               <name>T59.814</name>
               <desc>Toxic effect of smoke, undetermined</desc>
+            </diag>
+          </diag>
+          <diag>
+            <name>T59.82</name>
+            <desc>Toxic effects of hexamethylene diisocyanate</desc>
+            <diag>
+              <name>T59.821</name>
+              <desc>Toxic effect of hexamethylene diisocyanate, accidental (unintentional)</desc>
+              <inclusionTerm>
+                <note>Toxic effects of hexamethylene diisocyanate NOS</note>
+              </inclusionTerm>
+            </diag>
+            <diag>
+              <name>T59.822</name>
+              <desc>Toxic effect of hexamethylene diisocyanate, intentional self-harm</desc>
+            </diag>
+            <diag>
+              <name>T59.823</name>
+              <desc>Toxic effect of hexamethylene diisocyanate, assault</desc>
+            </diag>
+            <diag>
+              <name>T59.824</name>
+              <desc>Toxic effect of hexamethylene diisocyanate, undetermined</desc>
             </diag>
           </diag>
           <diag>
@@ -207094,6 +207782,34 @@
             <diag>
               <name>T65.844</name>
               <desc>Toxic effect of xylazine, undetermined</desc>
+            </diag>
+          </diag>
+          <diag>
+            <name>T65.85</name>
+            <desc>Toxic effect of medetomidine</desc>
+            <useAdditionalCode>
+              <note>code to identify associated manifestations, such as:</note>
+              <note>bradycardia NOS (R00.1)</note>
+              <note>somnolence, stupor and coma (R40)</note>
+            </useAdditionalCode>
+            <diag>
+              <name>T65.851</name>
+              <desc>Toxic effect of medetomidine, accidental (unintentional)</desc>
+              <inclusionTerm>
+                <note>Toxic effect of medetomidine NOS</note>
+              </inclusionTerm>
+            </diag>
+            <diag>
+              <name>T65.852</name>
+              <desc>Toxic effect of medetomidine, intentional self-harm</desc>
+            </diag>
+            <diag>
+              <name>T65.853</name>
+              <desc>Toxic effect of medetomidine, assault</desc>
+            </diag>
+            <diag>
+              <name>T65.854</name>
+              <desc>Toxic effect of medetomidine, undetermined</desc>
             </diag>
           </diag>
           <diag>
@@ -232397,7 +233113,7 @@
           <note>Y93.F	Activities involving caregiving</note>
           <note>Y93.G	Activities involving food preparation, cooking and grilling</note>
           <note>Y93.H	Activities involving exterior property and land maintenance, building and construction</note>
-          <note>Y93.I	Activities involving roller coasters and other types of external motion</note>
+          <note>Y93.I		Activities involving roller coasters and other types of external motion</note>
           <note>Y93.J	Activities involving playing musical instrument</note>
           <note>Y93.K	Activities involving animal care</note>
           <note>Y93.L	Other outdoor activity</note>
@@ -235481,7 +236197,7 @@
           </diag>
           <diag>
             <name>Z29.14</name>
-            <desc>Encounter for prophylactic rabies immune globin</desc>
+            <desc>Encounter for prophylactic rabies immune globulin</desc>
           </diag>
         </diag>
         <diag>
@@ -235973,6 +236689,13 @@
         <diag>
           <name>Z36.0</name>
           <desc>Encounter for antenatal screening for chromosomal anomalies</desc>
+          <inclusionTerm>
+            <note>Encounter for antenatal screening for Down syndrome</note>
+            <note>Encounter for antenatal screening for fetal aneuploidy</note>
+            <note>Encounter for antenatal screening for Patau syndrome</note>
+            <note>Encounter for antenatal screening for Trisomy 13</note>
+            <note>Encounter for antenatal screening for Trisomy 21</note>
+          </inclusionTerm>
         </diag>
         <diag>
           <name>Z36.1</name>
@@ -237386,6 +238109,10 @@
         <diag>
           <name>Z51.5</name>
           <desc>Encounter for palliative care</desc>
+          <inclusionTerm>
+            <note>Encounter for comfort care</note>
+            <note>Encounter for hospice care</note>
+          </inclusionTerm>
         </diag>
         <diag>
           <name>Z51.6</name>
@@ -238585,7 +239312,9 @@
           <desc>Other specified problems related to psychosocial circumstances</desc>
           <inclusionTerm>
             <note>At risk for feeling loneliness</note>
+            <note>Chronic (prolonged) exposure to politics or political figures affecting health status</note>
             <note>Religious or spiritual problem</note>
+            <note>Stressful sociopolitical events affecting health status</note>
           </inclusionTerm>
         </diag>
         <diag>
@@ -238719,6 +239448,14 @@
         <diag>
           <name>Z68.1</name>
           <desc>Body mass index [BMI] 19.9 or less, adult</desc>
+          <diag>
+            <name>Z68.18</name>
+            <desc>Body mass index [BMI] 18.4 or less, adult</desc>
+          </diag>
+          <diag>
+            <name>Z68.19</name>
+            <desc>Body mass index [BMI] 18.5-19.9, adult</desc>
+          </diag>
         </diag>
         <diag>
           <name>Z68.2</name>
@@ -239616,6 +240353,10 @@
               </excludes1>
             </diag>
             <diag>
+              <name>Z77.013</name>
+              <desc>Contact with and (suspected) exposure to gadolinium</desc>
+            </diag>
+            <diag>
               <name>Z77.018</name>
               <desc>Contact with and (suspected) exposure to other hazardous metals</desc>
               <inclusionTerm>
@@ -239759,11 +240500,45 @@
             </inclusionTerm>
           </diag>
           <diag>
+            <name>Z77.32</name>
+            <desc>Contact with and (suspected) exposure to burn pits in war theater</desc>
+          </diag>
+          <diag>
+            <name>Z77.33</name>
+            <desc>Contact with and (suspected) exposure to Agent Orange</desc>
+          </diag>
+          <diag>
             <name>Z77.39</name>
             <desc>Contact with and (suspected) exposure to other war theater</desc>
+          </diag>
+        </diag>
+        <diag>
+          <name>Z77.4</name>
+          <desc>Contact with and (suspected) exposure to blast overpressure</desc>
+          <diag>
+            <name>Z77.40</name>
+            <desc>Contact with and (suspected) exposure to unspecified blast overpressure</desc>
             <inclusionTerm>
-              <note>Agent Orange exposure</note>
+              <note>Contact with and (suspected) exposure to blast overpressure NOS</note>
             </inclusionTerm>
+          </diag>
+          <diag>
+            <name>Z77.41</name>
+            <desc>Contact with and (suspected) exposure to low-level blast overpressure</desc>
+            <inclusionTerm>
+              <note>Contact with and (suspected) exposure to LLB overpressure</note>
+            </inclusionTerm>
+          </diag>
+          <diag>
+            <name>Z77.42</name>
+            <desc>Contact with and (suspected) exposure to high-level blast overpressure</desc>
+            <inclusionTerm>
+              <note>Contact with and (suspected) exposure to HLB overpressure</note>
+            </inclusionTerm>
+          </diag>
+          <diag>
+            <name>Z77.49</name>
+            <desc>Contact with and (suspected) exposure to other blast overpressure</desc>
           </diag>
         </diag>
         <diag>
@@ -239777,7 +240552,7 @@
         <excludes2>
           <note>asymptomatic human immunodeficiency virus [HIV] infection status (Z21)</note>
           <note>postprocedural status (Z93-Z99)</note>
-          <note>sex reassignment status (Z87.890)</note>
+          <note>sex reassignment status (Z87.890-)</note>
         </excludes2>
         <diag>
           <name>Z78.0</name>
@@ -241233,6 +242008,18 @@
             </excludes1>
           </diag>
           <diag>
+            <name>Z86.17</name>
+            <desc>Personal history of Clostridioides difficile infection</desc>
+            <inclusionTerm>
+              <note>Personal history of Clostridium difficile colitis (fulminant) (nonfulminant)</note>
+              <note>Personal history of foodborne intoxication by Clostridium difficile</note>
+              <note>Personal history of Pseudomembraneous colitis</note>
+            </inclusionTerm>
+            <excludes1>
+              <note>enterocolitis due to Clostridium difficile, recurrent (A04.71)</note>
+            </excludes1>
+          </diag>
+          <diag>
             <name>Z86.19</name>
             <desc>Personal history of other infectious and parasitic diseases</desc>
           </diag>
@@ -241710,6 +242497,32 @@
             <diag>
               <name>Z87.890</name>
               <desc>Personal history of sex reassignment</desc>
+              <inclusionTerm>
+                <note>Personal history of gender transition</note>
+              </inclusionTerm>
+              <diag>
+                <name>Z87.8901</name>
+                <desc>Personal history of social gender transition</desc>
+              </diag>
+              <diag>
+                <name>Z87.8902</name>
+                <desc>Personal history of medical gender transition</desc>
+                <inclusionTerm>
+                  <note>Personal history of pharmacological (hormonal) gender transition</note>
+                </inclusionTerm>
+              </diag>
+              <diag>
+                <name>Z87.8903</name>
+                <desc>Personal history of surgical gender transition</desc>
+              </diag>
+              <diag>
+                <name>Z87.8904</name>
+                <desc>Personal history of intersex surgery</desc>
+              </diag>
+              <diag>
+                <name>Z87.8909</name>
+                <desc>Personal history of unspecified gender transition</desc>
+              </diag>
             </diag>
             <diag>
               <name>Z87.891</name>
@@ -241725,6 +242538,13 @@
                 <note>allergy status such as:</note>
                 <note>allergy status to drugs, medicaments and biological substances (Z88.-)</note>
                 <note>allergy status, other than to drugs and biological substances (Z91.0-)</note>
+              </codeAlso>
+            </diag>
+            <diag>
+              <name>Z87.893</name>
+              <desc>Personal history of gender detransition</desc>
+              <codeAlso>
+                <note>personal history of sex reassignment (Z87.890-)</note>
               </codeAlso>
             </diag>
             <diag>
@@ -242218,7 +243038,7 @@
           <name>Z90.7</name>
           <desc>Acquired absence of genital organ(s)</desc>
           <excludes1>
-            <note>personal history of sex reassignment (Z87.890)</note>
+            <note>personal history of sex reassignment (Z87.890-)</note>
           </excludes1>
           <excludes2>
             <note>female genital mutilation status (N90.81-)</note>
@@ -242365,6 +243185,7 @@
                 <note>Allergy to lamb</note>
                 <note>Allergy to pork</note>
                 <note>Allergy to red meats</note>
+                <note>Alpha-gal syndrome (AGS)</note>
               </inclusionTerm>
             </diag>
             <diag>

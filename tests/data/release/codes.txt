@@ -1,0 +1,5 @@
+A000    Cholera due to Vibrio cholerae 01, biovar cholerae
+A001    Cholera due to Vibrio cholerae 01, biovar eltor
+A009    Cholera, unspecified
+I10     Essential (primary) hypertension
+I110    Hypertensive heart disease with heart failure

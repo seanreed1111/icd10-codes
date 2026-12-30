@@ -2,7 +2,19 @@
 
 ## [Unreleased]
 
+### Added
+
+- The code set is the ICD-10-CM FY2027 release (effective October 1, 2026 through September 30, 2027), replacing the April 1, 2026 update. `data/processed/2027/changes.md` lists the codes added, deleted and revised
+- `ICD10_RELEASE` (default `2027`) and `ICD10_DATA_DIR` settings, read with pydantic-settings from the environment or `.env`
+- `icd10-refresh-data` command: downloads the two CMS zips with httpx2 (or takes local copies), rebuilds `data/raw/<release>/` and `data/processed/<release>/`, and with `--compare-to` writes the code changes
+- `icd10-search` warns on stderr when the release in use is past its effective dates
+- Tests that every expected code in `tests/data/test_v1.json` exists in the committed release
+
 ### Changed
+
+- **Breaking:** data files moved to `data/raw/<release>/{codes.txt,tabular.xml,index.xml}` and `data/processed/<release>/`; the enriched table is `codes-enriched.parquet` instead of `icd10cm-codes-enriched-April-1-2026.csv`
+- **Breaking:** the April 1, 2026 files are removed, with the unused drug, neoplasm and external-cause index XML
+- **Breaking:** `icd10_codes.enrich_codes` is removed; use `icd10-refresh-data`. `knowledge_base.PROJECT_ROOT`, `PROCESSED`, `CODES_FILE_NAME` and `CODES_FILE_PATH` are removed; `KnowledgeBase()` loads the path `Settings` picks
 
 - **Breaking:** the code is now an installable package, `icd10_codes`, built with hatchling. Import `icd10_codes.knowledge_base`, `icd10_codes.retriever` and `icd10_codes.cli` instead of the bare module names, and run the CLI as `uv run icd10-search` instead of `python src/cli.py`
 - Move `src/scripts/enrich_codes.py` to `icd10_codes.enrich_codes` and `src/scripts/parse_codiesp.py` to `icd10_codes.codiesp` (run with `python -m`); move `src/pipeline_v5.py` and `convert_cot_symp_to_json.py` to `scripts/`, and the TF-IDF teaching scripts to `examples/tfidf-demo/`

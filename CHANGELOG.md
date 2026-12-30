@@ -4,6 +4,10 @@
 
 ### Added
 
+- Search covers the CDC synonyms: `icd10-refresh-data` fills `description_aliases` from tabular inclusion terms, Alphabetic Index terms and "see" references (`synonyms.py`), leaving out the benchmark's held-out Index terms. Lay phrases now find their code first 47% of the time (was 25%), and in the top 5 72% (was 46%)
+- `SearchResult.matched_text` and a `matched:` line in `icd10-search` output show which alias matched
+- `cdc_files.read_index_entries` and `cdc_files.read_tabular_inclusion_terms`
+
 - `icd10-benchmark`: a lookup benchmark reporting hit@1, hit@5 and MRR on 20 `test_v1` cases, 247 hand-written lay phrases and 300 held-out Alphabetic Index terms, with a markdown report in `results/`. Baseline for TF-IDF on FY2027: hit@1 0.307, hit@5 0.503, MRR 0.391
 - `cdc_files.read_index_terms` reads the Alphabetic Index XML
 - `ICD10_BENCHMARK_DIR` and `ICD10_RESULTS_DIR` settings
@@ -15,6 +19,9 @@
 - Tests that every expected code in `tests/data/test_v1.json` exists in the committed release
 
 ### Changed
+
+- **Breaking:** `description_aliases` holds only other names and never repeats the description; a table without the column gives empty lists. Parquet files whose aliases column is a plain string no longer load
+- **Breaking:** `SearchResult` and `SearchResultWithSiblings` take a required `matched_text` field
 
 - **Breaking:** data files moved to `data/raw/<release>/{codes.txt,tabular.xml,index.xml}` and `data/processed/<release>/`; the enriched table is `codes-enriched.parquet` instead of `icd10cm-codes-enriched-April-1-2026.csv`
 - **Breaking:** the April 1, 2026 files are removed, with the unused drug, neoplasm and external-cause index XML

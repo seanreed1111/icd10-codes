@@ -202,3 +202,38 @@ class TestReleaseWarning:
         assert warning is not None
         assert "FY2027" in warning
         assert "September 30, 2027" in warning
+
+
+class TestMatchedAlias:
+    @pytest.fixture()
+    def alias_retriever(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> TfidfRetriever:
+        path = tmp_path / "aliases.parquet"
+        pl.DataFrame(
+            {
+                "ICD10-CM-CODE": ["I10", "R0602"],
+                "description": [
+                    "Essential (primary) hypertension",
+                    "Shortness of breath",
+                ],
+                "description_aliases": [["high blood pressure"], []],
+                "category_code": ["I10", "R06"],
+                "chapter": [9, 18],
+            }
+        ).write_parquet(path)
+        retriever = TfidfRetriever(KnowledgeBase(path))
+        monkeypatch.setattr("icd10_codes.cli._build_retriever", lambda: retriever)
+        return retriever
+
+    def test_shows_the_alias_that_matched(
+        self, alias_retriever: TfidfRetriever
+    ) -> None:
+        result = runner.invoke(app, ["high blood pressure", "-k", "1"])
+        assert 'matched: "high blood pressure"' in result.output
+
+    def test_no_matched_line_when_the_description_matched(
+        self, alias_retriever: TfidfRetriever
+    ) -> None:
+        result = runner.invoke(app, ["shortness of breath", "-k", "1"])
+        assert "matched:" not in result.output

@@ -42,7 +42,8 @@ uv run pytest
 - `src/icd10_codes/settings.py`: pydantic-settings `Settings` with `ICD10_RELEASE` (default `2027`, must be a key of `RELEASES` in `releases.py`) and `ICD10_DATA_DIR` (default `data/`). Paths are `data/raw/<release>/` and `data/processed/<release>/`.
 - `src/icd10_codes/refresh.py` (`icd10-refresh-data`): downloads the two CMS zips with httpx2 (or takes local zips), keeps `codes.txt`, `tabular.xml` and `index.xml` in `data/raw/<release>/`, and writes `codes-enriched.parquet`, `categories.csv`, `sections.csv`, `chapters.csv` and, with `--compare-to`, `changes.md` to `data/processed/<release>/`. Parsing and the `code[:3]` join live in `cdc_files.py` (polars).
 - `src/icd10_codes/knowledge_base.py`: `KnowledgeBase` loads `Settings().codes_path` (or a CSV/Parquet path you pass) into `ICD10Code` dataclasses and can save to and load from Parquet.
-- `src/icd10_codes/retriever.py`: `TfidfRetriever` fits a scikit-learn `TfidfVectorizer` and ranks codes by cosine similarity. `search_with_siblings` adds every code in the same 3-character category.
+- `src/icd10_codes/synonyms.py`: builds `description_aliases` from tabular inclusion terms, Alphabetic Index terms and resolved "see" references; terms on a category or partial code go to every billable code under it; the benchmark's held-out Index terms are left out.
+- `src/icd10_codes/retriever.py`: `TfidfRetriever` fits a scikit-learn `TfidfVectorizer` over descriptions plus aliases; a code scores as its best text, and `SearchResult.matched_text` says which. `search_with_siblings` adds every code in the same 3-character category.
 - `src/icd10_codes/cli.py`: Typer CLI behind the `icd10-search` command. It rebuilds the index on every call and warns on stderr when the release is past its effective dates.
 
 ### Lookup benchmark
@@ -67,7 +68,7 @@ Chapter (22)  →  Section (297)  →  Category (1,921, 3-char codes)  →  Code
 |------|----------|
 | `data/raw/2027/codes.txt` | 74,880 billable codes as CDC publishes them (source of truth) |
 | `data/raw/2027/tabular.xml` | Tabular list: chapters, sections, categories |
-| `data/raw/2027/index.xml` | Alphabetic index (not read by any code yet) |
+| `data/raw/2027/index.xml` | Alphabetic Index: synonyms and benchmark terms |
 | `data/processed/2027/codes-enriched.parquet` | Joined output used by `KnowledgeBase` |
 | `data/processed/2027/changes.md` | Codes added, deleted and revised since April 1, 2026 |
 | `data/test-datasets/codiesp/` | CodiEsp corpus (CC BY 4.0) |

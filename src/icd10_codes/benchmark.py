@@ -8,7 +8,8 @@ case source:
 - test_v1: the 20 integration cases in tests/data/test_v1.json;
 - lay: hand-written everyday phrases in benchmarks/lookup/lay-phrases.jsonl;
 - index: Alphabetic Index terms sampled into benchmarks/lookup/index-terms-heldout.jsonl.
-  Anything that indexes Index terms as synonyms must leave these out, or they leak.
+  The synonym build (synonyms.py) leaves these out of description_aliases, so they
+  don't leak into the search index.
 
 Run it with `uv run icd10-benchmark run`; it writes a markdown report to results/.
 """
@@ -28,9 +29,9 @@ from icd10_codes.cdc_files import CODE_COLUMN, read_index_terms
 from icd10_codes.knowledge_base import KnowledgeBase
 from icd10_codes.retriever import TfidfRetriever
 from icd10_codes.settings import PROJECT_ROOT, Settings
+from icd10_codes.synonyms import HELD_OUT_FILE as INDEX_FILE
 
 LAY_FILE = "lay-phrases.jsonl"
-INDEX_FILE = "index-terms-heldout.jsonl"
 TEST_V1_PATH = PROJECT_ROOT / "tests" / "data" / "test_v1.json"
 INDEX_SAMPLE_SIZE = 300
 INDEX_SAMPLE_SEED = 2027

@@ -201,3 +201,63 @@ def test_v1_expected_code_in_top_10(
         f"Expected {case['expected_code']} for '{case['description']}' "
         f"but got {[r.code for r in results[:5]]}"
     )
+
+
+# ---------------------------------------------------------------------------
+# Aliases
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture()
+def alias_retriever(tmp_path: Path) -> TfidfRetriever:
+    path = tmp_path / "aliases.parquet"
+    pl.DataFrame(
+        {
+            "ICD10-CM-CODE": ["I10", "I110", "R0602"],
+            "description": [
+                "Essential (primary) hypertension",
+                "Hypertensive heart disease with heart failure",
+                "Shortness of breath",
+            ],
+            "description_aliases": [["high blood pressure"], [], []],
+            "category_code": ["I10", "I11", "R06"],
+            "chapter": [9, 9, 18],
+        }
+    ).write_parquet(path)
+    return TfidfRetriever(KnowledgeBase(path))
+
+
+def test_alias_finds_a_code_its_description_never_mentions(
+    alias_retriever: TfidfRetriever,
+) -> None:
+    results = alias_retriever.search("high blood pressure", top_k=3)
+    assert results[0].code == "I10"
+    assert results[0].matched_text == "high blood pressure"
+
+
+def test_matched_text_is_the_description_when_it_matches_best(
+    alias_retriever: TfidfRetriever,
+) -> None:
+    results = alias_retriever.search("shortness of breath", top_k=1)
+    assert results[0].code == "R0602"
+    assert results[0].matched_text == "Shortness of breath"
+
+
+def test_a_code_is_listed_once_however_many_texts_match(tmp_path: Path) -> None:
+    path = tmp_path / "dupes.parquet"
+    pl.DataFrame(
+        {
+            "ICD10-CM-CODE": ["J45909", "J449"],
+            "description": [
+                "Unspecified asthma, uncomplicated",
+                "Chronic obstructive pulmonary disease",
+            ],
+            "description_aliases": [["asthma NOS", "asthma, childhood"], []],
+            "category_code": ["J45", "J44"],
+            "chapter": [10, 10],
+        }
+    ).write_parquet(path)
+    codes = [
+        r.code for r in TfidfRetriever(KnowledgeBase(path)).search("asthma", top_k=5)
+    ]
+    assert codes == ["J45909"]

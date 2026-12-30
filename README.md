@@ -28,6 +28,20 @@ uv run icd10-search "chronic obstructive pulmonary disease" -k 3 -s
 icd10-search "type 2 diabetes with hyperglycemia" -k 3 -s
 ```
 
+Everyday wording works too, because the search also covers the CDC's synonyms. When an alias matched rather than the description, the result says which:
+
+```
+$ uv run icd10-search "high blood pressure" -k 2
+
+[1] I10  score=1.0
+    Essential (primary) hypertension
+    matched: "high blood pressure"
+
+[2] R030  score=0.7797
+    Elevated blood-pressure reading, without diagnosis of hypertension
+    matched: "High, blood pressure, borderline"
+```
+
 Example output with `--siblings`:
 
 ```
@@ -98,7 +112,7 @@ It keeps the codes file, tabular XML and index XML under fixed names in `data/ra
 
 ### 2. Load the knowledge base
 
-`KnowledgeBase` reads the enriched Parquet for the release in `ICD10_RELEASE` (or a CSV or Parquet path you pass) into a list of `ICD10Code` dataclass instances. Each entry carries: `code`, `description`, `description_aliases`, `category` (3-char code), and `chapter`.
+`KnowledgeBase` reads the enriched Parquet for the release in `ICD10_RELEASE` (or a CSV or Parquet path you pass) into a list of `ICD10Code` dataclass instances. Each entry carries: `code`, `description`, `description_aliases` (other names from the CDC files, never repeating the description; may be empty), `category` (3-char code), and `chapter`.
 
 ```python
 from icd10_codes.knowledge_base import KnowledgeBase
@@ -125,7 +139,15 @@ kb2 = KnowledgeBase.load_from_parquet(Path("data/processed/kb.parquet"))
 
 #### How it works
 
-`TfidfRetriever` (`src/icd10_codes/retriever.py`) fits a **TF-IDF vectorizer** over all 74,880 code descriptions at construction time and answers queries with **cosine similarity**.
+`TfidfRetriever` (`src/icd10_codes/retriever.py`) fits a **TF-IDF vectorizer** over every code's description and its aliases (about 340,000 texts for 74,880 codes) at construction time and answers queries with **cosine similarity**. A code scores as its best-matching text, and ties go to the code whose description matches better, so each code appears once.
+
+**Aliases** come from the CDC files (`src/icd10_codes/synonyms.py`), built into `description_aliases` by `icd10-refresh-data`:
+
+- tabular inclusion terms, such as "high blood pressure" under I10;
+- Alphabetic Index terms that name a code, as "Main term, subterm" ("Pain, abdominal, upper");
+- Index terms that only say "see" another term, which take that term's codes ("HBP" style cross-references).
+
+A term on a category or partial code (I25.1, H35.0-) goes to every billable code under it. The 300 Index terms held out for the lookup benchmark are left out.
 
 **Vectorizer configuration:**
 
@@ -152,6 +174,7 @@ class SearchResult:
     code: str          # ICD-10-CM code, e.g. "E1165"
     description: str   # Full description text
     score: float       # Cosine similarity, rounded to 4 decimal places
+    matched_text: str  # The description or alias that scored best
 
 @dataclass
 class SearchResultWithSiblings:
@@ -159,6 +182,7 @@ class SearchResultWithSiblings:
     code: str
     description: str
     score: float
+    matched_text: str
     category_code: str              # First 3 chars of code, e.g. "E11"
     siblings: list[dict[str, str]]  # All codes sharing that category prefix
     # Each sibling: {"code": "E1165", "description": "..."}
@@ -213,14 +237,16 @@ uv run icd10-benchmark run -k 20        # search the top 20 instead
 uv run icd10-benchmark sample-index-terms   # re-pick the held-out Index terms (after a new release)
 ```
 
-Baseline for the TF-IDF retriever on FY2027 ([`results/lookup_benchmark_20261230_144158.md`](results/lookup_benchmark_20261230_144158.md)):
+Results for the TF-IDF retriever on FY2027, before and after indexing the CDC synonyms ([`results/lookup_benchmark_20261230_144158.md`](results/lookup_benchmark_20261230_144158.md), [`results/lookup_benchmark_20261230_195916.md`](results/lookup_benchmark_20261230_195916.md)):
 
-| Cases | n | hit@1 | hit@5 | MRR |
-|---|---|---|---|---|
-| All | 567 | 0.307 | 0.503 | 0.391 |
-| index | 300 | 0.307 | 0.507 | 0.391 |
-| lay | 247 | 0.251 | 0.457 | 0.342 |
-| test_v1 | 20 | 1.000 | 1.000 | 1.000 |
+| Cases | n | hit@1 before | hit@1 after | hit@5 before | hit@5 after | MRR before | MRR after |
+|---|---|---|---|---|---|---|---|
+| All | 567 | 0.307 | 0.383 | 0.503 | 0.677 | 0.391 | 0.505 |
+| index | 300 | 0.307 | 0.267 | 0.507 | 0.620 | 0.391 | 0.408 |
+| lay | 247 | 0.251 | 0.474 | 0.457 | 0.721 | 0.342 | 0.583 |
+| test_v1 | 20 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
+
+Held-out Index terms lose some first places to sibling codes that now carry very similar Index wording (with and without ascites, for example); the English stop-word list drops "with" and "without", so the ranker can't tell those apart. Plan task 8 (better rankers) is the place to fix that.
 
 The 20 `test_v1` cases are nearly the codes' own wording, so they score perfectly and say little; the lay and Index cases are the ones to watch. Anything that indexes Index terms as synonyms must leave out the held-out terms, or they leak into the search index and inflate the score.
 
@@ -359,7 +385,7 @@ data/
   raw/2027/
     codes.txt            # 74,880 billable codes as CDC publishes them
     tabular.xml          # Tabular list: chapters, sections, categories, notes
-    index.xml            # Alphabetic index (not read yet)
+    index.xml            # Alphabetic Index (source of synonyms and benchmark terms)
   processed/2027/
     codes-enriched.parquet  # Joined output used by KnowledgeBase
     categories.csv, sections.csv, chapters.csv
@@ -387,6 +413,7 @@ src/
     releases.py          # Known releases: effective dates and CMS download URLs
     cdc_files.py         # Parse the codes .txt, tabular XML and Index XML; enrich; diff releases
     refresh.py           # `icd10-refresh-data`: download, unpack, rebuild processed data
+    synonyms.py          # description_aliases from inclusion terms and the Alphabetic Index
     benchmark.py         # `icd10-benchmark`: hit@1, hit@5 and MRR for phrase to code
     codiesp.py           # CodiEsp dev split → gold codes per note (Parquet)
 tests/
@@ -399,6 +426,7 @@ tests/
   test_settings.py       # ICD10_RELEASE and ICD10_DATA_DIR
   test_release_data.py   # Committed release data and benchmark cases: every code present
   test_benchmark.py      # Benchmark case files, Index sampling, scoring and report
+  test_synonyms.py       # Inclusion terms, Index terms, "see" references, alias build
   data/
     test_v1.json         # Integration test cases (condition → expected_code)
     release/             # Tiny codes.txt, tabular.xml and index.xml fixtures

@@ -1,4 +1,4 @@
-"""Load ICD-10-CM codes from the enriched CSV into dataclasses, with Parquet save and load."""
+"""Load ICD-10-CM codes from the enriched table into dataclasses, with Parquet save and load."""
 
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -13,8 +13,9 @@ class ICD10Code:
     """One billable ICD-10-CM code.
 
     category is the 3-character category code (A00 for A000) and chapter is the
-    chapter number (1 to 22). description_aliases holds other names for the code;
-    until synonyms are indexed (plan task 6) it holds only the description.
+    chapter number (1 to 22). description_aliases holds other names for the code from
+    the tabular inclusion terms and the Alphabetic Index (see synonyms.py); it never
+    repeats the description and may be empty.
     """
 
     code: str
@@ -41,13 +42,10 @@ class KnowledgeBase:
     def _entries_from_df(df: pl.DataFrame) -> list[ICD10Code]:
         if (
             "description_aliases" not in df.columns
-        ):  # no aliases yet; mirror description
+        ):  # a CSV or a table built without them
             df = df.with_columns(
-                pl.concat_list(pl.col("description")).alias("description_aliases")
+                pl.lit([], dtype=pl.List(pl.String)).alias("description_aliases")
             )
-        elif df.schema["description_aliases"] == pl.String:
-            # Parquet files written before aliases became a list hold one string.
-            df = df.with_columns(pl.concat_list(pl.col("description_aliases")))
         return [
             ICD10Code(code, description, list(description_aliases), category, chapter)
             for code, description, description_aliases, category, chapter in zip(

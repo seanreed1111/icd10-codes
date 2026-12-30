@@ -33,6 +33,7 @@ from icd10_codes.cdc_files import (
 )
 from icd10_codes.releases import RELEASES, Release
 from icd10_codes.settings import Settings
+from icd10_codes.synonyms import HELD_OUT_FILE, build_aliases, load_held_out_terms
 
 # Zip member names differ a little between releases (icd10c-tabular-April-1-2026.xml,
 # icd10cm-tabular-2027.xml, ...), so members are found by pattern; addenda files, which
@@ -111,11 +112,22 @@ def extract_release_files(
             (raw_dir / target).write_bytes(zf.read(matches[0]))
 
 
-def build_processed(raw_dir: Path, processed_dir: Path) -> tuple[int, int]:
-    """Build the processed tables from raw_dir. Returns (codes, categories) counts."""
+def build_processed(
+    raw_dir: Path,
+    processed_dir: Path,
+    held_out: frozenset[str] | set[str] = frozenset(),
+) -> tuple[int, int]:
+    """Build the processed tables from raw_dir. Returns (codes, categories) counts.
+
+    The enriched table gets a description_aliases list per code from the tabular
+    inclusion terms and the Alphabetic Index, leaving out the held_out terms (lower case).
+    """
     codes = read_codes_txt(raw_dir / "codes.txt")
     chapters, sections, categories = read_tabular_xml(raw_dir / "tabular.xml")
-    enriched = enrich_codes(codes, categories)
+    aliases = build_aliases(
+        raw_dir / "tabular.xml", raw_dir / "index.xml", codes, held_out
+    )
+    enriched = enrich_codes(codes, categories).join(aliases, on=CODE_COLUMN, how="left")
     processed_dir.mkdir(parents=True, exist_ok=True)
     enriched.write_parquet(processed_dir / "codes-enriched.parquet")
     categories.write_csv(processed_dir / "categories.csv")
@@ -171,7 +183,10 @@ def refresh(
                 download_release_zips(release, Path(tmp))
             )
         extract_release_files(descriptions_zip, tables_zip, settings.raw_dir)
-    codes, categories = build_processed(settings.raw_dir, settings.processed_dir)
+    held_out = load_held_out_terms(settings.benchmark_dir / HELD_OUT_FILE)
+    codes, categories = build_processed(
+        settings.raw_dir, settings.processed_dir, held_out
+    )
     changes = None
     if compare_to is not None:
         new = read_code_table(settings.raw_dir / "codes.txt")

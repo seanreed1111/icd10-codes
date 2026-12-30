@@ -57,3 +57,19 @@ def test_benchmark_cases_use_codes_in_the_release(
     codes = {code for row in rows for code in row["codes"]}
     missing = codes - set(enriched[CODE_COLUMN])
     assert not missing, f"{name} codes not in this release: {sorted(missing)}"
+
+
+def test_held_out_index_terms_are_not_aliases(
+    settings: Settings, enriched: pl.DataFrame
+) -> None:
+    held_out = {
+        json.loads(line)["phrase"].lower()
+        for line in (settings.benchmark_dir / "index-terms-heldout.jsonl")
+        .read_text()
+        .splitlines()
+    }
+    aliases = {
+        a.lower() for row in enriched["description_aliases"].to_list() for a in row
+    }
+    leaked = held_out & aliases
+    assert not leaked, f"held-out benchmark terms in the aliases: {sorted(leaked)[:5]}"

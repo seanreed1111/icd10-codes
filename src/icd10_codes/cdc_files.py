@@ -117,29 +117,71 @@ def _title(term: ET.Element) -> str:
     return " ".join((title.text or "").split())
 
 
-def read_index_terms(path: Path) -> pl.DataFrame:
-    """Read every Alphabetic Index term that names a code.
+def read_index_entries(path: Path) -> pl.DataFrame:
+    """Read every Alphabetic Index term, with its code or its "see" reference.
 
-    Returns columns term and ICD10-CM-CODE. A subterm's text is its path from the main
-    term, joined with ", " ("Abscess, brain"). Codes lose their dot and any trailing "-"
-    (partial codes such as H35.0- stay partial). Terms that only point elsewhere ("see",
-    "see also") are left out.
+    Returns columns term, ICD10-CM-CODE and see; each row has a code, a see target, or
+    neither. A subterm's text is its path from the main term, joined with ", "
+    ("Abscess, brain"). Codes lose their dot and any trailing "-" (partial codes such as
+    H35.0- stay partial). "See also" references are left out: their term has its own
+    code or subterms.
     """
     root = ET.parse(path).getroot()
-    terms: list[str] = []
-    codes: list[str] = []
+    rows: list[tuple[str, str | None, str | None]] = []
 
     def walk(term: ET.Element, path_titles: list[str]) -> None:
         titles = [*path_titles, _title(term)]
+        text = ", ".join(t for t in titles if t)
         code = term.find("code")
-        if code is not None and code.text:
-            terms.append(", ".join(t for t in titles if t))
-            codes.append(code.text.strip().replace(".", "").rstrip("-"))
+        see = term.find("see")
+        code_text = (
+            code.text.strip().replace(".", "").rstrip("-")
+            if code is not None and code.text
+            else None
+        )
+        see_text = " ".join(see.text.split()) if see is not None and see.text else None
+        if code_text or see_text:
+            rows.append((text, code_text, see_text))
         for child in term.findall("term"):
             walk(child, titles)
 
     for main_term in root.iter("mainTerm"):
         walk(main_term, [])
+    return pl.DataFrame(
+        rows,
+        schema={"term": pl.String, CODE_COLUMN: pl.String, "see": pl.String},
+        orient="row",
+    )
+
+
+def read_index_terms(path: Path) -> pl.DataFrame:
+    """Read every Alphabetic Index term that names a code: columns term, ICD10-CM-CODE."""
+    return (
+        read_index_entries(path)
+        .filter(pl.col(CODE_COLUMN).is_not_null())
+        .select("term", CODE_COLUMN)
+    )
+
+
+def read_tabular_inclusion_terms(path: Path) -> pl.DataFrame:
+    """Read the tabular list's inclusion terms: columns term and ICD10-CM-CODE.
+
+    These are the notes under a code's <includes> and <inclusionTerm>, such as "high
+    blood pressure" under I10. The code is the one the note sits under, without its dot;
+    it may be a category or subcategory rather than a billable code.
+    """
+    root = ET.parse(path).getroot()
+    terms: list[str] = []
+    codes: list[str] = []
+    for diag in root.iter("diag"):
+        code = _text(diag, "name").replace(".", "")
+        for tag in ("includes", "inclusionTerm"):
+            for block in diag.findall(tag):
+                for note in block.findall("note"):
+                    text = " ".join((note.text or "").split())
+                    if text:
+                        terms.append(text)
+                        codes.append(code)
     return pl.DataFrame({"term": terms, CODE_COLUMN: codes})
 
 

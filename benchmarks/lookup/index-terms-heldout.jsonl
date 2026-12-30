@@ -1,0 +1,300 @@
+{"phrase": "Abnormal, abnormality, abnormalities, scan, thyroid", "codes": ["R946"]}
+{"phrase": "Abscess, pelvis, pelvic, specified NEC", "codes": ["K6A09"]}
+{"phrase": "Abscess, phagedenic NOS", "codes": ["L0291"]}
+{"phrase": "Abscess, rupture", "codes": ["L0291"]}
+{"phrase": "Abscess, sub-fascial, following an obstetrical procedure", "codes": ["O8602"]}
+{"phrase": "Absence, artery, coronary", "codes": ["Q245"]}
+{"phrase": "Absence, osseous meatus", "codes": ["Q164"]}
+{"phrase": "Acid, phosphatase deficiency", "codes": ["E8339"]}
+{"phrase": "Activation, mast cell, monoclonal", "codes": ["D8941"]}
+{"phrase": "Adenocarcinoma, follicular, moderately differentiated", "codes": ["C73"]}
+{"phrase": "Adenocarcinoma, islet cell, with exocrine, mixed, unspecified site", "codes": ["C259"]}
+{"phrase": "Aftercare, following surgery, attention to, sutures", "codes": ["Z4802"]}
+{"phrase": "Alcohol, alcoholic, alcohol-induced, deterioration", "codes": ["F1097"]}
+{"phrase": "Alkalosis, metabolic", "codes": ["E873"]}
+{"phrase": "Anemia, diphasic", "codes": ["D531"]}
+{"phrase": "Anemia, sideropenic, due to blood loss, acute", "codes": ["D62"]}
+{"phrase": "Anomaly, anomalous, foramen, ovale", "codes": ["Q2112"]}
+{"phrase": "Anomaly, anomalous, penis", "codes": ["Q5569"]}
+{"phrase": "Aplasia, gallbladder, congenital", "codes": ["Q440"]}
+{"phrase": "Apnea, apneic, sleep", "codes": ["G4730"]}
+{"phrase": "Appendicitis, healed", "codes": ["K36"]}
+{"phrase": "Appendicitis, neurogenic", "codes": ["K36"]}
+{"phrase": "Arteriosclerosis, arteriosclerotic, extremities, bypass graft, nonautologous biological graft, leg, left", "codes": ["I70502"]}
+{"phrase": "Arteriosclerosis, arteriosclerotic, extremities, bypass graft, nonautologous biological graft, leg, right, with, rest pain", "codes": ["I70521"]}
+{"phrase": "Arteriosclerosis, arteriosclerotic, with, critical limb ischemia, bypass graft, nonbiological graft, leg, right, with, rest pain", "codes": ["I70621"]}
+{"phrase": "Arteriosclerosis, arteriosclerotic, with, critical limb ischemia, leg, with, rest pain", "codes": ["I70229"]}
+{"phrase": "Arthritis, arthritic, in, Beh\u00e7et's syndrome", "codes": ["M352"]}
+{"phrase": "Arthritis, arthritic, pneumococcal", "codes": ["M0010"]}
+{"phrase": "Asomatognosia", "codes": ["R414"]}
+{"phrase": "Asthma, asthmatic, intermittent", "codes": ["J4520"]}
+{"phrase": "Ataxia, ataxy, ataxic, cerebellar, with defective DNA repair", "codes": ["G113"]}
+{"phrase": "Athetosis, unilateral", "codes": ["R258"]}
+{"phrase": "Atrophy, atrophic, gastric, with bleeding", "codes": ["K2941"]}
+{"phrase": "Atrophy, atrophic, mandible, moderate", "codes": ["K0822"]}
+{"phrase": "Atrophy, atrophic, nerve, cranial, eleventh", "codes": ["G528"]}
+{"phrase": "Aversion, oral, newborn", "codes": ["P928"]}
+{"phrase": "Babesiosis, due to, Babesia, species, unspecified", "codes": ["B6000"]}
+{"phrase": "Bifid, apex, heart", "codes": ["Q248"]}
+{"phrase": "Birth, injury NOS, subdural hemorrhage", "codes": ["P100"]}
+{"phrase": "Block, blocked, bundle-branch, right", "codes": ["I4510"]}
+{"phrase": "Boarder, hospital NEC, healthy infant or child, foundling", "codes": ["Z761"]}
+{"phrase": "Body, bodies, mass index, adult, 23.0-23.9", "codes": ["Z6823"]}
+{"phrase": "Burn, unspecified site with extent of body surface involved specified, 30-39 percent, with, 10-19 percent third degree", "codes": ["T3131"]}
+{"phrase": "Carcinoma, mucoid, cell, unspecified site", "codes": ["C751"]}
+{"phrase": "Cellulitis, cheek", "codes": ["L03211"]}
+{"phrase": "Checking, cardiac pacemaker, pulse generator", "codes": ["Z45010"]}
+{"phrase": "Cheyne-Stokes breathing", "codes": ["R063"]}
+{"phrase": "Cicatrix, wrist, constricting", "codes": ["L905"]}
+{"phrase": "Cirrhosis, cirrhotic, nutritional, alcoholic, with ascites", "codes": ["K7031"]}
+{"phrase": "Cirrhosis, cirrhotic, portal, alcoholic, with ascites", "codes": ["K7031"]}
+{"phrase": "Collapse, nose, upper, middle sidewall, on inspiration", "codes": ["J348202"]}
+{"phrase": "Complex, subluxation, hip", "codes": ["M9915"]}
+{"phrase": "Complication, intraoperative, specified NEC, nervous system", "codes": ["G9781"]}
+{"phrase": "Complication, musculoskeletal system, post radiation, kyphosis", "codes": ["M962"]}
+{"phrase": "Complication, obstetric, surgical wound NEC", "codes": ["O9089"]}
+{"phrase": "Complication, stoma, urinary tract, continent, specified type NEC", "codes": ["N99538"]}
+{"phrase": "Complication, stoma, urinary tract, specified type NEC", "codes": ["N99528"]}
+{"phrase": "Confusion, confused, psychogenic", "codes": ["F4489"]}
+{"phrase": "Congestion, congestive, kidney", "codes": ["N2889"]}
+{"phrase": "Contraction, stomach, hourglass, psychogenic", "codes": ["F458"]}
+{"phrase": "Corrosion, extent, 70-79 percent, with, 30-39 percent third degree", "codes": ["T3273"]}
+{"phrase": "Cretin, cretinism, pelvis, with disproportion, causing obstructed labor", "codes": ["O650"]}
+{"phrase": "Cyst, dura", "codes": ["G930"]}
+{"phrase": "Cyst, ranular", "codes": ["K118"]}
+{"phrase": "Death, family member", "codes": ["Z634"]}
+{"phrase": "Defect, defective, cushion, endocardial, common", "codes": ["Q2123"]}
+{"phrase": "Defect, defective, fibrin polymerization", "codes": ["D682"]}
+{"phrase": "Defect, defective, teeth, wedge", "codes": ["K031"]}
+{"phrase": "Deficiency, deficient, ergosterol", "codes": ["E559"]}
+{"phrase": "Deficiency, deficient, zinc, dietary", "codes": ["E60"]}
+{"phrase": "Deformity, brain, reduction", "codes": ["Q043"]}
+{"phrase": "Deformity, esophagus, acquired", "codes": ["K2289"]}
+{"phrase": "Deformity, neck", "codes": ["M953"]}
+{"phrase": "Deformity, thyroid, cartilage", "codes": ["Q318"]}
+{"phrase": "Degeneration, degenerative, brain, in, Hunter's syndrome", "codes": ["E761"]}
+{"phrase": "Degeneration, degenerative, liver, amyloid", "codes": ["E854"]}
+{"phrase": "Delivery, cesarean, abnormal, pelvis, with obstructed labor", "codes": ["O650"]}
+{"phrase": "Delivery, complicated, by, inertia, uterus, during latent phase of labor", "codes": ["O620"]}
+{"phrase": "Delivery, complicated, by, laceration, labia", "codes": ["O700"]}
+{"phrase": "Delivery, complicated, by, laceration, perineum, perineal, first degree", "codes": ["O700"]}
+{"phrase": "Delivery, complicated, by, obstructed labor, specified NEC", "codes": ["O668"]}
+{"phrase": "Delivery, complicated, by, prolonged labor", "codes": ["O639"]}
+{"phrase": "Dementia, in, diseases specified elsewhere, mild", "codes": ["F02A0"]}
+{"phrase": "Dementia, in, diseases specified elsewhere, with, agitation", "codes": ["F02811"]}
+{"phrase": "Dementia, in, psychoactive drug, inhalants, with dependence", "codes": ["F1827"]}
+{"phrase": "Dependence, drug NEC, cocaine, with, psychosis, hallucinations", "codes": ["F14251"]}
+{"phrase": "Dependence, drug NEC, opioid, with, other specified disorder", "codes": ["F11288"]}
+{"phrase": "Dependence, drug NEC, stimulant NEC, with, sleep disorder", "codes": ["F15282"]}
+{"phrase": "Dermatitis, sensitization NOS", "codes": ["L239"]}
+{"phrase": "Dermatitis, topical steroid withdrawal-induced", "codes": ["L3081"]}
+{"phrase": "Diabetes, diabetic, due to drug or chemical", "codes": ["E099"]}
+{"phrase": "Diabetes, diabetic, due to underlying condition, with, Charcot's joints", "codes": ["E08610"]}
+{"phrase": "Diabetes, diabetic, type 1, with, renal complication NEC", "codes": ["E1029"]}
+{"phrase": "Diabetes, diabetic, with, dermatitis", "codes": ["E11620"]}
+{"phrase": "Diarrhea, diarrheal, drug-induced", "codes": ["K521"]}
+{"phrase": "Discharge, breast", "codes": ["N6452"]}
+{"phrase": "Disease, diseased, Duhring's", "codes": ["L130"]}
+{"phrase": "Disease, diseased, cerebrospinal", "codes": ["G969"]}
+{"phrase": "Disease, diseased, coxsackie", "codes": ["B341"]}
+{"phrase": "Disease, diseased, hemoglobin or Hb, E-beta thalassemia", "codes": ["D565"]}
+{"phrase": "Disease, diseased, intervertebral disc, lumbar, myelopathy", "codes": ["M5106"]}
+{"phrase": "Disease, diseased, liver, end stage, with coma", "codes": ["K7211"]}
+{"phrase": "Disease, diseased, von Eulenburg's", "codes": ["G7119"]}
+{"phrase": "Disorder, adjustment, with, depressed mood", "codes": ["F4321"]}
+{"phrase": "Disorder, amphetamine-type substance use, severe, in remission", "codes": ["F1521"]}
+{"phrase": "Disorder, bone, development and growth NEC, ilium", "codes": ["M8928"]}
+{"phrase": "Disorder, hallucinogen use, moderate or severe, in remission", "codes": ["F1621"]}
+{"phrase": "Disorder, identity, dissociative", "codes": ["F4481"]}
+{"phrase": "Disorder, inhalant use, mild, with, inhalant-induced, mild neurocognitive disorder", "codes": ["F18188"]}
+{"phrase": "Disorder, metabolism NOS, congenital", "codes": ["E889"]}
+{"phrase": "Disorder, metabolism NOS, glycine", "codes": ["E7250"]}
+{"phrase": "Disorder, metabolism NOS, magnesium", "codes": ["E8340"]}
+{"phrase": "Disorder, metabolism NOS, magnesium, other specified", "codes": ["E8349"]}
+{"phrase": "Disorder, metabolism NOS, mitochondrial", "codes": ["E8840"]}
+{"phrase": "Disorder, nervous system, central", "codes": ["G969"]}
+{"phrase": "Disorder, neurodevelopmental, other, related to other genes associated with transcription and gene expression", "codes": ["QA00159"]}
+{"phrase": "Disorder, personality, antisocial", "codes": ["F602"]}
+{"phrase": "Disorder, sleep, circadian rhythm, non-24-hour sleep-wake type", "codes": ["G4724"]}
+{"phrase": "Disorder, visual, cortex, blindness, right brain", "codes": ["H47611"]}
+{"phrase": "Displacement, displaced, intervertebral disc NEC, thoracolumbar region, with, myelopathy", "codes": ["M5105"]}
+{"phrase": "Dissection, aorta, thoracic, aortic arch", "codes": ["I71011"]}
+{"phrase": "Distortion, lumbosacral", "codes": ["Q7649"]}
+{"phrase": "Distortion, spine", "codes": ["Q7649"]}
+{"phrase": "Disturbance, absorption, fat", "codes": ["K9049"]}
+{"phrase": "Disturbance, metabolism, tyrosine", "codes": ["E7020"]}
+{"phrase": "Disturbance, psychophysical visual", "codes": ["H5316"]}
+{"phrase": "Double, tongue", "codes": ["Q383"]}
+{"phrase": "Dysplasia, cervix, severe", "codes": ["D069"]}
+{"phrase": "Dysplasia, metaphyseal", "codes": ["Q785"]}
+{"phrase": "Dystrophy, dystrophia, muscular, severe", "codes": ["G7101"]}
+{"phrase": "Ectopic, ectopia, kidney", "codes": ["Q632"]}
+{"phrase": "Eczema, infantile, intertriginous", "codes": ["L211"]}
+{"phrase": "Edema, edematous, lung, chronic", "codes": ["J811"]}
+{"phrase": "Elephantiasis, scrotum", "codes": ["I890"]}
+{"phrase": "Elliptocytosis", "codes": ["D581"]}
+{"phrase": "Encounter, administrative purpose only, specified reason NEC", "codes": ["Z0289"]}
+{"phrase": "Encounter, instruction, natural family planning, to avoid pregnancy", "codes": ["Z3002"]}
+{"phrase": "Encounter, mental health services, spousal or partner, abuse, victim", "codes": ["Z6911"]}
+{"phrase": "Enteritis, regional, small intestine, with, complication, large intestine, with, complication, abscess", "codes": ["K50814"]}
+{"phrase": "Entropion, senile, left", "codes": ["H02036"]}
+{"phrase": "Ependymoma, benign, unspecified site", "codes": ["D332"]}
+{"phrase": "Epilepsy, epileptic, epilepsia, syndromes, generalized, idiopathic, not intractable", "codes": ["G40309"]}
+{"phrase": "Excess, excessive, excessively, vitamin, D", "codes": ["E673"]}
+{"phrase": "Faciocephalalgia, autonomic", "codes": ["G9009"]}
+{"phrase": "Female genital mutilation status, type I", "codes": ["N90811"]}
+{"phrase": "Fever, blackwater", "codes": ["B508"]}
+{"phrase": "Fever, spotted, Colombian", "codes": ["A770"]}
+{"phrase": "Fever, yellow", "codes": ["A959"]}
+{"phrase": "Fibrosis, fibrotic, sclerosing mesenteric", "codes": ["K654"]}
+{"phrase": "Findings, abnormal, inconclusive, without diagnosis, Papanicolaou cervix", "codes": ["R87619"]}
+{"phrase": "Fistula, colostomy", "codes": ["K9409"]}
+{"phrase": "Fitting, pacemaker, nervous system", "codes": ["Z462"]}
+{"phrase": "Folliculome lipidique, unspecified site, female", "codes": ["D279"]}
+{"phrase": "Gerstmann-Str\u00e4ussler-Scheinker syndrome", "codes": ["A8182"]}
+{"phrase": "Glossalgia", "codes": ["K146"]}
+{"phrase": "Granuloma, cerebral", "codes": ["G060"]}
+{"phrase": "Hemoglobinuria, due to exertion or hemolysis NEC", "codes": ["D596"]}
+{"phrase": "Hemorrhage, hemorrhagic, intracranial, subarachnoid, intracranial, basilar", "codes": ["I604"]}
+{"phrase": "Herpes, herpesvirus, herpetic, anogenital, perianal skin", "codes": ["A601"]}
+{"phrase": "Herpes, herpesvirus, herpetic, blepharitis", "codes": ["B0239"]}
+{"phrase": "Herpes, herpesvirus, herpetic, zoster", "codes": ["B029"]}
+{"phrase": "History, family, glaucoma", "codes": ["Z83511"]}
+{"phrase": "History, personal, benign neoplasm", "codes": ["Z86018"]}
+{"phrase": "History, personal, collapsed vertebra, due to osteoporosis", "codes": ["Z87310"]}
+{"phrase": "History, personal, disease or disorder, ear", "codes": ["Z8669"]}
+{"phrase": "History, personal, in situ neoplasm, fallopian tube", "codes": ["Z8600A"]}
+{"phrase": "History, personal, in situ neoplasm, specified NEC", "codes": ["Z86008"]}
+{"phrase": "History, personal, malignant neoplasm, tongue", "codes": ["Z85810"]}
+{"phrase": "Hydrocele, congenital", "codes": ["P835"]}
+{"phrase": "Hyperostosis, skull, congenital", "codes": ["Q758"]}
+{"phrase": "Hyperplasia, hyperplastic, epithelial, nipple", "codes": ["N62"]}
+{"phrase": "Hyperplasia, hyperplastic, jaw, upper", "codes": ["M2601"]}
+{"phrase": "Hypertension, hypertensive, urgency", "codes": ["I160"]}
+{"phrase": "Hypochondria, hypochondriac, hypochondriasis", "codes": ["F4521"]}
+{"phrase": "Hypotension, intracranial, following, specified procedure NEC", "codes": ["G9784"]}
+{"phrase": "Hypoxia, sleep-related", "codes": ["G4734"]}
+{"phrase": "Icterus, newborn", "codes": ["P599"]}
+{"phrase": "Impaired, impairment, glucose tolerance", "codes": ["R7302"]}
+{"phrase": "Inadequate, inadequacy, sample of cytologic smear, anus", "codes": ["R85615"]}
+{"phrase": "Inappropriate, change in quantitative human chorionic gonadotropin", "codes": ["O0281"]}
+{"phrase": "Incontinence, urine, urge, and stress", "codes": ["N3946"]}
+{"phrase": "Infection, infected, infective, Monosporium apiospermum", "codes": ["B482"]}
+{"phrase": "Infection, infected, infective, ducreyi Haemophilus", "codes": ["A57"]}
+{"phrase": "Infection, infected, infective, finger, nail, fungus", "codes": ["B351"]}
+{"phrase": "Infection, infected, infective, navel", "codes": ["L0882"]}
+{"phrase": "Ingrowing, nail", "codes": ["L600"]}
+{"phrase": "Insufficiency, insufficient, kidney", "codes": ["N289"]}
+{"phrase": "Irradiated enamel", "codes": ["K0389"]}
+{"phrase": "Keratoconjunctivitis, epidemic", "codes": ["B300"]}
+{"phrase": "Keratosis, vocal cord", "codes": ["J383"]}
+{"phrase": "Kienb\u00f6ck's disease, adult", "codes": ["M931"]}
+{"phrase": "Lack of, relaxation", "codes": ["Z732"]}
+{"phrase": "Leptospirosis, Weil's disease", "codes": ["A270"]}
+{"phrase": "Lesion, lumbosacral, root", "codes": ["G544"]}
+{"phrase": "Leukopathia unguium", "codes": ["L608"]}
+{"phrase": "Libido, decreased", "codes": ["R6882"]}
+{"phrase": "Lingua, plicata", "codes": ["K145"]}
+{"phrase": "Lipodystrophia progressiva", "codes": ["E8811"]}
+{"phrase": "Long-term, cytarabine", "codes": ["Z79631"]}
+{"phrase": "Lupus, erythematosus, systemic, inhibitor, with, hemorrhagic disorder", "codes": ["D68312"]}
+{"phrase": "Macrognathia, macrognathism", "codes": ["M2609"]}
+{"phrase": "Malaria, malarial, tertian, malignant", "codes": ["B509"]}
+{"phrase": "Malformation, corpus callosum", "codes": ["Q040"]}
+{"phrase": "Malposition, congenital, endocrine", "codes": ["Q892"]}
+{"phrase": "Malposition, congenital, uterus", "codes": ["Q51818"]}
+{"phrase": "Maltreatment, personal history of", "codes": ["Z9189"]}
+{"phrase": "Meningoencephalitis, in, herpes, due to herpesvirus 6", "codes": ["B1001"]}
+{"phrase": "Migraine, with aura, persistent, with cerebral infarction, without refractory migraine", "codes": ["G43609"]}
+{"phrase": "Migraine, with refractory migraine, with status migrainosus", "codes": ["G43911"]}
+{"phrase": "Myasthenia, gravis, neonatal, transient", "codes": ["P940"]}
+{"phrase": "Myelitis, herpes simplex", "codes": ["B0082"]}
+{"phrase": "Myelitis, transverse", "codes": ["G373"]}
+{"phrase": "Myelopathy, vascular", "codes": ["G9519"]}
+{"phrase": "Myopathy, proximal myotonic", "codes": ["G7111"]}
+{"phrase": "Mysophobia", "codes": ["F40228"]}
+{"phrase": "Neuralgia, neuralgic, Hunt's", "codes": ["B0221"]}
+{"phrase": "Nevus, angiomatousD18.00, intracranial", "codes": ["D1802"]}
+{"phrase": "Newborn, affected by, intrauterine, due to, hemorrhage into, maternal circulation", "codes": ["P504"]}
+{"phrase": "Newborn, affected by, maternal, tranquilizers administered for procedures during pregnancy or labor and delivery", "codes": ["P040"]}
+{"phrase": "Novy's relapsing fever, tick-borne", "codes": ["A681"]}
+{"phrase": "Obstruction, obstructed, obstructive, intestine, specified NEC, partial", "codes": ["K56690"]}
+{"phrase": "Occlusion, occluded, traumatic, gingiva", "codes": ["K062"]}
+{"phrase": "Old age", "codes": ["R54"]}
+{"phrase": "Osteitis, deformans, in, neoplastic disease, multiple sites", "codes": ["D4989"]}
+{"phrase": "Osteomyelitis, vertebra, lumbar region", "codes": ["M4626"]}
+{"phrase": "Pansinusitis, tuberculous", "codes": ["A158"]}
+{"phrase": "Periodontitis, aggressive, localized, slight", "codes": ["K05211"]}
+{"phrase": "Personality, eccentric", "codes": ["F6089"]}
+{"phrase": "Phlyctenulosis, tuberculous", "codes": ["A1852"]}
+{"phrase": "Pinta, lesions, late", "codes": ["A672"]}
+{"phrase": "Pneumonia, Butyrivibrio", "codes": ["J158"]}
+{"phrase": "Pneumonia, MRSA", "codes": ["J15212"]}
+{"phrase": "Pneumonia, broncho-, bronchial, Eaton's agent", "codes": ["J157"]}
+{"phrase": "Pneumonia, broncho-, bronchial, Hemophilus influenzae", "codes": ["J14"]}
+{"phrase": "Pneumonia, broncho-, bronchial, Proteus", "codes": ["J1569"]}
+{"phrase": "Pneumonia, pleuro-pneumonia-like organism", "codes": ["J157"]}
+{"phrase": "Pneumopathy NEC, parietoalveolar", "codes": ["J8409"]}
+{"phrase": "Polyarteritis, nodosa, juvenile", "codes": ["M302"]}
+{"phrase": "Pregnancy, complicated by, disproportion, specified NEC", "codes": ["O338"]}
+{"phrase": "Pregnancy, ectopic, complicated, pelvic peritonitis", "codes": ["O080"]}
+{"phrase": "Pregnancy, molar NEC, complicated, intravascular coagulation", "codes": ["O081"]}
+{"phrase": "Pregnancy, molar NEC, complicated, shock, septic", "codes": ["O0882"]}
+{"phrase": "Presence, contact lens", "codes": ["Z973"]}
+{"phrase": "Problem, employment, sexual harassment", "codes": ["Z5681"]}
+{"phrase": "Problem, family, specified NEC", "codes": ["Z638"]}
+{"phrase": "Problem, literacy", "codes": ["Z559"]}
+{"phrase": "Proctoptosis", "codes": ["K623"]}
+{"phrase": "Psychosis, psychotic, alcoholic, with, delusions, with, abuse", "codes": ["F10150"]}
+{"phrase": "Reaction, drug NEC, withdrawal, newborn", "codes": ["P961"]}
+{"phrase": "Redundant, redundancy, anus", "codes": ["Q438"]}
+{"phrase": "Reflex, vasovagal", "codes": ["R55"]}
+{"phrase": "Resistance, resistant, insulin", "codes": ["E88819"]}
+{"phrase": "Resistance, resistant, organism, to, drug, multiple drugs, antimicrobial", "codes": ["Z1635"]}
+{"phrase": "Retention, decidua, without hemorrhage", "codes": ["O731"]}
+{"phrase": "Reticulocytosis", "codes": ["R701"]}
+{"phrase": "Rhinitis, allergic, due to, pollen", "codes": ["J301"]}
+{"phrase": "Risk, suicidal, meaning personal history of attempted suicide", "codes": ["Z9151"]}
+{"phrase": "Scoliosis, secondary, lumbosacral region", "codes": ["M4157"]}
+{"phrase": "Screening, disease or disorder, endocrine", "codes": ["Z1329"]}
+{"phrase": "Screening, musculoskeletal disorder", "codes": ["Z13828"]}
+{"phrase": "Seizure, hysterical", "codes": ["F445"]}
+{"phrase": "Sequelae, stroke NOS, alteration in sensation", "codes": ["I69398"]}
+{"phrase": "Sleeplessness, menopausal", "codes": ["N951"]}
+{"phrase": "Small, kidney, bilateral", "codes": ["N271"]}
+{"phrase": "Small-for-dates, with weight of, 1500-1749 grams", "codes": ["P0516"]}
+{"phrase": "Spasm, throat, psychogenic", "codes": ["F458"]}
+{"phrase": "State, tension, specified NEC", "codes": ["F488"]}
+{"phrase": "Status, dental, restoration", "codes": ["Z98811"]}
+{"phrase": "Stenosis, stenotic, aqueduct of Sylvius, acquired", "codes": ["G911"]}
+{"phrase": "Stenosis, stenotic, ejaculatory duct NEC", "codes": ["N5089"]}
+{"phrase": "Stenosis, stenotic, intervertebral foramina, osseous, sacral region", "codes": ["M9964"]}
+{"phrase": "Stenosis, stenotic, papilla of Vater", "codes": ["K831"]}
+{"phrase": "Stenosis, stenotic, spinal", "codes": ["M4800"]}
+{"phrase": "Stomatitis, bovine", "codes": ["B0861"]}
+{"phrase": "Stomatitis, suppurative", "codes": ["K122"]}
+{"phrase": "Strabismus, divergent concomitant, alternating, with, A pattern", "codes": ["H5016"]}
+{"phrase": "Stricture, urethra, syphilitic", "codes": ["A5276"]}
+{"phrase": "Stroke, postprocedural, following other surgery", "codes": ["I97821"]}
+{"phrase": "Subnormal, subnormality, accommodation", "codes": ["H524"]}
+{"phrase": "Swelling, leg", "codes": ["M7989"]}
+{"phrase": "Syndrome, Charcot's", "codes": ["I739"]}
+{"phrase": "Syndrome, Ellis-van Creveld", "codes": ["Q776"]}
+{"phrase": "Syndrome, Gilles de la Tourette's", "codes": ["F952"]}
+{"phrase": "Syndrome, respiratory, distress, newborn", "codes": ["P220"]}
+{"phrase": "Syphilis, syphilitic, due to blood transfusion", "codes": ["A539"]}
+{"phrase": "Syphilis, syphilitic, meningovascular", "codes": ["A5213"]}
+{"phrase": "Thrombosis, thrombotic, liver", "codes": ["I820"]}
+{"phrase": "Thyrotoxicosis, due to, ectopic thyroid nodule or tissue", "codes": ["E0530"]}
+{"phrase": "Thyrotoxicosis, due to, ingestion of", "codes": ["E0540"]}
+{"phrase": "Trait, personality, accentuated", "codes": ["Z731"]}
+{"phrase": "Tuberculosis, tubercular, tuberculous, abscess, kidney", "codes": ["A1811"]}
+{"phrase": "Tuberculosis, tubercular, tuberculous, cystitis", "codes": ["A1812"]}
+{"phrase": "Tuberculosis, tubercular, tuberculous, infection", "codes": ["A159"]}
+{"phrase": "Tuberculosis, tubercular, tuberculous, nervous system", "codes": ["A179"]}
+{"phrase": "Tumor, carcinoid, secondary, specified NEC", "codes": ["C7B09"]}
+{"phrase": "Upbringing, institutional, away from parents NEC", "codes": ["Z6229"]}
+{"phrase": "Varix, complicating, childbirth", "codes": ["O874"]}
+{"phrase": "Venereal, granuloma inguinale", "codes": ["A58"]}
+{"phrase": "Web, webbed, larynx", "codes": ["Q310"]}
+{"phrase": "Wuchernde Struma Langhans", "codes": ["C73"]}

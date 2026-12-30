@@ -22,6 +22,9 @@ uv run icd10-search "type 2 diabetes with hyperglycemia" -k 3 -s
 # Rebuild a release's data from the CMS zips (downloads them unless both zips are given)
 uv run icd10-refresh-data --release 2027 --descriptions-zip D.zip --tables-zip T.zip --compare-to OLD_codes.txt
 
+# Lookup benchmark: hit@1, hit@5 and MRR for phrase to code (writes results/lookup_benchmark_*.md)
+uv run icd10-benchmark run
+
 # Multi-label evaluation on CodiEsp (slow: 5 to 15 minutes)
 uv run python scripts/pipeline_v5.py
 
@@ -41,6 +44,11 @@ uv run pytest
 - `src/icd10_codes/knowledge_base.py`: `KnowledgeBase` loads `Settings().codes_path` (or a CSV/Parquet path you pass) into `ICD10Code` dataclasses and can save to and load from Parquet.
 - `src/icd10_codes/retriever.py`: `TfidfRetriever` fits a scikit-learn `TfidfVectorizer` and ranks codes by cosine similarity. `search_with_siblings` adds every code in the same 3-character category.
 - `src/icd10_codes/cli.py`: Typer CLI behind the `icd10-search` command. It rebuilds the index on every call and warns on stderr when the release is past its effective dates.
+
+### Lookup benchmark
+
+- `src/icd10_codes/benchmark.py` (`icd10-benchmark`): scores any object with `search(query, top_k)` (the `Searcher` Protocol) on three case sets: `tests/data/test_v1.json`, `benchmarks/lookup/lay-phrases.jsonl` and `benchmarks/lookup/index-terms-heldout.jsonl`. A case is `{"phrase": ..., "codes": [...]}`; any listed code counts as right.
+- The held-out Index terms must stay out of any synonym index (plan task 6), or the benchmark leaks.
 
 ### Research path
 

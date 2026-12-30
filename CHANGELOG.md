@@ -4,6 +4,10 @@
 
 ### Added
 
+- `icd10-benchmark`: a lookup benchmark reporting hit@1, hit@5 and MRR on 20 `test_v1` cases, 247 hand-written lay phrases and 300 held-out Alphabetic Index terms, with a markdown report in `results/`. Baseline for TF-IDF on FY2027: hit@1 0.307, hit@5 0.503, MRR 0.391
+- `cdc_files.read_index_terms` reads the Alphabetic Index XML
+- `ICD10_BENCHMARK_DIR` and `ICD10_RESULTS_DIR` settings
+
 - The code set is the ICD-10-CM FY2027 release (effective October 1, 2026 through September 30, 2027), replacing the April 1, 2026 update. `data/processed/2027/changes.md` lists the codes added, deleted and revised
 - `ICD10_RELEASE` (default `2027`) and `ICD10_DATA_DIR` settings, read with pydantic-settings from the environment or `.env`
 - `icd10-refresh-data` command: downloads the two CMS zips with httpx2 (or takes local copies), rebuilds `data/raw/<release>/` and `data/processed/<release>/`, and with `--compare-to` writes the code changes

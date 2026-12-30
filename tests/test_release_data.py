@@ -42,3 +42,18 @@ def test_every_test_v1_code_is_in_the_release(enriched: pl.DataFrame) -> None:
 def test_processed_tables_exist(settings: Settings) -> None:
     for name in ("categories.csv", "sections.csv", "chapters.csv"):
         assert (settings.processed_dir / name).is_file(), name
+
+
+@pytest.mark.parametrize("name", ["lay-phrases.jsonl", "index-terms-heldout.jsonl"])
+def test_benchmark_cases_use_codes_in_the_release(
+    settings: Settings, enriched: pl.DataFrame, name: str
+) -> None:
+    rows = [
+        json.loads(line)
+        for line in (settings.benchmark_dir / name).read_text().splitlines()
+    ]
+    phrases = [row["phrase"] for row in rows]
+    assert len(phrases) == len(set(phrases)), f"{name} repeats a phrase"
+    codes = {code for row in rows for code in row["codes"]}
+    missing = codes - set(enriched[CODE_COLUMN])
+    assert not missing, f"{name} codes not in this release: {sorted(missing)}"

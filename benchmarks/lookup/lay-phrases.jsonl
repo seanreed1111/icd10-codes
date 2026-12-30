@@ -1,0 +1,247 @@
+{"phrase": "high blood pressure", "codes": ["I10"]}
+{"phrase": "type 2 diabetes", "codes": ["E119"]}
+{"phrase": "type 1 diabetes", "codes": ["E109"]}
+{"phrase": "high cholesterol", "codes": ["E7800"]}
+{"phrase": "asthma", "codes": ["J45909"]}
+{"phrase": "asthma attack", "codes": ["J45901"]}
+{"phrase": "copd", "codes": ["J449"]}
+{"phrase": "emphysema", "codes": ["J439"]}
+{"phrase": "pneumonia", "codes": ["J189"]}
+{"phrase": "the flu", "codes": ["J111"]}
+{"phrase": "common cold", "codes": ["J00"]}
+{"phrase": "sore throat", "codes": ["J029"]}
+{"phrase": "strep throat", "codes": ["J020"]}
+{"phrase": "sinus infection", "codes": ["J329"]}
+{"phrase": "acute sinusitis", "codes": ["J0190"]}
+{"phrase": "ear infection", "codes": ["H6690"]}
+{"phrase": "pink eye", "codes": ["H1030"]}
+{"phrase": "stye on eyelid", "codes": ["H00019"]}
+{"phrase": "heartburn", "codes": ["R12"]}
+{"phrase": "acid reflux", "codes": ["K219"]}
+{"phrase": "stomach ulcer", "codes": ["K259"]}
+{"phrase": "gallstones", "codes": ["K8020"]}
+{"phrase": "appendicitis", "codes": ["K3580"]}
+{"phrase": "constipation", "codes": ["K5900"]}
+{"phrase": "diarrhea", "codes": ["R197"]}
+{"phrase": "irritable bowel syndrome", "codes": ["K589"]}
+{"phrase": "hemorrhoids", "codes": ["K649"]}
+{"phrase": "nausea and vomiting", "codes": ["R112"]}
+{"phrase": "upset stomach", "codes": ["K30"]}
+{"phrase": "stomach flu", "codes": ["A084"]}
+{"phrase": "food poisoning", "codes": ["A059"]}
+{"phrase": "urinary tract infection", "codes": ["N390"]}
+{"phrase": "bladder infection", "codes": ["N3090"]}
+{"phrase": "kidney stones", "codes": ["N200"]}
+{"phrase": "kidney infection", "codes": ["N12"]}
+{"phrase": "enlarged prostate", "codes": ["N400"]}
+{"phrase": "erectile dysfunction", "codes": ["N529"]}
+{"phrase": "yeast infection", "codes": ["B379"]}
+{"phrase": "vaginal yeast infection", "codes": ["B3731"]}
+{"phrase": "heavy periods", "codes": ["N920"]}
+{"phrase": "painful periods", "codes": ["N946"]}
+{"phrase": "menopause symptoms", "codes": ["N951"]}
+{"phrase": "missed period", "codes": ["N912"]}
+{"phrase": "morning sickness", "codes": ["O210"]}
+{"phrase": "migraine", "codes": ["G43909"]}
+{"phrase": "tension headache", "codes": ["G44209"]}
+{"phrase": "headache", "codes": ["R519"]}
+{"phrase": "dizziness", "codes": ["R42"]}
+{"phrase": "fainting", "codes": ["R55"]}
+{"phrase": "seizure", "codes": ["R569"]}
+{"phrase": "epilepsy", "codes": ["G40909"]}
+{"phrase": "stroke", "codes": ["I639"]}
+{"phrase": "mini stroke", "codes": ["G459"]}
+{"phrase": "parkinson's disease", "codes": ["G20A1"]}
+{"phrase": "alzheimer's disease", "codes": ["G309"]}
+{"phrase": "dementia", "codes": ["F0390"]}
+{"phrase": "memory loss", "codes": ["R413"]}
+{"phrase": "depression", "codes": ["F329"]}
+{"phrase": "anxiety", "codes": ["F419"]}
+{"phrase": "panic attacks", "codes": ["F410"]}
+{"phrase": "bipolar disorder", "codes": ["F319"]}
+{"phrase": "schizophrenia", "codes": ["F209"]}
+{"phrase": "ptsd", "codes": ["F4310"]}
+{"phrase": "adhd", "codes": ["F909"]}
+{"phrase": "insomnia", "codes": ["G4700"]}
+{"phrase": "trouble sleeping", "codes": ["G479"]}
+{"phrase": "sleep apnea", "codes": ["G4730"]}
+{"phrase": "obstructive sleep apnea", "codes": ["G4733"]}
+{"phrase": "alcohol addiction", "codes": ["F1020"]}
+{"phrase": "nicotine addiction cigarettes", "codes": ["F17210"]}
+{"phrase": "opioid addiction", "codes": ["F1120"]}
+{"phrase": "anorexia", "codes": ["F5000"]}
+{"phrase": "obesity", "codes": ["E669"]}
+{"phrase": "morbid obesity", "codes": ["E6601"]}
+{"phrase": "underweight", "codes": ["R636"]}
+{"phrase": "low thyroid", "codes": ["E039"]}
+{"phrase": "overactive thyroid", "codes": ["E0590"]}
+{"phrase": "goiter", "codes": ["E049"]}
+{"phrase": "vitamin d deficiency", "codes": ["E559"]}
+{"phrase": "vitamin b12 deficiency", "codes": ["E538"]}
+{"phrase": "iron deficiency anemia", "codes": ["D509"]}
+{"phrase": "anemia", "codes": ["D649"]}
+{"phrase": "sickle cell disease", "codes": ["D571"]}
+{"phrase": "gout", "codes": ["M109"]}
+{"phrase": "chronic gout", "codes": ["M1A9XX0"]}
+{"phrase": "osteoarthritis of the knee", "codes": ["M1710"]}
+{"phrase": "rheumatoid arthritis", "codes": ["M069"]}
+{"phrase": "osteoporosis", "codes": ["M810"]}
+{"phrase": "lower back pain", "codes": ["M5450"]}
+{"phrase": "back pain", "codes": ["M549"]}
+{"phrase": "neck pain", "codes": ["M542"]}
+{"phrase": "sciatica", "codes": ["M5430"]}
+{"phrase": "pinched nerve in neck", "codes": ["M5412"]}
+{"phrase": "herniated disc lower back", "codes": ["M5126"]}
+{"phrase": "carpal tunnel syndrome", "codes": ["G5600"]}
+{"phrase": "tennis elbow", "codes": ["M7710"]}
+{"phrase": "frozen shoulder", "codes": ["M7500"]}
+{"phrase": "rotator cuff tear", "codes": ["M75100"]}
+{"phrase": "plantar fasciitis", "codes": ["M7220"]}
+{"phrase": "bunion", "codes": ["M2010"]}
+{"phrase": "flat feet", "codes": ["M2140"]}
+{"phrase": "ankle sprain", "codes": ["S93409A"]}
+{"phrase": "broken wrist", "codes": ["S62109A"]}
+{"phrase": "broken ankle", "codes": ["S82899A"]}
+{"phrase": "broken hip", "codes": ["S72009A"]}
+{"phrase": "concussion", "codes": ["S060X0A"]}
+{"phrase": "whiplash", "codes": ["S134XXA"]}
+{"phrase": "fibromyalgia", "codes": ["M797"]}
+{"phrase": "muscle cramp", "codes": ["R252"]}
+{"phrase": "leg cramps at night", "codes": ["G4762"]}
+{"phrase": "restless legs", "codes": ["G2581"]}
+{"phrase": "shingles", "codes": ["B029"]}
+{"phrase": "chickenpox", "codes": ["B019"]}
+{"phrase": "cold sores", "codes": ["B001"]}
+{"phrase": "genital herpes", "codes": ["A6000"]}
+{"phrase": "hiv", "codes": ["B20"]}
+{"phrase": "hepatitis c", "codes": ["B1920"]}
+{"phrase": "hepatitis b", "codes": ["B1910"]}
+{"phrase": "tuberculosis", "codes": ["A150"]}
+{"phrase": "lyme disease", "codes": ["A6920"]}
+{"phrase": "covid", "codes": ["U071"]}
+{"phrase": "mononucleosis", "codes": ["B2790"]}
+{"phrase": "measles", "codes": ["B059"]}
+{"phrase": "mumps", "codes": ["B269"]}
+{"phrase": "whooping cough", "codes": ["A3790"]}
+{"phrase": "scabies", "codes": ["B86"]}
+{"phrase": "head lice", "codes": ["B850"]}
+{"phrase": "ringworm", "codes": ["B354"]}
+{"phrase": "athlete's foot", "codes": ["B353"]}
+{"phrase": "toenail fungus", "codes": ["B351"]}
+{"phrase": "warts", "codes": ["B079"]}
+{"phrase": "acne", "codes": ["L709"]}
+{"phrase": "eczema", "codes": ["L309"]}
+{"phrase": "psoriasis", "codes": ["L409"]}
+{"phrase": "hives", "codes": ["L509"]}
+{"phrase": "rosacea", "codes": ["L719"]}
+{"phrase": "dandruff", "codes": ["L210"]}
+{"phrase": "sunburn", "codes": ["L559"]}
+{"phrase": "poison ivy rash", "codes": ["L237"]}
+{"phrase": "diaper rash", "codes": ["L22"]}
+{"phrase": "bed sore", "codes": ["L8990"]}
+{"phrase": "cellulitis of leg", "codes": ["L03119"]}
+{"phrase": "skin abscess", "codes": ["L0291"]}
+{"phrase": "ingrown toenail", "codes": ["L600"]}
+{"phrase": "hair loss", "codes": ["L659"]}
+{"phrase": "excessive sweating", "codes": ["R61"]}
+{"phrase": "itchy skin", "codes": ["L299"]}
+{"phrase": "skin rash", "codes": ["R21"]}
+{"phrase": "mole", "codes": ["D229"]}
+{"phrase": "skin cancer melanoma", "codes": ["C439"]}
+{"phrase": "breast cancer", "codes": ["C50919"]}
+{"phrase": "lung cancer", "codes": ["C3490"]}
+{"phrase": "prostate cancer", "codes": ["C61"]}
+{"phrase": "colon cancer", "codes": ["C189"]}
+{"phrase": "pancreatic cancer", "codes": ["C259"]}
+{"phrase": "leukemia", "codes": ["C9590"]}
+{"phrase": "heart attack", "codes": ["I219"]}
+{"phrase": "chest pain", "codes": ["R079"]}
+{"phrase": "angina", "codes": ["I209"]}
+{"phrase": "heart failure", "codes": ["I509"]}
+{"phrase": "congestive heart failure", "codes": ["I509"]}
+{"phrase": "atrial fibrillation", "codes": ["I4891"]}
+{"phrase": "irregular heartbeat", "codes": ["I499"]}
+{"phrase": "heart murmur", "codes": ["R011"]}
+{"phrase": "fast heart rate", "codes": ["R000"]}
+{"phrase": "palpitations", "codes": ["R002"]}
+{"phrase": "low blood pressure", "codes": ["I959"]}
+{"phrase": "varicose veins", "codes": ["I8390"]}
+{"phrase": "blood clot in leg", "codes": ["I82409"]}
+{"phrase": "blood clot in lung", "codes": ["I2699"]}
+{"phrase": "coronary artery disease", "codes": ["I2510"]}
+{"phrase": "peripheral artery disease", "codes": ["I739"]}
+{"phrase": "aneurysm of aorta", "codes": ["I719"]}
+{"phrase": "cough", "codes": ["R059"]}
+{"phrase": "shortness of breath", "codes": ["R0602"]}
+{"phrase": "wheezing", "codes": ["R062"]}
+{"phrase": "nosebleed", "codes": ["R040"]}
+{"phrase": "coughing up blood", "codes": ["R042"]}
+{"phrase": "runny nose", "codes": ["J3489"]}
+{"phrase": "hay fever", "codes": ["J301"]}
+{"phrase": "allergies", "codes": ["T7840XA"]}
+{"phrase": "bee sting allergy", "codes": ["Z91030"]}
+{"phrase": "peanut allergy", "codes": ["Z91010"]}
+{"phrase": "glaucoma", "codes": ["H409"]}
+{"phrase": "cataract", "codes": ["H269"]}
+{"phrase": "macular degeneration", "codes": ["H3530"]}
+{"phrase": "dry eyes", "codes": ["H04129"]}
+{"phrase": "nearsighted", "codes": ["H5210"]}
+{"phrase": "farsighted", "codes": ["H5200"]}
+{"phrase": "blurry vision", "codes": ["H538"]}
+{"phrase": "hearing loss", "codes": ["H9190"]}
+{"phrase": "ringing in the ears", "codes": ["H9319"]}
+{"phrase": "earwax buildup", "codes": ["H6120"]}
+{"phrase": "vertigo", "codes": ["R42"]}
+{"phrase": "toothache", "codes": ["K0889"]}
+{"phrase": "cavities", "codes": ["K029"]}
+{"phrase": "gingivitis", "codes": ["K0510"]}
+{"phrase": "dry mouth", "codes": ["R682"]}
+{"phrase": "canker sore", "codes": ["K120"]}
+{"phrase": "tonsillitis", "codes": ["J0390"]}
+{"phrase": "fever", "codes": ["R509"]}
+{"phrase": "fatigue", "codes": ["R5383"]}
+{"phrase": "weight loss", "codes": ["R634"]}
+{"phrase": "loss of appetite", "codes": ["R630"]}
+{"phrase": "swollen lymph nodes", "codes": ["R599"]}
+{"phrase": "dehydration", "codes": ["E860"]}
+{"phrase": "heat exhaustion", "codes": ["T675XXA"]}
+{"phrase": "frostbite", "codes": ["T3390XA"]}
+{"phrase": "dog bite", "codes": ["W540XXA"]}
+{"phrase": "routine prenatal checkup", "codes": ["Z3490"]}
+{"phrase": "pregnancy test positive", "codes": ["Z3201"]}
+{"phrase": "miscarriage", "codes": ["O039"]}
+{"phrase": "ectopic pregnancy", "codes": ["O0090"]}
+{"phrase": "gestational diabetes", "codes": ["O24419"]}
+{"phrase": "preeclampsia", "codes": ["O1490"]}
+{"phrase": "female infertility", "codes": ["N979"]}
+{"phrase": "male infertility", "codes": ["N469"]}
+{"phrase": "polycystic ovary syndrome", "codes": ["E282"]}
+{"phrase": "endometriosis", "codes": ["N809"]}
+{"phrase": "ovarian cyst", "codes": ["N83209"]}
+{"phrase": "fibroids", "codes": ["D259"]}
+{"phrase": "breast lump", "codes": ["N630"]}
+{"phrase": "chronic kidney disease", "codes": ["N189"]}
+{"phrase": "kidney failure", "codes": ["N19"]}
+{"phrase": "leaking urine", "codes": ["R32"]}
+{"phrase": "bedwetting", "codes": ["N3944"]}
+{"phrase": "blood in urine", "codes": ["R319"]}
+{"phrase": "frequent urination", "codes": ["R350"]}
+{"phrase": "hernia", "codes": ["K469"]}
+{"phrase": "umbilical hernia", "codes": ["K429"]}
+{"phrase": "fatty liver", "codes": ["K760"]}
+{"phrase": "cirrhosis", "codes": ["K7460"]}
+{"phrase": "pancreatitis", "codes": ["K8590"]}
+{"phrase": "celiac disease", "codes": ["K900"]}
+{"phrase": "crohn's disease", "codes": ["K5090"]}
+{"phrase": "ulcerative colitis", "codes": ["K5190"]}
+{"phrase": "diverticulitis", "codes": ["K5792"]}
+{"phrase": "lactose intolerance", "codes": ["E739"]}
+{"phrase": "autism", "codes": ["F840"]}
+{"phrase": "down syndrome", "codes": ["Q909"]}
+{"phrase": "cerebral palsy", "codes": ["G809"]}
+{"phrase": "multiple sclerosis", "codes": ["G35D"]}
+{"phrase": "lupus", "codes": ["M329"]}
+{"phrase": "scoliosis", "codes": ["M419"]}
+{"phrase": "anal fissure", "codes": ["K602"]}
+{"phrase": "annual physical exam", "codes": ["Z0000"]}
+{"phrase": "flu shot", "codes": ["Z23"]}

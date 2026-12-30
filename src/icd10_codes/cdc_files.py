@@ -5,7 +5,9 @@ Inputs are the files CDC publishes for each release:
 - the codes file (icd10cm-codes-<release>.txt): one billable code per line, the code
   left-aligned in the first 8 characters and its description after it;
 - the tabular list XML (icd10cm-tabular-<release>.xml): chapters, sections and the
-  3-character categories with their descriptions and notes.
+  3-character categories with their descriptions and notes;
+- the Alphabetic Index XML (icd10cm-index-<release>.xml): the terms coders look up, each
+  with a code or a "see" reference.
 
 The parsed tables keep the column names the rest of the package uses.
 """
@@ -105,6 +107,40 @@ def read_tabular_xml(path: Path) -> tuple[pl.DataFrame, pl.DataFrame, pl.DataFra
             },
         ),
     )
+
+
+def _title(term: ET.Element) -> str:
+    """A term's title without its nonessential modifiers (the <nemod> parentheses)."""
+    title = term.find("title")
+    if title is None:
+        raise ValueError(f"<{term.tag}> has no <title>")
+    return " ".join((title.text or "").split())
+
+
+def read_index_terms(path: Path) -> pl.DataFrame:
+    """Read every Alphabetic Index term that names a code.
+
+    Returns columns term and ICD10-CM-CODE. A subterm's text is its path from the main
+    term, joined with ", " ("Abscess, brain"). Codes lose their dot and any trailing "-"
+    (partial codes such as H35.0- stay partial). Terms that only point elsewhere ("see",
+    "see also") are left out.
+    """
+    root = ET.parse(path).getroot()
+    terms: list[str] = []
+    codes: list[str] = []
+
+    def walk(term: ET.Element, path_titles: list[str]) -> None:
+        titles = [*path_titles, _title(term)]
+        code = term.find("code")
+        if code is not None and code.text:
+            terms.append(", ".join(t for t in titles if t))
+            codes.append(code.text.strip().replace(".", "").rstrip("-"))
+        for child in term.findall("term"):
+            walk(child, titles)
+
+    for main_term in root.iter("mainTerm"):
+        walk(main_term, [])
+    return pl.DataFrame({"term": terms, CODE_COLUMN: codes})
 
 
 def enrich_codes(codes: pl.DataFrame, categories: pl.DataFrame) -> pl.DataFrame:

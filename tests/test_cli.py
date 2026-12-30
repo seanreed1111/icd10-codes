@@ -1,13 +1,15 @@
 """Tests for the CLI (cli.py) using typer.testing.CliRunner."""
 
+from datetime import date
 from pathlib import Path
 
 import polars as pl
 import pytest
 from typer.testing import CliRunner
 
-from icd10_codes.cli import app
+from icd10_codes.cli import app, release_warning
 from icd10_codes.knowledge_base import KnowledgeBase
+from icd10_codes.releases import RELEASES
 from icd10_codes.retriever import TfidfRetriever
 
 # ---------------------------------------------------------------------------
@@ -183,3 +185,20 @@ class TestSiblings:
         # Both should list the same top code
         assert "[1]" in basic.output
         assert "[1]" in enriched.output
+
+
+# ---------------------------------------------------------------------------
+# Release effective-date warning
+# ---------------------------------------------------------------------------
+
+
+class TestReleaseWarning:
+    def test_no_warning_inside_effective_dates(self) -> None:
+        release = RELEASES["2027"]
+        assert release_warning(release, date(2027, 9, 30)) is None
+
+    def test_warning_after_effective_dates(self) -> None:
+        warning = release_warning(RELEASES["2027"], date(2027, 10, 1))
+        assert warning is not None
+        assert "FY2027" in warning
+        assert "September 30, 2027" in warning

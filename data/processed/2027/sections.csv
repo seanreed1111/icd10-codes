@@ -114,7 +114,7 @@ J00-J06,10,Acute upper respiratory infections (J00-J06)
 J09-J18,10,Influenza and pneumonia (J09-J18)
 J20-J22,10,Other acute lower respiratory infections (J20-J22)
 J30-J39,10,Other diseases of upper respiratory tract (J30-J39)
-J40-J4A,10,Chronic lower respiratory diseases (J40-J4A)
+J40-J4B,10,Chronic lower respiratory diseases (J40-J4B)
 J60-J70,10,Lung diseases due to external agents (J60-J70)
 J80-J84,10,Other respiratory diseases principally affecting the interstitium (J80-J84)
 J85-J86,10,Suppurative and necrotic conditions of the lower respiratory tract (J85-J86)
@@ -127,7 +127,7 @@ K35-K38,11,Diseases of appendix (K35-K38)
 K40-K46,11,Hernia (K40-K46)
 K50-K52,11,Noninfective enteritis and colitis (K50-K52)
 K55-K64,11,Other diseases of intestines (K55-K64)
-K65-K68,11,Diseases of peritoneum and retroperitoneum (K65-K68)
+K65-K6A,11,"Diseases of peritoneum, retroperitoneum and pelvis (K65-K6A)"
 K70-K77,11,Diseases of liver (K70-K77)
 K80-K87,11,"Disorders of gallbladder, biliary tract and pancreas (K80-K87)"
 K90-K95,11,Other diseases of the digestive system (K90-K95)
@@ -207,7 +207,7 @@ Q60-Q64,17,Congenital malformations of the urinary system (Q60-Q64)
 Q65-Q79,17,Congenital malformations and deformations of the musculoskeletal system (Q65-Q79)
 Q80-Q89,17,Other congenital malformations (Q80-Q89)
 Q90-Q99,17,"Chromosomal abnormalities, not elsewhere classified (Q90-Q99)"
-QA0,17,"Genetic disorders, not elsewhere classified (QA0)"
+QA0-QA1,17,"Genetic disorders, not elsewhere classified (QA0-QA1)"
 R00-R09,18,Symptoms and signs involving the circulatory and respiratory systems (R00-R09)
 R10-R19,18,Symptoms and signs involving the digestive system and abdomen (R10-R19)
 R20-R23,18,Symptoms and signs involving the skin and subcutaneous tissue (R20-R23)

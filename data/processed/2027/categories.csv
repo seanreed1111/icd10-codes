@@ -729,14 +729,15 @@ J36,Peritonsillar abscess,J30-J39,10
 J37,Chronic laryngitis and laryngotracheitis,J30-J39,10
 J38,"Diseases of vocal cords and larynx, not elsewhere classified",J30-J39,10
 J39,Other diseases of upper respiratory tract,J30-J39,10
-J40,"Bronchitis, not specified as acute or chronic",J40-J4A,10
-J41,Simple and mucopurulent chronic bronchitis,J40-J4A,10
-J42,Unspecified chronic bronchitis,J40-J4A,10
-J43,Emphysema,J40-J4A,10
-J44,Other chronic obstructive pulmonary disease,J40-J4A,10
-J4A,Chronic lung allograft dysfunction,J40-J4A,10
-J45,Asthma,J40-J4A,10
-J47,Bronchiectasis,J40-J4A,10
+J40,"Bronchitis, not specified as acute or chronic",J40-J4B,10
+J41,Simple and mucopurulent chronic bronchitis,J40-J4B,10
+J42,Unspecified chronic bronchitis,J40-J4B,10
+J43,Emphysema,J40-J4B,10
+J44,Other chronic obstructive pulmonary disease,J40-J4B,10
+J4A,Chronic lung allograft dysfunction,J40-J4B,10
+J45,Asthma,J40-J4B,10
+J47,Bronchiectasis,J40-J4B,10
+J4B,Pulmonary mycetoma,J40-J4B,10
 J60,Coalworker's pneumoconiosis,J60-J70,10
 J61,Pneumoconiosis due to asbestos and other mineral fibers,J60-J70,10
 J62,Pneumoconiosis due to dust containing silica,J60-J70,10
@@ -811,10 +812,11 @@ K61,Abscess of anal and rectal regions,K55-K64,11
 K62,Other diseases of anus and rectum,K55-K64,11
 K63,Other diseases of intestine,K55-K64,11
 K64,Hemorrhoids and perianal venous thrombosis,K55-K64,11
-K65,Peritonitis,K65-K68,11
-K66,Other disorders of peritoneum,K65-K68,11
-K67,Disorders of peritoneum in infectious diseases classified elsewhere,K65-K68,11
-K68,Disorders of retroperitoneum,K65-K68,11
+K65,Peritonitis,K65-K6A,11
+K66,Other disorders of peritoneum,K65-K6A,11
+K67,Disorders of peritoneum in infectious diseases classified elsewhere,K65-K6A,11
+K68,Disorders of retroperitoneum,K65-K6A,11
+K6A,"Diseases of the pelvis, not elsewhere classified",K65-K6A,11
 K70,Alcoholic liver disease,K70-K77,11
 K71,Toxic liver disease,K70-K77,11
 K72,"Hepatic failure, not elsewhere classified",K70-K77,11
@@ -1291,7 +1293,8 @@ Q96,Turner's syndrome,Q90-Q99,17
 Q97,"Other sex chromosome abnormalities, female phenotype, not elsewhere classified",Q90-Q99,17
 Q98,"Other sex chromosome abnormalities, male phenotype, not elsewhere classified",Q90-Q99,17
 Q99,"Other chromosome abnormalities, not elsewhere classified",Q90-Q99,17
-QA0,Neurodevelopmental disorders related to specific genetic pathogenic variants,QA0,17
+QA0,Neurodevelopmental disorders related to specific genetic pathogenic variants,QA0-QA1,17
+QA1,"Genetic disorders associated with neoplasms, not elsewhere classified",QA0-QA1,17
 R00,Abnormalities of heart beat,R00-R09,18
 R01,Cardiac murmurs and other cardiac sounds,R00-R09,18
 R03,"Abnormal blood-pressure reading, without diagnosis",R00-R09,18

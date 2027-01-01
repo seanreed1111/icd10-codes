@@ -85,8 +85,9 @@ Which release the tool uses is a setting, not a file name:
 | `ICD10_RELEASE` | `2027` | Code-set release, a key of `RELEASES` in `src/icd10_codes/releases.py` |
 | `ICD10_DATA_DIR` | `data/` in the repo | Folder holding `raw/<release>/` and `processed/<release>/` |
 | `ICD10_BENCHMARK_DIR` | `benchmarks/lookup/` in the repo | Lookup benchmark case files |
-| `ICD10_RESULTS_DIR` | `results/` in the repo | Where `icd10-benchmark` writes its reports |
+| `ICD10_RESULTS_DIR` | `results/` in the repo | Where `icd10-benchmark` and `icd10-note-eval` write their reports |
 | `ICD10_SEARCH_USES_TFIDF` | `false` | `true` searches with TF-IDF instead of BM25 |
+| `ICD10_CODIESP_DIR` | `data/test-datasets/codiesp/gold/final_dataset_v4_to_publish/` | CodiEsp folder with `train/`, `dev/` and `test/`, for `icd10-note-eval` |
 
 Set them in the environment or in a `.env` file. `icd10-search` prints a warning when the release in use is past its effective dates.
 
@@ -281,86 +282,35 @@ BM25's own gain was on specific codes: hit@1 for cases expecting a specific code
 
 The 20 `test_v1` cases are nearly the codes' own wording, so they score perfectly and say little; the lay and Index cases are the ones to watch. Anything that indexes Index terms as synonyms must leave out the held-out terms, or they leak into the search index and inflate the score.
 
-### 5. Multi-label evaluation pipeline
+### 5. Note-coding evaluation (research)
 
-`scripts/pipeline_v5.py` evaluates the retrieval system's ability to predict **sets** of ICD-10-CM codes for full clinical notes. It runs over the 250-document CodiEsp dev split and reports macro-averaged precision, recall, and F1.
-
-#### How it works
-
-The pipeline runs each document through five steps:
-
-1. **Load** — reads the `.txt` clinical note from disk
-2. **Clean** — collapses whitespace, lowercases
-3. **Chunk** — splits into overlapping sliding-window sentence chunks (configurable window size and stride)
-4. **Retrieve** — runs TF-IDF search on each chunk, aggregates scores across chunks, applies a vote filter and a score threshold
-5. **Evaluate** — computes per-document precision/recall/F1, then macro-averages across all 250 documents
-
-Three-character category codes are discarded throughout. Only 4–7 character billable codes appear in predictions and ground truth.
-
-#### Running the evaluation
+`icd10-note-eval` asks a harder question than the lookup benchmark: given a whole clinical note, can search find every diagnosis code a coder gave it? It uses the English notes of the CodiEsp benchmark (CLEF eHealth 2020, CC BY 4.0) and their gold diagnosis codes (`trainD.tsv`, `devD.tsv`).
 
 ```bash
-# From project root — takes 5–15 minutes
-uv run python scripts/pipeline_v5.py
+uv run icd10-note-eval run      # about 8 minutes with BM25; writes results/note_eval_<timestamp>.md
 ```
 
-The script:
-1. Loads the KB (74,880 codes) and builds the TF-IDF index **once**
-2. Runs a **baseline** config (default parameters)
-3. Runs a **27-config parameter sweep** over `window ∈ {2,3,5}`, `top_k ∈ {5,10,20}`, `threshold ∈ {0.03,0.05,0.08}` — reusing the same index throughout
-4. Prints a `Best:` summary line to stdout
-5. Saves a timestamped markdown report to `results/`
+**How it predicts:** each note is split into overlapping windows of sentences, plus the whole note as one more window. Every window is searched with the same retriever `icd10-search` uses (BM25 with the CDC Index default, or TF-IDF), and a code is predicted when it is in a window's top `top_k`, turns up in at least `votes` windows, and its best (`max`) or total (`sum`) score reaches `threshold`.
 
-Console output looks like:
+**How it is scored:** those five settings are tuned on the train split (500 notes; 336 combinations for BM25, 288 for TF-IDF) and the best is scored once on the dev split (250 notes); the test split is never read. The report gives micro scores (counts summed over all notes) and macro scores (the mean over notes), for two views of the gold codes:
 
-```
-========================================================================
-Multi-Label ICD-10 Retrieval - v5 Evaluation
-========================================================================
-Documents: 250
-KB size: 74,880
+- **billable gold codes**, the main score. Billable 3-character codes such as I10 count (291 of the 2,677 dev gold codes);
+- **all gold codes, prefix match**: 223 dev gold codes aren't billable in FY2027, mostly codes the CDC has split since 2018 (M54.5 is now M54.50 to M54.59), 7th-character codes written without their last character (W19.XXX) and 28 category headers (R51). Here a predicted code under the gold code counts as a hit.
 
-Building TF-IDF index...
+Results on dev (FY2027; reports [`results/note_eval_20270101_144950.md`](results/note_eval_20270101_144950.md) for BM25 and [`results/note_eval_20270101_151540.md`](results/note_eval_20270101_151540.md) for TF-IDF, run with `ICD10_SEARCH_USES_TFIDF=true`):
 
---- Baseline ---
-Baseline                                  P=0.0371  R=0.2207  F1=0.0608
+| Retriever | Settings chosen on train | Micro P | Micro R | Micro F1 | Macro F1 | Codes per note |
+|---|---|---|---|---|---|---|
+| BM25 + Index default | 1-sentence windows, top 1, threshold 5 | 0.108 | 0.155 | 0.127 | 0.124 | 14.2 |
+| TF-IDF | 1-sentence windows, top 1, threshold 0.3, sum | 0.171 | 0.163 | 0.167 | 0.157 | 9.4 |
 
---- Parameter Sweep ---
-  w=2 k=5 t=0.03                          P=0.0496  R=0.1903  F1=0.0746
-  ...
+In the prefix view, which also counts the 223 gold codes that aren't billable in FY2027, micro F1 is 0.134 for BM25 and 0.174 for TF-IDF.
 
-Best: w=5 k=5 t=0.03  P=0.0622  R=0.1350  F1=0.0780
+TF-IDF does better here, the reverse of the lookup benchmark. Its cosine score runs from 0 to 1 whatever the window's length, so a threshold of 0.3 drops weak matches; a BM25 score grows with the number of words in the window, so one threshold can't do the same job across short and long windows. TF-IDF is also about three times slower here (26 minutes against 8).
 
-Results saved → results/pipeline_v5_20260227_143022.md
-```
+Even the better run finds about one gold code in six, and about one prediction in six is right, so this is far from a coding tool. For both retrievers the best settings sit at the edge of the grid (single sentences, one code each), which suggests the limit is search itself: phrases in a case report ("a positive right renal percussion") aren't written like code descriptions. The next step would be pulling out the condition phrases first (an NER model or an LLM) and searching those.
 
-#### Markdown report
-
-Each run writes a new file to `results/pipeline_v5_<timestamp>.md` containing:
-
-- **Run metadata** — date/time, document count, KB size
-- **Baseline table** — single row with default parameters
-- **Parameter sweep table** — all 27 configs sorted by F1 descending, so the best configs float to the top
-- **Best configuration** — highlighted table with the winning parameters and bolded metrics
-
-```
-results/
-  pipeline_v5_20260227_143022.md   ← one file per run, timestamped
-  pipeline_v5_20260227_160011.md
-  ...
-```
-
-#### Tunable parameters
-
-| Parameter | Default | Effect |
-|-----------|---------|--------|
-| `window` | 3 | Sentences per sliding-window chunk |
-| `stride` | 2 | Step between chunk starts; `stride < window` creates overlap |
-| `top_k_per_chunk` | 10 | Candidate codes retrieved per chunk |
-| `min_chunk_score` | 0.04 | Per-chunk cosine score floor; hits below this are discarded |
-| `min_votes` | 1 | A code must appear in ≥ this many chunks to survive |
-| `aggregation` | `"max"` | How chunk scores are combined (`"max"`, `"mean"`, `"sum"`) |
-| `final_threshold` | 0.04 | Aggregated score must exceed this to enter the prediction set |
+**What changed from the old evaluation:** `scripts/pipeline_v5.py` (February 2026, TF-IDF, April 2026 codes) reported a best macro F1 of 0.078, but its threshold sweep (0.03 to 0.08) sat below nearly every score and changed no result beyond the fourth decimal, it dropped all 3-character codes including billable ones such as I10, and it picked its best settings on the same dev notes it reported. The new command fixes all three and adds micro scores, so its figures aren't comparable with the old report.
 
 ## Running tests
 
@@ -377,7 +327,7 @@ The test suite covers:
 | `tests/test_index_defaults.py` | Index default codes: term keys, "see" references, partial codes, ambiguous and held-out terms; the default goes first in search |
 | `tests/test_index_cache.py` | Saved index: built once, reused, rebuilt when the data or the index breaks |
 | `tests/test_cli.py` | CLI output format, `--top-k` / `-k` flag, `--siblings` / `-s` flag, no-results message |
-| `tests/test_parse_codiesp.py` | CodiEsp gold-label Parquet save / load round-trip |
+| `tests/test_note_eval.py` | Note-coding evaluation: CodiEsp gold loading, sentence windows, prediction limits, micro/macro and prefix scoring |
 
 Useful flags:
 
@@ -395,8 +345,6 @@ uv run ruff check .
 uv run ruff format --check .
 uv run ty check src/ scripts/ examples/ tests/
 ```
-
-`scripts/pipeline_v5.py` is excluded from `ty` until its `NotImplemented` branches are removed (see `[tool.ty.src]` in `pyproject.toml`).
 
 ## Continuous integration
 
@@ -427,18 +375,18 @@ data/
     seventh-characters.parquet # 7th-character meanings and where each list applies
     changes.md           # Codes added, deleted and revised since April 1, 2026
   test-datasets/
-    codiesp/                              # CodiEsp CLEF eHealth 2020 dev split
+    codiesp/                              # CodiEsp CLEF eHealth 2020: train, dev and test notes with gold codes
 benchmarks/
   lookup/
     lay-phrases.jsonl          # Hand-written everyday phrases and their codes
     index-terms-heldout.jsonl  # Alphabetic Index terms kept out of any synonym index
 results/
-  pipeline_v5_<timestamp>.md             # Evaluation reports (one per run)
+  note_eval_<timestamp>.md               # Note-coding evaluation reports
+  pipeline_v5_<timestamp>.md             # Reports from the old note evaluation (Feb 2026)
   lookup_benchmark_<timestamp>.md        # Lookup benchmark reports
 examples/
   tfidf-demo/            # Step-by-step TF-IDF exploration scripts
 scripts/
-  pipeline_v5.py         # Multi-label CodiEsp evaluation with parameter sweep (research)
   convert_cot_symp_to_json.py  # COT-SYMP Arrow files → JSON (uv run --group scripts ...)
 src/
   icd10_codes/           # the installable package
@@ -454,11 +402,11 @@ src/
     index_defaults.py    # The Alphabetic Index's default code per term, put first in search
     guidance.py          # Coding notes and 7th-character meaning for a code (`icd10-search -g`)
     benchmark.py         # `icd10-benchmark`: hit@1, hit@5 and MRR for phrase to code
-    codiesp.py           # CodiEsp dev split → gold codes per note (Parquet)
+    note_eval.py         # `icd10-note-eval`: code whole CodiEsp notes, tune on train, score on dev
 tests/
   test_cli.py            # CLI output format, flags, no-results behaviour
   test_knowledge_base.py # KnowledgeBase unit + round-trip tests
-  test_parse_codiesp.py  # CodiEsp parser round-trip tests
+  test_note_eval.py      # Note-coding evaluation tests
   test_retriever.py      # Retriever unit + integration tests
   test_cdc_files.py      # Parsing the CDC codes file and tabular XML, enrich, diff
   test_refresh.py        # icd10-refresh-data on small fake CMS zips (no network)

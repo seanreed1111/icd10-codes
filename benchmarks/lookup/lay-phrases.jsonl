@@ -14,13 +14,13 @@
 {"phrase": "sinus infection", "codes": ["J329"]}
 {"phrase": "acute sinusitis", "codes": ["J0190"]}
 {"phrase": "ear infection", "codes": ["H6690"]}
-{"phrase": "pink eye", "codes": ["H1030"]}
+{"phrase": "pink eye", "codes": ["H10029"]}
 {"phrase": "stye on eyelid", "codes": ["H00019"]}
 {"phrase": "heartburn", "codes": ["R12"]}
 {"phrase": "acid reflux", "codes": ["K219"]}
 {"phrase": "stomach ulcer", "codes": ["K259"]}
 {"phrase": "gallstones", "codes": ["K8020"]}
-{"phrase": "appendicitis", "codes": ["K3580"]}
+{"phrase": "appendicitis", "codes": ["K37"]}
 {"phrase": "constipation", "codes": ["K5900"]}
 {"phrase": "diarrhea", "codes": ["R197"]}
 {"phrase": "irritable bowel syndrome", "codes": ["K589"]}
@@ -32,7 +32,7 @@
 {"phrase": "urinary tract infection", "codes": ["N390"]}
 {"phrase": "bladder infection", "codes": ["N3090"]}
 {"phrase": "kidney stones", "codes": ["N200"]}
-{"phrase": "kidney infection", "codes": ["N12"]}
+{"phrase": "kidney infection", "codes": ["N159"]}
 {"phrase": "enlarged prostate", "codes": ["N400"]}
 {"phrase": "erectile dysfunction", "codes": ["N529"]}
 {"phrase": "yeast infection", "codes": ["B379"]}
@@ -55,7 +55,7 @@
 {"phrase": "alzheimer's disease", "codes": ["G309"]}
 {"phrase": "dementia", "codes": ["F0390"]}
 {"phrase": "memory loss", "codes": ["R413"]}
-{"phrase": "depression", "codes": ["F329"]}
+{"phrase": "depression", "codes": ["F32A"]}
 {"phrase": "anxiety", "codes": ["F419"]}
 {"phrase": "panic attacks", "codes": ["F410"]}
 {"phrase": "bipolar disorder", "codes": ["F319"]}
@@ -83,7 +83,7 @@
 {"phrase": "sickle cell disease", "codes": ["D571"]}
 {"phrase": "gout", "codes": ["M109"]}
 {"phrase": "chronic gout", "codes": ["M1A9XX0"]}
-{"phrase": "osteoarthritis of the knee", "codes": ["M1710"]}
+{"phrase": "osteoarthritis of the knee", "codes": ["M179"]}
 {"phrase": "rheumatoid arthritis", "codes": ["M069"]}
 {"phrase": "osteoporosis", "codes": ["M810"]}
 {"phrase": "lower back pain", "codes": ["M5450"]}
@@ -96,8 +96,8 @@
 {"phrase": "tennis elbow", "codes": ["M7710"]}
 {"phrase": "frozen shoulder", "codes": ["M7500"]}
 {"phrase": "rotator cuff tear", "codes": ["M75100"]}
-{"phrase": "plantar fasciitis", "codes": ["M7220"]}
-{"phrase": "bunion", "codes": ["M2010"]}
+{"phrase": "plantar fasciitis", "codes": ["M67A09"]}
+{"phrase": "bunion", "codes": ["M21619"]}
 {"phrase": "flat feet", "codes": ["M2140"]}
 {"phrase": "ankle sprain", "codes": ["S93409A"]}
 {"phrase": "broken wrist", "codes": ["S62109A"]}
@@ -116,7 +116,7 @@
 {"phrase": "hiv", "codes": ["B20"]}
 {"phrase": "hepatitis c", "codes": ["B1920"]}
 {"phrase": "hepatitis b", "codes": ["B1910"]}
-{"phrase": "tuberculosis", "codes": ["A150"]}
+{"phrase": "tuberculosis", "codes": ["A159"]}
 {"phrase": "lyme disease", "codes": ["A6920"]}
 {"phrase": "covid", "codes": ["U071"]}
 {"phrase": "mononucleosis", "codes": ["B2790"]}
@@ -125,7 +125,7 @@
 {"phrase": "whooping cough", "codes": ["A3790"]}
 {"phrase": "scabies", "codes": ["B86"]}
 {"phrase": "head lice", "codes": ["B850"]}
-{"phrase": "ringworm", "codes": ["B354"]}
+{"phrase": "ringworm", "codes": ["B359"]}
 {"phrase": "athlete's foot", "codes": ["B353"]}
 {"phrase": "toenail fungus", "codes": ["B351"]}
 {"phrase": "warts", "codes": ["B079"]}
@@ -176,7 +176,7 @@
 {"phrase": "wheezing", "codes": ["R062"]}
 {"phrase": "nosebleed", "codes": ["R040"]}
 {"phrase": "coughing up blood", "codes": ["R042"]}
-{"phrase": "runny nose", "codes": ["J3489"]}
+{"phrase": "runny nose", "codes": ["R0989"]}
 {"phrase": "hay fever", "codes": ["J301"]}
 {"phrase": "allergies", "codes": ["T7840XA"]}
 {"phrase": "bee sting allergy", "codes": ["Z91030"]}

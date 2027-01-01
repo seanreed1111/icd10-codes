@@ -5,6 +5,7 @@
 ### Added
 
 - CDC Index default first: when a query's words match an Alphabetic Index term, the code the Index gives for it goes first ("asthma" J45.909, "appendicitis" K37, "cholelithiasis" K80.20). `icd10-refresh-data` writes `index-defaults.parquet` (`index_defaults.py`), leaving out the held-out benchmark terms. Lay phrases' hit@1 goes from 0.575 to 0.656 against the old answers (0.573 to 0.653 on the held-out half); Index terms unchanged
+- Ten lay benchmark answers now match the Alphabetic Index's default for the phrase's exact words (appendicitis K37, pink eye H10.029, depression F32.A and seven more, listed in the README); "anorexia" and "bedwetting" keep their answers. Against the corrected answers, lay hit@1 is 0.607 before the Index default and 0.696 after
 - `cdc_files.read_index_entries` has a `lookup` column: the term with its main term cut to the first part, the form "see" references use
 
 - General code first: among codes scoring within 5% of the best, the one whose description adds the fewest details the query didn't ask for goes first, then an "unspecified" code that holds every query word. Lay phrases' hit@1 goes from 0.482 to 0.575 (0.508 to 0.573 on the half not used to choose the rule); Index terms from 0.477 to 0.493

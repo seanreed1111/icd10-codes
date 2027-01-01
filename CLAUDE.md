@@ -45,13 +45,14 @@ uv run pytest
 - `src/icd10_codes/synonyms.py`: builds `description_aliases` from tabular inclusion terms, Alphabetic Index terms and resolved "see" references; terms on a category or partial code go to every billable code under it; the benchmark's held-out Index terms are left out.
 - `src/icd10_codes/guidance.py`: `GuidanceIndex.for_code` gathers Excludes1/2, code-first, code-also and use-additional-code notes from every level above a code (from `coding-notes.parquet`) and the meaning of its 7th character (from `seventh-characters.parquet`); `icd10-search -g` prints them.
 - `src/icd10_codes/retriever.py`: the `Retriever` Protocol with `Bm25Retriever` (default; bm25s, stop words keep with/without/not/no/nor) and `TfidfRetriever` (`ICD10_SEARCH_USES_TFIDF=true`). Both index descriptions plus aliases, score a code by its best text (`SearchResult.matched_text`), put the general code first among near-ties (`NEAR_TIE`, `FILLER_WORDS`), fix one-edit typos with rapidfuzz (`correct_query` shows the result), and save/load their index without pickle. `search_with_siblings` adds every code in the same 3-character category.
+- `src/icd10_codes/index_defaults.py`: `build_index_defaults` maps each Alphabetic Index term's words (`term_key`) to the one billable code the Index gives it, following "see" references; `DefaultFirstRetriever` wraps a retriever and puts that code first. Written to `index-defaults.parquet` by `icd10-refresh-data`, held-out benchmark terms left out.
 - `src/icd10_codes/index_cache.py`: `load_retriever()` loads the saved index from `data/processed/<release>/index/<name>/` (git-ignored) or builds and saves it; `meta.json` holds the codes file's SHA-256 and `INDEX_VERSIONS`. Bump `INDEX_VERSIONS` when a retriever's parameters change.
 - `src/icd10_codes/cli.py`: Typer CLI behind the `icd10-search` command. It loads the saved index (building it on the first run after a data change) and warns on stderr when the release is past its effective dates.
 
 ### Lookup benchmark
 
 - `src/icd10_codes/benchmark.py` (`icd10-benchmark`): scores any object with `search(query, top_k)` (the `Searcher` Protocol) on three case sets: `tests/data/test_v1.json`, `benchmarks/lookup/lay-phrases.jsonl` and `benchmarks/lookup/index-terms-heldout.jsonl`. A case is `{"phrase": ..., "codes": [...]}`; any listed code counts as right.
-- The held-out Index terms must stay out of any synonym index (plan task 6), or the benchmark leaks.
+- The held-out Index terms must stay out of any synonym index and out of `index-defaults.parquet`, or the benchmark leaks.
 
 ### Research path
 

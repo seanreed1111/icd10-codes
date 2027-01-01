@@ -165,6 +165,8 @@ Both keep single digits as words, so "type 1" and "type 2" differ.
 
 **General code first:** codes scoring within 5% of the best are ordered so that a phrase with no detail gets the general code. First comes the code whose description adds the fewest words the query didn't ask for (words that say there is no detail, such as "unspecified", "NOS" and "without complications", don't count); then an "unspecified" code whose description holds every query word; then the description's own score. So "appendicitis" now finds K37 (unspecified appendicitis) first, while "moderate persistent asthma" still finds J45.40. BM25 scores have no fixed upper bound; only their order matters. Codes that share no word with the query are left out, so a result list can be shorter than `top_k`.
 
+**CDC Index default first:** coders look a term up in the CDC Alphabetic Index and take the code it gives, so search does too (`src/icd10_codes/index_defaults.py`). When a query's words match an Index term exactly (ignoring case, commas, word order, a plural "s" and joining words like "of"), that term's code goes first and the rest keep their order. "asthma" finds J45.909 (the Index's "Asthma, asthmatic"), "appendicitis" K37, "cholelithiasis" K80.20 (by following "see Calculus, gallbladder"), "pink eye" H10.029. A main term is also matched by its first word ("Asthma" for "Asthma, asthmatic"); "see" references are followed up to three steps; a partial code becomes its one "unspecified" billable child (H10.02- gives H10.029), and a term whose code has no single such child is skipped, as is a key that leads to two codes. `icd10-refresh-data` writes the map (72,089 keys) to `index-defaults.parquet`, leaving out the benchmark's held-out Index terms. The result's `matched:` line says "(CDC Index default)". Terms with no code of their own, such as "Gallstone" or "Sore, throat", give no default.
+
 **Aliases** come from the CDC files (`src/icd10_codes/synonyms.py`), built into `description_aliases` by `icd10-refresh-data`:
 
 - tabular inclusion terms, such as "high blood pressure" under I10;
@@ -244,7 +246,7 @@ for r in results:
 | Source | Cases | Where |
 |---|---|---|
 | `test_v1` | 20 | `tests/data/test_v1.json`: the integration cases, all Z and U codes |
-| `lay` | 247 | `benchmarks/lookup/lay-phrases.jsonl`: everyday phrases ("high blood pressure", "pink eye"), each with the code a coder would pick, checked against the FY2027 codes |
+| `lay` | 247 | `benchmarks/lookup/lay-phrases.jsonl`: everyday phrases ("high blood pressure", "pink eye"), each with the code a coder would pick, checked against the FY2027 codes and, where an Alphabetic Index term has the phrase's exact words, against the Index's default |
 | `index` | 300 | `benchmarks/lookup/index-terms-heldout.jsonl`: Alphabetic Index terms that name a billable code, sampled with a fixed seed, leaving out terms that are their code's own description |
 
 ```bash
@@ -257,19 +259,25 @@ A fourth source, `typo`, is made on the fly: each lay phrase with two letters sw
 
 Results on FY2027 as the search improved (hit@1 / hit@5 / MRR):
 
-| Cases | TF-IDF, descriptions only | + CDC synonyms | BM25 + typo fixes | + general code first (now) |
-|---|---|---|---|---|
-| All (without typo cases) | 0.307 / 0.503 / 0.391 | 0.383 / 0.677 / 0.505 | 0.497 / 0.751 / 0.603 | 0.547 / 0.760 / 0.635 |
-| index | 0.307 / 0.507 / 0.391 | 0.267 / 0.620 / 0.408 | 0.477 / 0.753 / 0.589 | 0.493 / 0.750 / 0.598 |
-| lay | 0.251 / 0.457 / 0.342 | 0.474 / 0.721 / 0.583 | 0.482 / 0.729 / 0.589 | 0.575 / 0.753 / 0.650 |
-| typo | | | 0.482 / 0.718 / 0.585 | 0.585 / 0.754 / 0.657 |
-| test_v1 | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 |
+| Cases | TF-IDF, descriptions only | + CDC synonyms | BM25 + typo fixes | + general code first | + CDC Index default first (now) |
+|---|---|---|---|---|---|
+| All (without typo cases) | 0.307 / 0.503 / 0.391 | 0.383 / 0.677 / 0.505 | 0.497 / 0.751 / 0.603 | 0.547 / 0.760 / 0.635 | 0.600 / 0.778 / 0.673 |
+| index | 0.307 / 0.507 / 0.391 | 0.267 / 0.620 / 0.408 | 0.477 / 0.753 / 0.589 | 0.493 / 0.750 / 0.598 | 0.493 / 0.750 / 0.598 |
+| lay | 0.251 / 0.457 / 0.342 | 0.474 / 0.721 / 0.583 | 0.482 / 0.729 / 0.589 | 0.575 / 0.753 / 0.650 | 0.696 / 0.794 / 0.738 |
+| typo | | | 0.482 / 0.718 / 0.585 | 0.585 / 0.754 / 0.657 | 0.708 / 0.795 / 0.747 |
+| test_v1 | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 |
 
-Reports: [`results/lookup_benchmark_20261230_144158.md`](results/lookup_benchmark_20261230_144158.md), [`results/lookup_benchmark_20261230_195916.md`](results/lookup_benchmark_20261230_195916.md), [`results/lookup_benchmark_20270101_011349.md`](results/lookup_benchmark_20270101_011349.md) (BM25) and [`results/lookup_benchmark_20270101_043524.md`](results/lookup_benchmark_20270101_043524.md) (now). BM25 searches in about 3 ms per query against 41 ms for TF-IDF.
+The last column is scored on the corrected lay answers (below). On the old answers the same search scores lay 0.656 / 0.765 / 0.702, and the general-code search scores 0.607 / 0.777 / 0.680 on the corrected ones, so about two-thirds of the last step is the ranking and one-third the corrected answers.
+
+Reports: [`results/lookup_benchmark_20261230_144158.md`](results/lookup_benchmark_20261230_144158.md), [`results/lookup_benchmark_20261230_195916.md`](results/lookup_benchmark_20261230_195916.md), [`results/lookup_benchmark_20270101_011349.md`](results/lookup_benchmark_20270101_011349.md) (BM25) [`results/lookup_benchmark_20270101_043524.md`](results/lookup_benchmark_20270101_043524.md) (general code first), [`results/lookup_benchmark_20270101_052815.md`](results/lookup_benchmark_20270101_052815.md) (Index default, old answers) and [`results/lookup_benchmark_20270101_052957.md`](results/lookup_benchmark_20270101_052957.md) (now). BM25 searches in about 3 ms per query against 41 ms for TF-IDF.
 
 BM25's own gain was on specific codes: hit@1 for cases expecting a specific code rose from 0.396 to 0.563, while cases expecting an "unspecified" code stayed near 0.37. The general-code rule then lifts those "unspecified" cases to 0.495 on purpose, with specific codes at 0.574.
 
-**How the general-code rule was chosen:** I split the 247 lay phrases in half with a fixed seed (7), compared rules on one half only, and kept the rule that scored well there without lowering Index terms. On the held-out half, lay hit@1 went from 0.508 to 0.573 (hit@5 0.734 to 0.758). Index terms served as a guard, so they aren't a clean held-out set for this rule. The lay phrases and their answers were written without a clinical check, and some differ from the CDC Index's own default: the Index sends "appendicitis" to K37 and "pink eye" to H10.02-, while the lay file expects K35.80 and H10.30.
+**How the general-code rule was chosen:** I split the 247 lay phrases in half with a fixed seed (7), compared rules on one half only, and kept the rule that scored well there without lowering Index terms. On the held-out half, lay hit@1 went from 0.508 to 0.573 (hit@5 0.734 to 0.758). Index terms served as a guard, so they aren't a clean held-out set for this rule. The lay phrases and their answers were written without a clinical check.
+
+**Lay answers checked against the Index:** 149 of the 247 lay phrases have the exact words of an Alphabetic Index term. For 137 the lay answer was already the Index's default. Ten were changed to the Index's default: appendicitis K35.80 to K37, pink eye H10.30 to H10.029 (the Index sends it to H10.02-, mucopurulent conjunctivitis), kidney infection N12 to N15.9, depression F32.9 to F32.A, osteoarthritis of the knee M17.10 to M17.9, plantar fasciitis M72.2 to M67.A09, bunion M20.10 to M21.619, tuberculosis A15.0 to A15.9, ringworm B35.4 to B35.9 and runny nose J34.89 to R09.89. Where the Index gives a partial code, the answer is its "unspecified" child (unspecified eye or foot). Two were left as they were, because the everyday word usually means the Index's narrower subterm: "anorexia" stays F50.00 (the Index's "Anorexia" is R63.0, loss of appetite; "Anorexia, nervosa" is F50.00) and "bedwetting" stays N39.44 (the Index sends it to "Enuresis", R32; "Enuresis, nocturnal" is N39.44). Search gives the Index's R63.0 and R32 first, as it did before this change, so both miss at rank 1. The other 98 phrases match no Index term word for word and were left unchecked.
+
+**How the Index default was checked:** it changes nothing for the held-out Index terms (0.493 before and after), because their keys are left out of the map. On the held-out half of the lay phrases (seed 7) it lifts hit@1 from 0.573 to 0.653 on the old answers and from 0.613 to 0.710 on the corrected ones; the other half moves about the same (0.577 to 0.659, 0.602 to 0.683). No lay phrase that the general-code search got right at rank 1 is lost against the old answers.
 
 The 20 `test_v1` cases are nearly the codes' own wording, so they score perfectly and say little; the lay and Index cases are the ones to watch. Anything that indexes Index terms as synonyms must leave out the held-out terms, or they leak into the search index and inflate the score.
 
@@ -366,6 +374,7 @@ The test suite covers:
 |------|---------------|
 | `tests/test_knowledge_base.py` | `KnowledgeBase` CSV load, `save()` / `load_from_parquet()` round-trip, entry integrity |
 | `tests/test_retriever.py` | Both retrievers: ranking, edge cases, aliases, typos, with/without, save and load; `search_with_siblings()`; integration tests against `tests/data/test_v1.json` |
+| `tests/test_index_defaults.py` | Index default codes: term keys, "see" references, partial codes, ambiguous and held-out terms; the default goes first in search |
 | `tests/test_index_cache.py` | Saved index: built once, reused, rebuilt when the data or the index breaks |
 | `tests/test_cli.py` | CLI output format, `--top-k` / `-k` flag, `--siblings` / `-s` flag, no-results message |
 | `tests/test_parse_codiesp.py` | CodiEsp gold-label Parquet save / load round-trip |
@@ -414,6 +423,7 @@ data/
     codes-enriched.parquet  # Joined output used by KnowledgeBase
     categories.csv, sections.csv, chapters.csv
     coding-notes.parquet       # Excludes, code first/also, use additional code, per code
+    index-defaults.parquet     # The CDC Index's default code for each term's words
     seventh-characters.parquet # 7th-character meanings and where each list applies
     changes.md           # Codes added, deleted and revised since April 1, 2026
   test-datasets/
@@ -441,6 +451,7 @@ src/
     cdc_files.py         # Parse the codes .txt, tabular XML and Index XML; enrich; diff releases
     refresh.py           # `icd10-refresh-data`: download, unpack, rebuild processed data
     synonyms.py          # description_aliases from inclusion terms and the Alphabetic Index
+    index_defaults.py    # The Alphabetic Index's default code per term, put first in search
     guidance.py          # Coding notes and 7th-character meaning for a code (`icd10-search -g`)
     benchmark.py         # `icd10-benchmark`: hit@1, hit@5 and MRR for phrase to code
     codiesp.py           # CodiEsp dev split → gold codes per note (Parquet)

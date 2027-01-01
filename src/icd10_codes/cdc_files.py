@@ -120,18 +120,23 @@ def _title(term: ET.Element) -> str:
 def read_index_entries(path: Path) -> pl.DataFrame:
     """Read every Alphabetic Index term, with its code or its "see" reference.
 
-    Returns columns term, ICD10-CM-CODE and see; each row has a code, a see target, or
-    neither. A subterm's text is its path from the main term, joined with ", "
-    ("Abscess, brain"). Codes lose their dot and any trailing "-" (partial codes such as
+    Returns columns term, ICD10-CM-CODE, see and lookup; each row has a code, a see
+    target, or neither. A subterm's text is its path from the main term, joined with ", "
+    ("Abscess, brain"). lookup is the same path with the main term cut to its first
+    comma-separated part, the form "see" references use: the main term "Calculus,
+    calculous, calculi" with subterm "gallbladder" has lookup "Calculus, gallbladder". Codes lose their dot and any trailing "-" (partial codes such as
     H35.0- stay partial). "See also" references are left out: their term has its own
     code or subterms.
     """
     root = ET.parse(path).getroot()
-    rows: list[tuple[str, str | None, str | None]] = []
+    rows: list[tuple[str, str | None, str | None, str]] = []
 
     def walk(term: ET.Element, path_titles: list[str]) -> None:
         titles = [*path_titles, _title(term)]
         text = ", ".join(t for t in titles if t)
+        lookup = ", ".join(
+            t for t in [titles[0].split(",")[0].strip(), *titles[1:]] if t
+        )
         code = term.find("code")
         see = term.find("see")
         code_text = (
@@ -141,7 +146,7 @@ def read_index_entries(path: Path) -> pl.DataFrame:
         )
         see_text = " ".join(see.text.split()) if see is not None and see.text else None
         if code_text or see_text:
-            rows.append((text, code_text, see_text))
+            rows.append((text, code_text, see_text, lookup))
         for child in term.findall("term"):
             walk(child, titles)
 
@@ -149,7 +154,12 @@ def read_index_entries(path: Path) -> pl.DataFrame:
         walk(main_term, [])
     return pl.DataFrame(
         rows,
-        schema={"term": pl.String, CODE_COLUMN: pl.String, "see": pl.String},
+        schema={
+            "term": pl.String,
+            CODE_COLUMN: pl.String,
+            "see": pl.String,
+            "lookup": pl.String,
+        },
         orient="row",
     )
 

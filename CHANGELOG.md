@@ -4,6 +4,10 @@
 
 ### Added
 
+- CDC Index default first: when a query's words match an Alphabetic Index term, the code the Index gives for it goes first ("asthma" J45.909, "appendicitis" K37, "cholelithiasis" K80.20). `icd10-refresh-data` writes `index-defaults.parquet` (`index_defaults.py`), leaving out the held-out benchmark terms. Lay phrases' hit@1 goes from 0.575 to 0.656 against the old answers (0.573 to 0.653 on the held-out half); Index terms unchanged
+- Ten lay benchmark answers now match the Alphabetic Index's default for the phrase's exact words (appendicitis K37, pink eye H10.029, depression F32.A and seven more, listed in the README); "anorexia" and "bedwetting" keep their answers. Against the corrected answers, lay hit@1 is 0.607 before the Index default and 0.696 after
+- `cdc_files.read_index_entries` has a `lookup` column: the term with its main term cut to the first part, the form "see" references use
+
 - General code first: among codes scoring within 5% of the best, the one whose description adds the fewest details the query didn't ask for goes first, then an "unspecified" code that holds every query word. Lay phrases' hit@1 goes from 0.482 to 0.575 (0.508 to 0.573 on the half not used to choose the rule); Index terms from 0.477 to 0.493
 - `icd10-search` says when it corrected a typo ("Searched for ... (corrected from ...)"), and `Retriever.correct_query` returns the corrected query
 - Typo fixes prefer the plural or singular form, then a word with the same letters, then the more common word, so "strep thorat" becomes "strep throat" rather than "strep thorax"
@@ -30,6 +34,8 @@
 - Tests that every expected code in `tests/data/test_v1.json` exists in the committed release
 
 ### Changed
+
+- **Breaking:** `index_cache.load_retriever` returns a `DefaultFirstRetriever` wrapping BM25 or TF-IDF whenever the release has `index-defaults.parquet`, so the first result changes for queries that match an Index term ("asthma" gave J45.998, now J45.909). `Retriever.name` is now a read-only property in the Protocol; classes with a `name` class variable still satisfy it
 
 - **Breaking:** the `Retriever` Protocol gains `correct_query`; result order changes for phrases whose top codes nearly tie
 

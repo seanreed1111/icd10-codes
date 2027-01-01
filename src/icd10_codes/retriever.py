@@ -95,7 +95,10 @@ class SearchResultWithSiblings:
 class Retriever(Protocol):
     """Anything that ranks codes for a phrase."""
 
-    name: ClassVar[str]
+    @property
+    def name(self) -> str:
+        """Short name of the ranking method ("bm25", "tfidf"), used for its index folder."""
+        ...
 
     def correct_query(self, query: str) -> str: ...
 

@@ -11,6 +11,9 @@ import json
 import logging
 from pathlib import Path
 
+import polars as pl
+
+from icd10_codes.index_defaults import DefaultFirstRetriever
 from icd10_codes.knowledge_base import KnowledgeBase
 from icd10_codes.retriever import Bm25Retriever, Retriever, TfidfRetriever
 from icd10_codes.settings import Settings
@@ -34,8 +37,21 @@ def _fingerprint(codes_path: Path, name: str) -> dict[str, str]:
 
 
 def load_retriever(settings: Settings | None = None) -> Retriever:
-    """The retriever Settings picks (BM25 unless ICD10_SEARCH_USES_TFIDF), from its cache."""
+    """The retriever Settings picks (BM25 unless ICD10_SEARCH_USES_TFIDF), from its cache.
+
+    When the release has index-defaults.parquet, the retriever is wrapped so a query that
+    matches a CDC Index term gets that term's default code first.
+    """
     settings = settings or Settings()
+    retriever = _load_base_retriever(settings)
+    if settings.index_defaults_path.is_file():
+        kb = KnowledgeBase(settings.codes_path)
+        defaults = pl.read_parquet(settings.index_defaults_path)
+        return DefaultFirstRetriever(retriever, kb, defaults)
+    return retriever
+
+
+def _load_base_retriever(settings: Settings) -> Retriever:
     kb = KnowledgeBase(settings.codes_path)
     cls: type[TfidfRetriever] | type[Bm25Retriever] = (
         TfidfRetriever if settings.search_uses_tfidf else Bm25Retriever

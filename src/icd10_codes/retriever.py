@@ -41,7 +41,9 @@ BM25_STOP_WORDS = sorted(ENGLISH_STOP_WORDS - MEANINGFUL_WORDS)
 # whose description adds the fewest words the query didn't ask for. Words that say "no
 # detail" (unspecified, NOS, without complications) don't count as added detail. Then an
 # "unspecified" code whose description holds every query word goes ahead of its siblings,
-# so "asthma" finds J45.909 (unspecified asthma) before J45.998 (other asthma).
+# so "appendicitis" finds K37 (unspecified appendicitis) before K36 (other appendicitis).
+# It only reorders codes that nearly tie: "asthma" still finds J45.998 (other asthma),
+# which outscores J45.909 by more than NEAR_TIE.
 NEAR_TIE = 0.05
 FILLER_WORDS = frozenset(
     {

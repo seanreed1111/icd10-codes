@@ -54,8 +54,7 @@ jobs:
           version-file: uv.lock
           args: format --check
 
-  # ty, pytest and a wheel build against the locked environment. --all-groups brings in pyarrow so ty
-  # can resolve scripts/convert_cot_symp_to_json.py.
+  # ty, pytest and a wheel build against the locked environment.
   ty-pytest:
     runs-on: ubuntu-latest
     steps:

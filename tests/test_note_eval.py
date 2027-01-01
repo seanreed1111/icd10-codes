@@ -1,5 +1,6 @@
 """Note-coding evaluation: chunking, prediction and scoring."""
 
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -16,6 +17,7 @@ from icd10_codes.note_eval import (
     score,
     search_notes,
     tune,
+    unpack_codiesp,
 )
 from icd10_codes.retriever import SearchResult
 
@@ -167,3 +169,36 @@ def test_tune_puts_the_best_micro_f1_first() -> None:
 def test_grid_uses_the_retrievers_own_score_scale() -> None:
     assert max(c.threshold for c in grid("tfidf")) == 0.5
     assert max(c.threshold for c in grid("bm25")) > 1
+
+
+def make_zip(path: Path, members: dict[str, str]) -> Path:
+    with zipfile.ZipFile(path, "w") as archive:
+        for name, text in members.items():
+            archive.writestr(name, text)
+    return path
+
+
+def test_unpack_codiesp_unpacks_once(tmp_path: Path) -> None:
+    zip_path = make_zip(tmp_path / "gold.zip", {"final_v4/dev/devD.tsv": "a\ti10\n"})
+    codiesp_dir = tmp_path / "gold" / "final_v4"
+    assert unpack_codiesp(zip_path, codiesp_dir) is True
+    assert (codiesp_dir / "dev" / "devD.tsv").read_text() == "a\ti10\n"
+    assert unpack_codiesp(zip_path, codiesp_dir) is False
+
+
+def test_unpack_codiesp_refuses_paths_outside_the_folder(tmp_path: Path) -> None:
+    zip_path = make_zip(tmp_path / "bad.zip", {"../escaped.txt": "x"})
+    with pytest.raises(ValueError, match="unsafe path"):
+        unpack_codiesp(zip_path, tmp_path / "gold" / "final_v4")
+    assert not (tmp_path / "escaped.txt").exists()
+
+
+def test_unpack_codiesp_needs_the_zip(tmp_path: Path) -> None:
+    with pytest.raises(FileNotFoundError, match="zip not found"):
+        unpack_codiesp(tmp_path / "missing.zip", tmp_path / "gold" / "final_v4")
+
+
+def test_unpack_codiesp_checks_the_top_folder(tmp_path: Path) -> None:
+    zip_path = make_zip(tmp_path / "gold.zip", {"other/readme.txt": "x"})
+    with pytest.raises(FileNotFoundError, match="did not contain"):
+        unpack_codiesp(zip_path, tmp_path / "gold" / "final_v4")

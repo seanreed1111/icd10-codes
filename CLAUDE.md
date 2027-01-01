@@ -13,7 +13,7 @@ A second, research path (`icd10-note-eval`, `src/icd10_codes/note_eval.py`) trie
 This project uses `uv` for dependencies, `ruff` for lint and format, `ty` for types and `pytest` for tests. Dev tools live in the `dev` dependency group, which `uv sync` installs by default.
 
 ```bash
-# Install dependencies (add --all-groups for pyarrow, used by convert_cot_symp_to_json.py)
+# Install dependencies
 uv sync
 
 # Search from the terminal (entry point icd10-search = icd10_codes.cli:app)
@@ -26,6 +26,7 @@ uv run icd10-refresh-data --release 2027 --descriptions-zip D.zip --tables-zip T
 uv run icd10-benchmark run
 
 # Note-coding evaluation on CodiEsp: tune on train, score on dev (about 8 minutes with BM25)
+uv run icd10-note-eval unpack   # once per clone: unpacks codiesp-gold.zip
 uv run icd10-note-eval run
 
 # Lint, format, types, tests (the same checks CI runs)
@@ -56,7 +57,7 @@ uv run pytest
 
 ### Research path
 
-- `src/icd10_codes/note_eval.py` (`icd10-note-eval`) reads CodiEsp gold diagnoses from `trainD.tsv` and `devD.tsv` under `ICD10_CODIESP_DIR`, splits each English note into sentence windows plus the whole note, searches each with `load_retriever()`, and predicts codes by top_k, score threshold, votes and max/sum. It tunes those on train (500 notes), scores the best on dev (250 notes) with micro and macro P/R/F1, and never reads test. Billable gold codes (3-character ones included) are the main score; gold codes not billable in the release are scored in a second view by prefix match.
+- `src/icd10_codes/note_eval.py` (`icd10-note-eval`) unpacks `codiesp-gold.zip` (`ICD10_CODIESP_ZIP`) into the git-ignored `ICD10_CODIESP_DIR` when it's missing, reads gold diagnoses from `trainD.tsv` and `devD.tsv` there, splits each English note into sentence windows plus the whole note, searches each with `load_retriever()`, and predicts codes by top_k, score threshold, votes and max/sum. It tunes those on train (500 notes), scores the best on dev (250 notes) with micro and macro P/R/F1, and never reads test. Billable gold codes (3-character ones included) are the main score; gold codes not billable in the release are scored in a second view by prefix match.
 
 ### ICD-10-CM hierarchy
 
@@ -73,7 +74,7 @@ Chapter (22)  →  Section (297)  →  Category (1,921, 3-char codes)  →  Code
 | `data/raw/2027/index.xml` | Alphabetic Index: synonyms and benchmark terms |
 | `data/processed/2027/codes-enriched.parquet` | Joined output used by `KnowledgeBase` |
 | `data/processed/2027/changes.md` | Codes added, deleted and revised since April 1, 2026 |
-| `data/test-datasets/codiesp/` | CodiEsp corpus (CC BY 4.0); `ICD10_CODIESP_DIR` points at its `gold/final_dataset_v4_to_publish/` |
+| `data/test-datasets/codiesp/codiesp-gold.zip` | CodiEsp v4 gold (CC BY 4.0), the only copy in git; `icd10-note-eval unpack` unpacks it to the git-ignored `gold/` (`ICD10_CODIESP_DIR`) |
 | `tests/data/test_v1.json` | Integration cases (`condition`, `expected_code`) |
 | `.github/workflows/python-checks.yml` | CI: code-health, ruff, ty + pytest, zizmor |
 

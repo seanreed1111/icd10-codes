@@ -4,6 +4,8 @@
 
 ### Added
 
+- `icd10-note-eval unpack` unpacks `codiesp-gold.zip` into the git-ignored `data/test-datasets/codiesp/gold/`; `icd10-note-eval run` does it itself when the folder is missing. New `ICD10_CODIESP_ZIP` setting
+
 - `icd10-note-eval` (`note_eval.py`): the note-coding evaluation on CodiEsp, rewritten. It tunes window size, results per window, score threshold, votes and max/sum on the train split (500 notes) and scores the best once on dev (250 notes), with micro and macro precision, recall and F1. Billable 3-character gold codes such as I10 now count, and gold codes not billable in the release are scored in a second, prefix-match view. On dev: micro F1 0.127 with BM25 and 0.167 with TF-IDF (macro 0.124 and 0.157)
 - `ICD10_CODIESP_DIR` setting for the CodiEsp folder
 
@@ -37,6 +39,8 @@
 - Tests that every expected code in `tests/data/test_v1.json` exists in the committed release
 
 ### Changed
+
+- **Breaking:** the repository keeps only `codiesp-gold.zip` for CodiEsp. The unpacked `corpus/` and `gold/` folders and the older v2 `codiesp-corpus.zip` (15,022 files, 49 MB) are no longer tracked; a fresh clone runs `uv run icd10-note-eval unpack` (or just `run`). The COT-SYMP-ICD10-2024 copy (no license stated), `scripts/convert_cot_symp_to_json.py` and the `scripts` dependency group with pyarrow are removed. Git history is unchanged, so older commits still have the files
 
 - **Breaking:** `scripts/pipeline_v5.py`, `icd10_codes.codiesp` and the gold Parquet under `data/test-datasets/codiesp/data-pipeline/` are removed; `icd10-note-eval run` replaces them and reads `trainD.tsv` and `devD.tsv` directly. The old `IGNORE_THREE_CHARACTER_CODE` parameters go with them, with no setting in their place: the report shows both gold views instead. Its figures aren't comparable with the old `pipeline_v5_*.md` reports
 

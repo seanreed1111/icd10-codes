@@ -8,10 +8,11 @@ This directory contains ICD-10-CM reference data and benchmark datasets for test
 
 ```
 data/
-├── raw/               # CDC/NCHS ICD-10-CM April 1, 2026 reference files
-├── processed/         # Enriched/joined outputs used by KnowledgeBase
-├── test/              # Test fixtures
-└── codiesp/           # CodiEsp benchmark dataset (see below)
+├── raw/<release>/         # CDC/NCHS ICD-10-CM reference files (FY2027 by default)
+├── processed/<release>/   # Enriched/joined outputs used by KnowledgeBase and search
+└── test-datasets/
+    ├── codiesp/           # CodiEsp gold zip; unpacked on demand (see below)
+    └── mdace/             # MDACE code-evidence annotations (MIT); not used by the code yet
 ```
 
 See `raw/README.md` for full documentation of the ICD-10-CM reference files.
@@ -28,7 +29,7 @@ prediction from natural language text, ranked by ease of access.
 | Dataset | Size | ICD Version | Access |
 |---------|------|-------------|--------|
 | **CodiEsp** | 1,000 clinical cases | ICD-10-CM (Spanish CIE-10) | Free download, CC BY 4.0 |
-| **COT-SYMP-ICD10-2024** | 12,132 QA pairs (synthetic) | ICD-10 | HuggingFace, no login |
+| **COT-SYMP-ICD10-2024** | 12,132 QA pairs (synthetic) | ICD-10 | HuggingFace, no login; no license stated, so not kept here |
 
 ### Requires Free PhysioNet Credentialing (~1–3 days, CITI course)
 
@@ -70,6 +71,9 @@ Three sub-tasks:
 - **CodiEsp-P** — Procedure codes (ICD-10-PCS)
 - **CodiEsp-X** — Explainability: submit evidence text spans alongside predicted codes
 
+Only `codiesp-gold.zip` (v4) is kept in git; `uv run icd10-note-eval unpack` unpacks it into
+`test-datasets/codiesp/gold/`, which git ignores.
+
 **Caveats:** These are clinical case reports (didactic), not real-world discharge summaries.
 Vocabulary is formal. Useful for benchmarking code lookup precision on short condition descriptions.
 
@@ -99,6 +103,9 @@ ds = load_dataset("Inje/COT-SYMP-ICD10-2024")
 
 12,132 synthetic symptom-description → ICD-10 code pairs with chain-of-thought reasoning traces.
 Good for rapid prototyping. Not real clinical notes — use for iteration before graduating to MIMIC.
+
+The dataset card states no license, so this repo no longer keeps a copy. Download it from
+Hugging Face when you need it, at a pinned revision.
 
 ---
 

@@ -84,7 +84,4 @@ dev = [
     "pytest-sugar>=1.1.1",
     "pytest-xdist>=3.8.0",
 ]
-# Only for scripts/convert_cot_symp_to_json.py: uv run --group scripts python ...
-scripts = [
-    "pyarrow>=23.0.0",
-]
+

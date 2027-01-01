@@ -4,6 +4,9 @@
 
 ### Added
 
+- `icd10-note-eval` (`note_eval.py`): the note-coding evaluation on CodiEsp, rewritten. It tunes window size, results per window, score threshold, votes and max/sum on the train split (500 notes) and scores the best once on dev (250 notes), with micro and macro precision, recall and F1. Billable 3-character gold codes such as I10 now count, and gold codes not billable in the release are scored in a second, prefix-match view. On dev: micro F1 0.127 with BM25 and 0.167 with TF-IDF (macro 0.124 and 0.157)
+- `ICD10_CODIESP_DIR` setting for the CodiEsp folder
+
 - CDC Index default first: when a query's words match an Alphabetic Index term, the code the Index gives for it goes first ("asthma" J45.909, "appendicitis" K37, "cholelithiasis" K80.20). `icd10-refresh-data` writes `index-defaults.parquet` (`index_defaults.py`), leaving out the held-out benchmark terms. Lay phrases' hit@1 goes from 0.575 to 0.656 against the old answers (0.573 to 0.653 on the held-out half); Index terms unchanged
 - Ten lay benchmark answers now match the Alphabetic Index's default for the phrase's exact words (appendicitis K37, pink eye H10.029, depression F32.A and seven more, listed in the README); "anorexia" and "bedwetting" keep their answers. Against the corrected answers, lay hit@1 is 0.607 before the Index default and 0.696 after
 - `cdc_files.read_index_entries` has a `lookup` column: the term with its main term cut to the first part, the form "see" references use
@@ -34,6 +37,8 @@
 - Tests that every expected code in `tests/data/test_v1.json` exists in the committed release
 
 ### Changed
+
+- **Breaking:** `scripts/pipeline_v5.py`, `icd10_codes.codiesp` and the gold Parquet under `data/test-datasets/codiesp/data-pipeline/` are removed; `icd10-note-eval run` replaces them and reads `trainD.tsv` and `devD.tsv` directly. The old `IGNORE_THREE_CHARACTER_CODE` parameters go with them, with no setting in their place: the report shows both gold views instead. Its figures aren't comparable with the old `pipeline_v5_*.md` reports
 
 - **Breaking:** `index_cache.load_retriever` returns a `DefaultFirstRetriever` wrapping BM25 or TF-IDF whenever the release has `index-defaults.parquet`, so the first result changes for queries that match an Index term ("asthma" gave J45.998, now J45.909). `Retriever.name` is now a read-only property in the Protocol; classes with a `name` class variable still satisfy it
 

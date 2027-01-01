@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Look up ICD-10-CM diagnosis codes from a natural-language condition description, for nurses and clinical staff. A search returns the best matching codes with their category description and the sibling codes in the same 3-character category, so the user can confirm the right level of specificity. The tool suggests codes; a person confirms them.
 
-A second, research path (`scripts/pipeline_v5.py`) tries to predict every code for a whole clinical note from the CodiEsp benchmark.
+A second, research path (`icd10-note-eval`, `src/icd10_codes/note_eval.py`) tries to predict every diagnosis code for a whole clinical note from the CodiEsp benchmark.
 
 ## Commands
 
@@ -25,8 +25,8 @@ uv run icd10-refresh-data --release 2027 --descriptions-zip D.zip --tables-zip T
 # Lookup benchmark: hit@1, hit@5 and MRR for phrase to code (writes results/lookup_benchmark_*.md)
 uv run icd10-benchmark run
 
-# Multi-label evaluation on CodiEsp (slow: 5 to 15 minutes)
-uv run python scripts/pipeline_v5.py
+# Note-coding evaluation on CodiEsp: tune on train, score on dev (about 8 minutes with BM25)
+uv run icd10-note-eval run
 
 # Lint, format, types, tests (the same checks CI runs)
 uv run ruff check .
@@ -56,8 +56,7 @@ uv run pytest
 
 ### Research path
 
-- `src/icd10_codes/codiesp.py` turns the CodiEsp dev split into a Parquet of gold codes per note.
-- `scripts/pipeline_v5.py` splits notes into sentence windows, searches each, merges scores, sweeps settings and writes a markdown report to `results/`.
+- `src/icd10_codes/note_eval.py` (`icd10-note-eval`) reads CodiEsp gold diagnoses from `trainD.tsv` and `devD.tsv` under `ICD10_CODIESP_DIR`, splits each English note into sentence windows plus the whole note, searches each with `load_retriever()`, and predicts codes by top_k, score threshold, votes and max/sum. It tunes those on train (500 notes), scores the best on dev (250 notes) with micro and macro P/R/F1, and never reads test. Billable gold codes (3-character ones included) are the main score; gold codes not billable in the release are scored in a second view by prefix match.
 
 ### ICD-10-CM hierarchy
 
@@ -74,14 +73,14 @@ Chapter (22)  →  Section (297)  →  Category (1,921, 3-char codes)  →  Code
 | `data/raw/2027/index.xml` | Alphabetic Index: synonyms and benchmark terms |
 | `data/processed/2027/codes-enriched.parquet` | Joined output used by `KnowledgeBase` |
 | `data/processed/2027/changes.md` | Codes added, deleted and revised since April 1, 2026 |
-| `data/test-datasets/codiesp/` | CodiEsp corpus (CC BY 4.0) |
+| `data/test-datasets/codiesp/` | CodiEsp corpus (CC BY 4.0); `ICD10_CODIESP_DIR` points at its `gold/final_dataset_v4_to_publish/` |
 | `tests/data/test_v1.json` | Integration cases (`condition`, `expected_code`) |
 | `.github/workflows/python-checks.yml` | CI: code-health, ruff, ty + pytest, zizmor |
 
 ## Notes
 
 - Use **polars** for all data processing. Do not use pandas.
-- `ty` (not mypy) is the type checker; config is under `[tool.ty]` in `pyproject.toml`. `scripts/pipeline_v5.py` is excluded until its `NotImplemented` branches are removed.
+- `ty` (not mypy) is the type checker; config is under `[tool.ty]` in `pyproject.toml`.
 - Ruff formats only `.py` files here; Markdown is excluded under `[tool.ruff.format]`.
 - Pre-commit runs `ruff-check` (not the legacy `ruff` hook id) and `ruff-format`. Install with `uv run pre-commit install`. Keep the hook's `rev` equal to the ruff version in `uv.lock`.
 - GitHub Actions: pin every action to a full commit SHA, keep `permissions: contents: read`, use `persist-credentials: false` on checkout, and never use `pull_request_target`. zizmor fails CI on findings.

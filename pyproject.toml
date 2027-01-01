@@ -21,6 +21,7 @@ dependencies = [
 icd10-search = "icd10_codes.cli:app"
 icd10-refresh-data = "icd10_codes.refresh:app"
 icd10-benchmark = "icd10_codes.benchmark:app"
+icd10-note-eval = "icd10_codes.note_eval:app"
 
 [build-system]
 requires = ["hatchling>=1.33.0"]
@@ -61,12 +62,6 @@ indent-style = "space"
 [tool.ty.environment]
 python-version = "3.12"
 root = ["src", "scripts", "examples", "tests"]
-
-[tool.ty.src]
-# scripts/pipeline_v5.py returns NotImplemented from every function when
-# IGNORE_THREE_CHARACTER_CODE is false, which ty rightly flags 17 times. Task 9 of the
-# modernization plan removes those branches; until then it is left out of ty.
-exclude = ["scripts/pipeline_v5.py"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

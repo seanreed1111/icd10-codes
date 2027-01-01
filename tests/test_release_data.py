@@ -7,6 +7,7 @@ import polars as pl
 import pytest
 
 from icd10_codes.cdc_files import CODE_COLUMN, read_codes_txt
+from icd10_codes.guidance import GuidanceIndex
 from icd10_codes.settings import Settings
 
 TEST_CASES = Path(__file__).parent / "data" / "test_v1.json"
@@ -73,3 +74,12 @@ def test_held_out_index_terms_are_not_aliases(
     }
     leaked = held_out & aliases
     assert not leaked, f"held-out benchmark terms in the aliases: {sorted(leaked)[:5]}"
+
+
+def test_coding_notes_cover_a_known_code(settings: Settings) -> None:
+    found = GuidanceIndex.from_files(
+        settings.notes_path, settings.seventh_characters_path
+    ).for_code("S72009A")
+    assert found.seventh_character is not None
+    assert found.seventh_character.meaning == "initial encounter for closed fracture"
+    assert any(note.kind == "excludes1" for note in found.notes)

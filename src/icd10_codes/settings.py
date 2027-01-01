@@ -54,3 +54,13 @@ class Settings(BaseSettings):
     def codes_path(self) -> Path:
         """Billable codes joined to their category, section and chapter (Parquet)."""
         return self.processed_dir / "codes-enriched.parquet"
+
+    @property
+    def notes_path(self) -> Path:
+        """Excludes, code-first, code-also and use-additional-code notes (Parquet)."""
+        return self.processed_dir / "coding-notes.parquet"
+
+    @property
+    def seventh_characters_path(self) -> Path:
+        """7th-character meanings and where each list is defined (Parquet)."""
+        return self.processed_dir / "seventh-characters.parquet"

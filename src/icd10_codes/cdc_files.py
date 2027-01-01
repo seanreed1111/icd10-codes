@@ -185,6 +185,56 @@ def read_tabular_inclusion_terms(path: Path) -> pl.DataFrame:
     return pl.DataFrame({"term": terms, CODE_COLUMN: codes})
 
 
+NOTE_KINDS = ("excludes1", "excludes2", "codeFirst", "codeAlso", "useAdditionalCode")
+
+
+def read_tabular_notes(path: Path) -> tuple[pl.DataFrame, pl.DataFrame]:
+    """Read the coding instructions that sit on codes in the tabular list.
+
+    Returns two tables:
+
+    - notes: ICD10-CM-CODE (the code the note sits on, without its dot), kind (one of
+      NOTE_KINDS) and note. A note on a category or subcategory applies to every code
+      under it.
+    - seventh_characters: ICD10-CM-CODE (where the 7th-character list is defined),
+      character and meaning, from <sevenChrDef>.
+
+    Notes on chapters and sections are not included.
+    """
+    root = ET.parse(path).getroot()
+    notes: list[tuple[str, str, str]] = []
+    sevenths: list[tuple[str, str, str]] = []
+    for diag in root.iter("diag"):
+        code = _text(diag, "name").replace(".", "")
+        for kind in NOTE_KINDS:
+            for block in diag.findall(kind):
+                for note in block.findall("note"):
+                    text = " ".join((note.text or "").split())
+                    if text:
+                        notes.append((code, kind, text))
+        for definition in diag.findall("sevenChrDef"):
+            for ext in definition.findall("extension"):
+                char = ext.get("char")
+                if char:
+                    sevenths.append((code, char, " ".join((ext.text or "").split())))
+    return (
+        pl.DataFrame(
+            notes,
+            schema={CODE_COLUMN: pl.String, "kind": pl.String, "note": pl.String},
+            orient="row",
+        ),
+        pl.DataFrame(
+            sevenths,
+            schema={
+                CODE_COLUMN: pl.String,
+                "character": pl.String,
+                "meaning": pl.String,
+            },
+            orient="row",
+        ),
+    )
+
+
 def enrich_codes(codes: pl.DataFrame, categories: pl.DataFrame) -> pl.DataFrame:
     """Join each billable code to its 3-character category, section and chapter.
 

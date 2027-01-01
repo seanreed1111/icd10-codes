@@ -25,6 +25,8 @@ The tables built from these files are in `data/processed/2027/`:
 | `categories.csv` | 1,921 | `ICD10-CM-CODE`, `description`, `section`, `chapter` |
 | `sections.csv` | 297 | `section_range`, `chapter`, `description` |
 | `chapters.csv` | 22 | `chapter`, `description` |
+| `coding-notes.parquet` | | `ICD10-CM-CODE` (the category or subcategory the note sits on), `kind`, `note` |
+| `seventh-characters.parquet` | | `ICD10-CM-CODE` (where the 7th-character list is defined), `character`, `meaning` |
 | `changes.md` | | Codes added, deleted and revised since the April 1, 2026 update |
 
 These are public US government data from CDC/NCHS.

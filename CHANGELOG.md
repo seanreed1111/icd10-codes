@@ -20,6 +20,8 @@
 
 ### Changed
 
+- Remove the unused `deepeval` dev dependency (44 packages leave the lock file). Its pytest plugin tried to send usage data to an outside service on every test run
+
 - **Breaking:** `description_aliases` holds only other names and never repeats the description; a table without the column gives empty lists. Parquet files whose aliases column is a plain string no longer load
 - **Breaking:** `SearchResult` and `SearchResultWithSiblings` take a required `matched_text` field
 

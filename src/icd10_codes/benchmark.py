@@ -7,6 +7,7 @@ case source:
 
 - test_v1: the 20 integration cases in tests/data/test_v1.json;
 - lay: hand-written everyday phrases in benchmarks/lookup/lay-phrases.jsonl;
+- typo: the lay phrases with two letters swapped in their longest word, made on the fly;
 - index: Alphabetic Index terms sampled into benchmarks/lookup/index-terms-heldout.jsonl.
   The synonym build (synonyms.py) leaves these out of description_aliases, so they
   don't leak into the search index.
@@ -16,6 +17,7 @@ Run it with `uv run icd10-benchmark run`; it writes a markdown report to results
 
 import json
 import random
+import time
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
@@ -26,8 +28,8 @@ import polars as pl
 import typer
 
 from icd10_codes.cdc_files import CODE_COLUMN, read_index_terms
+from icd10_codes.index_cache import load_retriever
 from icd10_codes.knowledge_base import KnowledgeBase
-from icd10_codes.retriever import TfidfRetriever
 from icd10_codes.settings import PROJECT_ROOT, Settings
 from icd10_codes.synonyms import HELD_OUT_FILE as INDEX_FILE
 
@@ -35,6 +37,10 @@ LAY_FILE = "lay-phrases.jsonl"
 TEST_V1_PATH = PROJECT_ROOT / "tests" / "data" / "test_v1.json"
 INDEX_SAMPLE_SIZE = 300
 INDEX_SAMPLE_SEED = 2027
+RETRIEVER_LABELS = {
+    "bm25": "BM25 (bm25s, Lucene, k1=1.5, b=0.75; keeps with/without/not/no)",
+    "tfidf": "TF-IDF (word 1-2 grams, English stop words), cosine",
+}
 
 
 @dataclass(frozen=True)
@@ -72,7 +78,7 @@ class Hit(Protocol):
 
 
 class Searcher(Protocol):
-    """Anything that ranks codes for a phrase, such as TfidfRetriever."""
+    """Anything that ranks codes for a phrase; every retriever.Retriever qualifies."""
 
     def search(self, query: str, top_k: int = ...) -> Sequence[Hit]: ...
 
@@ -102,10 +108,39 @@ def load_test_v1(path: Path = TEST_V1_PATH) -> list[LookupCase]:
     ]
 
 
+def make_typo(phrase: str) -> str | None:
+    """Swap two letters in the middle of the phrase's longest word of 6+ letters.
+
+    "hypertension" becomes "hyperetnsion", the kind of slip a hurried typist makes. Returns
+    None when the phrase has no word that long.
+    """
+    words = phrase.split()
+    longest = max(words, key=len)
+    if len(longest) < 6 or not longest.isalpha():
+        return None
+    mid = len(longest) // 2
+    swapped = longest[: mid - 1] + longest[mid] + longest[mid - 1] + longest[mid + 1 :]
+    if swapped == longest:
+        return None
+    return phrase.replace(longest, swapped, 1)
+
+
+def typo_cases(cases: Sequence[LookupCase]) -> list[LookupCase]:
+    """One misspelled copy of each case that has a long enough word, as source "typo"."""
+    out: list[LookupCase] = []
+    for case in cases:
+        typo = make_typo(case.phrase)
+        if typo is not None:
+            out.append(LookupCase(typo, case.codes, "typo"))
+    return out
+
+
 def load_all_cases(benchmark_dir: Path) -> list[LookupCase]:
+    lay = load_cases(benchmark_dir / LAY_FILE, "lay")
     return [
         *load_test_v1(),
-        *load_cases(benchmark_dir / LAY_FILE, "lay"),
+        *lay,
+        *typo_cases(lay),
         *load_cases(benchmark_dir / INDEX_FILE, "index"),
     ]
 
@@ -193,6 +228,8 @@ def render_report(
     retriever_name: str,
     top_k: int,
     run_at: datetime,
+    index_load_seconds: float | None = None,
+    search_ms_per_query: float | None = None,
     misses_per_source: int = 15,
 ) -> str:
     sources = sorted({r.case.source for r in results})
@@ -204,7 +241,17 @@ def render_report(
         f"**Code set:** {release_label}  ",
         f"**KB size:** {kb_size:,}  ",
         f"**Retriever:** {retriever_name}  ",
-        f"**Searched top:** {top_k} (MRR counts a code outside the top {top_k} as 0)",
+        f"**Searched top:** {top_k} (MRR counts a code outside the top {top_k} as 0)  ",
+        *(
+            [f"**Index load:** {index_load_seconds:.1f} s  "]
+            if index_load_seconds is not None
+            else []
+        ),
+        *(
+            [f"**Search time:** {search_ms_per_query:.1f} ms per query"]
+            if search_ms_per_query is not None
+            else []
+        ),
         "",
         "## By source",
         "",
@@ -264,18 +311,24 @@ def run(
     """Search every benchmark phrase and write a markdown report."""
     settings = Settings()
     kb = KnowledgeBase(settings.codes_path)
-    retriever = TfidfRetriever(kb)
     descriptions = {e.code: e.description for e in kb.entries}
+    started = time.perf_counter()
+    retriever = load_retriever(settings)
+    load_seconds = time.perf_counter() - started
     cases = load_all_cases(settings.benchmark_dir)
+    started = time.perf_counter()
     results = evaluate(retriever, cases, descriptions, top_k=top_k)
+    search_ms = (time.perf_counter() - started) * 1000 / max(len(cases), 1)
     run_at = datetime.now()
     report = render_report(
         results,
         release_label=settings.release_info.label,
         kb_size=len(kb.entries),
-        retriever_name="TfidfRetriever (word 1-2 grams, English stop words)",
+        retriever_name=RETRIEVER_LABELS[retriever.name],
         top_k=top_k,
         run_at=run_at,
+        index_load_seconds=load_seconds,
+        search_ms_per_query=search_ms,
     )
     out_dir = output_dir or settings.results_dir
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -287,6 +340,7 @@ def run(
             f"{label:8} n={m.cases:4}  hit@1={m.hit_at_1:.3f}  hit@5={m.hit_at_5:.3f}  "
             f"MRR={m.mrr:.3f}"
         )
+    typer.echo(f"Index load {load_seconds:.1f} s, search {search_ms:.1f} ms per query")
     typer.echo(f"Report: {out_path}")
 
 

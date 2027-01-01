@@ -5,9 +5,9 @@ from datetime import date
 import typer
 
 from icd10_codes.guidance import GuidanceIndex
-from icd10_codes.knowledge_base import KnowledgeBase
+from icd10_codes.index_cache import load_retriever
 from icd10_codes.releases import Release
-from icd10_codes.retriever import TfidfRetriever
+from icd10_codes.retriever import Retriever
 from icd10_codes.settings import Settings
 
 app = typer.Typer(help="Look up ICD-10-CM codes by natural-language condition.")
@@ -50,10 +50,9 @@ def _echo_guidance(guidance: GuidanceIndex | None, code: str) -> None:
         typer.echo(f"    {note.label} ({note.source}): {note.note}")
 
 
-def _build_retriever() -> TfidfRetriever:
-    typer.echo("Loading knowledge base…", err=True)
-    kb = KnowledgeBase()
-    return TfidfRetriever(kb)
+def _build_retriever() -> Retriever:
+    typer.echo("Loading search index…", err=True)
+    return load_retriever()
 
 
 @app.command()

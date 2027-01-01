@@ -4,6 +4,11 @@
 
 ### Added
 
+- `Bm25Retriever` (bm25s 0.3.18), now the default search: hit@1 0.383 to 0.497 and hit@5 0.677 to 0.751 on the lookup benchmark (typo cases aside), 3 ms per query instead of about 40 ms. `ICD10_SEARCH_USES_TFIDF=true` switches back to TF-IDF
+- A `Retriever` Protocol that both retrievers implement, and `index_cache.load_retriever`, which saves the fitted index (no pickle) and reloads it until `codes-enriched.parquet` changes. `icd10-search` takes about 1.6 s instead of 4.4 s
+- Typo correction with rapidfuzz 4.0.1: a query word one edit from an index word is corrected. A new `typo` benchmark source (lay phrases with two letters swapped) goes from hit@1 0.087 to 0.482
+- The benchmark report records the index load time and search time per query
+
 - `icd10-search --guidance` (`-g`) shows each result's Excludes1 and Excludes2 notes, code first, code also and use additional code notes, and the meaning of its 7th character, gathered from its category and subcategories (`guidance.py`). `icd10-refresh-data` writes them to `coding-notes.parquet` and `seventh-characters.parquet`
 
 - Search covers the CDC synonyms: `icd10-refresh-data` fills `description_aliases` from tabular inclusion terms, Alphabetic Index terms and "see" references (`synonyms.py`), leaving out the benchmark's held-out Index terms. Lay phrases now find their code first 47% of the time (was 25%), and in the top 5 72% (was 46%)
@@ -21,6 +26,9 @@
 - Tests that every expected code in `tests/data/test_v1.json` exists in the committed release
 
 ### Changed
+
+- **Breaking:** `icd10-search` and `icd10-benchmark` use BM25 by default, so scores are BM25 scores (no upper bound) instead of cosine similarity (0 to 1), and result order changes. BM25 keeps "with", "without", "not", "no" and "nor" as words
+- **Breaking:** the benchmark's "All" row now includes the 195 `typo` cases, so it isn't comparable with earlier reports
 
 - Remove the unused `deepeval` dev dependency (44 packages leave the lock file). Its pytest plugin tried to send usage data to an outside service on every test run
 

@@ -152,3 +152,4 @@ $RECYCLE.BIN/
 # ── Claude Code ──
 # Personal, machine-specific permission list
 .claude/settings.local.json
+data/processed/*/index/

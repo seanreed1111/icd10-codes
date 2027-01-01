@@ -37,6 +37,36 @@ TOKEN_PATTERN = r"(?u)\b(?:\w\w+|\d)\b"
 MEANINGFUL_WORDS = frozenset({"with", "without", "not", "no", "nor"})
 BM25_STOP_WORDS = sorted(ENGLISH_STOP_WORDS - MEANINGFUL_WORDS)
 
+# General-code ranking: among codes scoring within NEAR_TIE of the best, put first the one
+# whose description adds the fewest words the query didn't ask for. Words that say "no
+# detail" (unspecified, NOS, without complications) don't count as added detail. Then an
+# "unspecified" code whose description holds every query word goes ahead of its siblings,
+# so "appendicitis" finds K37 (unspecified appendicitis) before K36 (other appendicitis).
+# It only reorders codes that nearly tie: "asthma" still finds J45.998 (other asthma),
+# which outscores J45.909 by more than NEAR_TIE.
+NEAR_TIE = 0.05
+FILLER_WORDS = frozenset(
+    {
+        "unspecified",
+        "uncomplicated",
+        "nos",
+        "without",
+        "complications",
+        "complication",
+        "elsewhere",
+        "classified",
+        "not",
+        "site",
+        "part",
+    }
+)
+_WORD = re.compile(TOKEN_PATTERN)
+
+
+def content_words(text: str) -> frozenset[str]:
+    """Lower-cased words of a text, without English stop words."""
+    return frozenset(_WORD.findall(text.lower())) - ENGLISH_STOP_WORDS
+
 
 @dataclass
 class SearchResult:
@@ -67,6 +97,8 @@ class Retriever(Protocol):
 
     name: ClassVar[str]
 
+    def correct_query(self, query: str) -> str: ...
+
     def search(self, query: str, top_k: int = 5) -> list[SearchResult]: ...
 
     def search_with_siblings(
@@ -86,33 +118,69 @@ class TypoCorrector:
     - it is not the start of an index word (so "strep" stays, not "step");
     - an index word is one edit away (a letter added, dropped, changed, or two
       neighbouring letters swapped: rapidfuzz's optimal string alignment distance).
+
+    When several index words are one edit away, it prefers, in order: the plural or
+    singular form ("fibroid" for "fibroids"); a word with the same letters, as when two
+    letters are swapped ("throat" for "thorat", not "thorax"); then the word found in
+    more index texts.
     """
 
     MIN_LENGTH = 5
 
-    def __init__(self, vocabulary: set[str], stop_words: Iterable[str] = ()) -> None:
+    def __init__(
+        self,
+        vocabulary: set[str],
+        stop_words: Iterable[str] = (),
+        frequency: dict[str, float] | None = None,
+    ) -> None:
         self._known = vocabulary | set(stop_words)
         self._sorted = sorted(vocabulary)
         self._choices = [w for w in self._sorted if len(w) >= self.MIN_LENGTH - 1]
+        self._frequency = frequency or {}
 
     def _starts_a_known_word(self, word: str) -> bool:
         i = bisect.bisect_left(self._sorted, word)
         return i < len(self._sorted) and self._sorted[i].startswith(word)
 
+    def _fix(self, lowered: str) -> str | None:
+        if (
+            len(lowered) < self.MIN_LENGTH
+            or lowered in self._known
+            or self._starts_a_known_word(lowered)
+        ):
+            return None
+        candidates = [
+            match
+            for match, _, _ in process.extract(
+                lowered, self._choices, scorer=OSA.distance, score_cutoff=1, limit=None
+            )
+        ]
+        if not candidates:
+            return None
+        letters = sorted(lowered)
+        return max(
+            candidates,
+            key=lambda c: (
+                c.startswith(lowered) or lowered.startswith(c),
+                sorted(c) == letters,
+                self._frequency.get(c, 0.0),
+                c,
+            ),
+        )
+
+    def corrections(self, query: str) -> list[tuple[str, str]]:
+        """Each (misspelled word, replacement) in the query, in order."""
+        out = []
+        for word in re.findall(r"\w+", query):
+            fixed = self._fix(word.lower())
+            if fixed is not None:
+                out.append((word, fixed))
+        return out
+
     def correct(self, query: str) -> str:
         def replace(match: re.Match[str]) -> str:
-            word = match.group(0)
-            lowered = word.lower()
-            if (
-                len(lowered) < self.MIN_LENGTH
-                or lowered in self._known
-                or self._starts_a_known_word(lowered)
-            ):
-                return word
-            best = process.extractOne(
-                lowered, self._choices, scorer=OSA.distance, score_cutoff=1
-            )
-            return best[0] if best else word
+            fixed = self._fix(match.group(0).lower())
+            return match.group(0) if fixed is None else fixed
 
         return re.sub(r"\w+", replace, query)
 
@@ -133,23 +201,52 @@ class _CodeTexts:
             self.texts.append(entry.description)
             self.texts.extend(entry.description_aliases)
         self.starts = np.array(starts, dtype=np.int64)
+        self.description_words = [content_words(d) for d in self.descriptions]
+        self.is_unspecified = [
+            "unspecified" in d.lower() or d.lower().endswith(" nos")
+            for d in self.descriptions
+        ]
         self.siblings: dict[str, list[dict[str, str]]] = defaultdict(list)
         for entry in kb.entries:
             self.siblings[entry.code[:3]].append(
                 {"code": entry.code, "description": entry.description}
             )
 
-    def rank(self, text_scores: np.ndarray, top_k: int) -> list[SearchResult]:
+    def rank(
+        self, text_scores: np.ndarray, top_k: int, query: str = ""
+    ) -> list[SearchResult]:
         if top_k <= 0 or not self.codes:
             return []
         best = np.maximum.reduceat(text_scores, self.starts)
         description_scores = text_scores[self.starts]
-        # Sort by best score, then by description score, both descending.
-        order = np.lexsort((description_scores, best))[::-1][:top_k]
+        top = float(best.max())
+        if top <= 0:
+            return []
+        # Codes within NEAR_TIE of the top score go first, in general-code order; the
+        # rest follow by best score, then description score.
+        leaders = np.flatnonzero(best >= top * (1 - NEAR_TIE))
+        query_words = content_words(query)
+        leaders_sorted = sorted(
+            leaders.tolist(),
+            key=lambda i: (
+                -len(self.description_words[i] - query_words - FILLER_WORDS),
+                bool(
+                    self.is_unspecified[i] and query_words <= self.description_words[i]
+                ),
+                description_scores[i],
+                best[i],
+            ),
+            reverse=True,
+        )
+        rest = np.ones(len(best), dtype=bool)
+        rest[leaders] = False
+        rest_idx = np.flatnonzero(rest & (best > 0))
+        rest_order = rest_idx[
+            np.lexsort((description_scores[rest_idx], best[rest_idx]))[::-1]
+        ]
+        order = [*leaders_sorted, *rest_order[: max(top_k - len(leaders_sorted), 0)]]
         results: list[SearchResult] = []
-        for idx in order:
-            if best[idx] <= 0:
-                break
+        for idx in order[:top_k]:
             start = self.starts[idx]
             end = (
                 self.starts[idx + 1] if idx + 1 < len(self.starts) else len(self.texts)
@@ -202,10 +299,14 @@ class TfidfRetriever:
             matrix = vectorizer.fit_transform(self._texts.texts)
         self._vectorizer = vectorizer
         self._matrix = matrix
-        vocabulary = vectorizer.vocabulary_
-        self._typos = TypoCorrector(
-            {term for term in vocabulary if " " not in term}, ENGLISH_STOP_WORDS
-        )
+        words = {t: i for t, i in vectorizer.vocabulary_.items() if " " not in t}
+        # A lower IDF means the word is in more texts.
+        frequency = {t: -float(vectorizer.idf_[i]) for t, i in words.items()}
+        self._typos = TypoCorrector(set(words), ENGLISH_STOP_WORDS, frequency)
+
+    def correct_query(self, query: str) -> str:
+        """The query with misspelled words replaced, as the search will run it."""
+        return self._typos.correct(query)
 
     @staticmethod
     def _new_vectorizer(vocabulary: dict[str, int] | None = None) -> TfidfVectorizer:
@@ -218,9 +319,10 @@ class TfidfRetriever:
 
     def search(self, query: str, top_k: int = 5) -> list[SearchResult]:
         """Return up to *top_k* codes by cosine score; codes scoring 0 are left out."""
-        query_vec = self._vectorizer.transform([self._typos.correct(query)])
+        corrected = self.correct_query(query)
+        query_vec = self._vectorizer.transform([corrected])
         text_scores: np.ndarray = linear_kernel(query_vec, self._matrix).ravel()
-        return self._texts.rank(text_scores, top_k)
+        return self._texts.rank(text_scores, top_k, corrected)
 
     def search_with_siblings(
         self, query: str, top_k: int = 5
@@ -271,12 +373,24 @@ class Bm25Retriever:
             model.index(tokens, show_progress=False)
         self._model = model
         self._vocabulary: set[str] = set(model.vocab_dict)
-        self._typos = TypoCorrector(self._vocabulary, ENGLISH_STOP_WORDS)
+        # Number of texts holding each word: the length of its column in the index
+        # (bm25s stores only each column's start, so the last one ends at the data's end).
+        starts = np.asarray(model.scores["indptr"])
+        ends = np.append(starts[1:], np.asarray(model.scores["data"]).size)
+        frequency = {
+            word: float(ends[i] - starts[i]) for word, i in model.vocab_dict.items()
+        }
+        self._typos = TypoCorrector(self._vocabulary, ENGLISH_STOP_WORDS, frequency)
+
+    def correct_query(self, query: str) -> str:
+        """The query with misspelled words replaced, as the search will run it."""
+        return self._typos.correct(query)
 
     def search(self, query: str, top_k: int = 5) -> list[SearchResult]:
         """Return up to *top_k* codes by BM25 score; codes scoring 0 are left out."""
+        corrected = self.correct_query(query)
         words = bm25s.tokenize(
-            [self._typos.correct(query)],
+            [corrected],
             token_pattern=TOKEN_PATTERN,
             stopwords=BM25_STOP_WORDS,
             return_ids=False,
@@ -286,7 +400,7 @@ class Bm25Retriever:
         if not known:
             return []
         text_scores = np.asarray(self._model.get_scores(known), dtype=np.float64)
-        return self._texts.rank(text_scores, top_k)
+        return self._texts.rank(text_scores, top_k, corrected)
 
     def search_with_siblings(
         self, query: str, top_k: int = 5

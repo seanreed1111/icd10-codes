@@ -13,6 +13,7 @@ from icd10_codes.retriever import (
     SearchResultWithSiblings,
     TfidfRetriever,
     TypoCorrector,
+    content_words,
 )
 
 # ---------------------------------------------------------------------------
@@ -323,3 +324,61 @@ def test_bm25_tells_with_from_without(tmp_path: Path) -> None:
     assert (
         bm25.search("alcoholic cirrhosis without ascites", top_k=1)[0].code == "K7030"
     )
+
+
+# ---------------------------------------------------------------------------
+# General code first, typo tie-breaks
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture()
+def asthma_kb(tmp_path: Path) -> KnowledgeBase:
+    path = tmp_path / "asthma.parquet"
+    pl.DataFrame(
+        {
+            "ICD10-CM-CODE": ["J45998", "J45909", "J4540"],
+            "description": [
+                "Other asthma",
+                "Unspecified asthma, uncomplicated",
+                "Moderate persistent asthma, uncomplicated",
+            ],
+            # The same alias on every code, as a category-level inclusion term gives.
+            "description_aliases": [["asthma"], ["asthma"], ["asthma"]],
+            "category_code": ["J45", "J45", "J45"],
+            "chapter": [10, 10, 10],
+        }
+    ).write_parquet(path)
+    return KnowledgeBase(path)
+
+
+@pytest.mark.parametrize("cls", [TfidfRetriever, Bm25Retriever], ids=["tfidf", "bm25"])
+def test_a_bare_phrase_finds_the_unspecified_code_first(
+    asthma_kb: KnowledgeBase, cls: type[TfidfRetriever] | type[Bm25Retriever]
+) -> None:
+    assert cls(asthma_kb).search("asthma", top_k=1)[0].code == "J45909"
+
+
+@pytest.mark.parametrize("cls", [TfidfRetriever, Bm25Retriever], ids=["tfidf", "bm25"])
+def test_a_detailed_phrase_still_finds_the_specific_code(
+    asthma_kb: KnowledgeBase, cls: type[TfidfRetriever] | type[Bm25Retriever]
+) -> None:
+    results = cls(asthma_kb).search("moderate persistent asthma", top_k=1)
+    assert results[0].code == "J4540"
+
+
+def test_content_words_drops_stop_words() -> None:
+    assert content_words("Asthma, with the 2 NOS") == frozenset({"asthma", "2", "nos"})
+
+
+def test_typo_tie_prefers_swapped_letters_then_common_words() -> None:
+    fixer = TypoCorrector(
+        {"throat", "thorax", "cough", "couch"}, frequency={"couch": 1.0}
+    )
+    assert fixer.correct("strep thorat") == "strep throat"  # same letters as "thorat"
+    assert fixer.correct("coughh") == "cough"  # one letter dropped
+    assert fixer.corrections("strep thorat") == [("thorat", "throat")]
+
+
+def test_correct_query_shows_what_the_search_runs(retriever: TfidfRetriever) -> None:
+    assert retriever.correct_query("cholrea") == "cholera"
+    assert retriever.correct_query("cholera") == "cholera"

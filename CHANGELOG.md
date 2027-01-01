@@ -4,6 +4,10 @@
 
 ### Added
 
+- General code first: among codes scoring within 5% of the best, the one whose description adds the fewest details the query didn't ask for goes first, then an "unspecified" code that holds every query word. Lay phrases' hit@1 goes from 0.482 to 0.575 (0.508 to 0.573 on the half not used to choose the rule); Index terms from 0.477 to 0.493
+- `icd10-search` says when it corrected a typo ("Searched for ... (corrected from ...)"), and `Retriever.correct_query` returns the corrected query
+- Typo fixes prefer the plural or singular form, then a word with the same letters, then the more common word, so "strep thorat" becomes "strep throat" rather than "strep thorax"
+
 - `Bm25Retriever` (bm25s 0.3.18), now the default search: hit@1 0.383 to 0.497 and hit@5 0.677 to 0.751 on the lookup benchmark (typo cases aside), 3 ms per query instead of about 40 ms. `ICD10_SEARCH_USES_TFIDF=true` switches back to TF-IDF
 - A `Retriever` Protocol that both retrievers implement, and `index_cache.load_retriever`, which saves the fitted index (no pickle) and reloads it until `codes-enriched.parquet` changes. `icd10-search` takes about 1.6 s instead of 4.4 s
 - Typo correction with rapidfuzz 4.0.1: a query word one edit from an index word is corrected. A new `typo` benchmark source (lay phrases with two letters swapped) goes from hit@1 0.087 to 0.482
@@ -26,6 +30,8 @@
 - Tests that every expected code in `tests/data/test_v1.json` exists in the committed release
 
 ### Changed
+
+- **Breaking:** the `Retriever` Protocol gains `correct_query`; result order changes for phrases whose top codes nearly tie
 
 - **Breaking:** `icd10-search` and `icd10-benchmark` use BM25 by default, so scores are BM25 scores (no upper bound) instead of cosine similarity (0 to 1), and result order changes. BM25 keeps "with", "without", "not", "no" and "nor" as words
 - **Breaking:** the benchmark's "All" row now includes the 195 `typo` cases, so it isn't comparable with earlier reports

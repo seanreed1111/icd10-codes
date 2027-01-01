@@ -75,7 +75,15 @@ def test_build_processed_output_loads_in_knowledge_base(tmp_path: Path) -> None:
     assert [e.code for e in kb.entries] == ["A000", "A001", "A009", "I10", "I110"]
     assert kb.entries[4].category == "I11"
     assert kb.entries[4].chapter == 9
+    assert kb.entries[3].description_aliases == ["high blood pressure"]
     assert pl.read_csv(processed / "categories.csv").height == 3
+
+
+def test_build_processed_leaves_out_held_out_terms(tmp_path: Path) -> None:
+    processed = tmp_path / "processed"
+    build_processed(RELEASE_DIR, processed, held_out={"high blood pressure"})
+    kb = KnowledgeBase(processed / "codes-enriched.parquet")
+    assert kb.entries[3].description_aliases == []
 
 
 def test_refresh_from_zips_with_changes(

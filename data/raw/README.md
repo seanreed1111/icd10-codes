@@ -6,7 +6,7 @@ Each folder here holds one CDC/NCHS ICD-10-CM release, under fixed file names, a
 |------|------------|
 | `codes.txt` | Every billable code and its description, one per line, as CDC publishes it |
 | `tabular.xml` | The tabular list: chapters, sections, three-character categories and their notes |
-| `index.xml` | The alphabetic index of terms (kept for synonym indexing; not read yet) |
+| `index.xml` | The Alphabetic Index of terms, the source of most synonyms in `description_aliases` |
 
 ## `2027/`
 
@@ -21,7 +21,7 @@ The tables built from these files are in `data/processed/2027/`:
 
 | File | Rows | Columns |
 |------|------|---------|
-| `codes-enriched.parquet` | 74,880 | `ICD10-CM-CODE`, `description`, `category_code`, `category_description`, `section`, `chapter` |
+| `codes-enriched.parquet` | 74,880 | `ICD10-CM-CODE`, `description`, `category_code`, `category_description`, `section`, `chapter`, `description_aliases` (list) |
 | `categories.csv` | 1,921 | `ICD10-CM-CODE`, `description`, `section`, `chapter` |
 | `sections.csv` | 297 | `section_range`, `chapter`, `description` |
 | `chapters.csv` | 22 | `chapter`, `description` |

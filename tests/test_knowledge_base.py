@@ -154,10 +154,10 @@ def test_roundtrip_specific_entry(saved_parquet: Path) -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_description_aliases_is_list_of_descriptions(kb: KnowledgeBase) -> None:
-    """Until synonyms are indexed, each code's only alias is its own description."""
+def test_description_aliases_default_to_empty(kb: KnowledgeBase) -> None:
+    """A table without an aliases column gives every code an empty alias list."""
     for entry in kb.entries:
-        assert entry.description_aliases == [entry.description]
+        assert entry.description_aliases == []
 
 
 def test_category_and_chapter_types(kb: KnowledgeBase) -> None:
@@ -166,21 +166,21 @@ def test_category_and_chapter_types(kb: KnowledgeBase) -> None:
         assert isinstance(entry.chapter, int)
 
 
-def test_load_parquet_with_string_aliases(tmp_path: Path) -> None:
-    """Parquet files written before aliases became a list still load, as one-item lists."""
-    path = tmp_path / "old.parquet"
+def test_aliases_round_trip_through_parquet(tmp_path: Path) -> None:
+    path = tmp_path / "kb.parquet"
     pl.DataFrame(
         {
-            "ICD10-CM-CODE": ["A000"],
-            "description": ["Cholera due to Vibrio cholerae 01, biovar cholerae"],
+            "ICD10-CM-CODE": ["I10"],
+            "description": ["Essential (primary) hypertension"],
             "description_aliases": [
-                "Cholera due to Vibrio cholerae 01, biovar cholerae"
+                ["high blood pressure", "Hypertension, hypertensive"]
             ],
-            "category_code": ["A00"],
-            "chapter": [1],
+            "category_code": ["I10"],
+            "chapter": [9],
         }
     ).write_parquet(path)
-    loaded = KnowledgeBase.load_from_parquet(path)
+    loaded = KnowledgeBase(path)
     assert loaded.entries[0].description_aliases == [
-        "Cholera due to Vibrio cholerae 01, biovar cholerae"
+        "high blood pressure",
+        "Hypertension, hypertensive",
     ]

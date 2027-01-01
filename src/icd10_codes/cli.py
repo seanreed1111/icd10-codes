@@ -24,6 +24,12 @@ def release_warning(release: Release, today: date) -> str | None:
     )
 
 
+def _echo_match(matched_text: str, description: str) -> None:
+    """Show which alias matched, when it wasn't the description itself."""
+    if matched_text != description:
+        typer.echo(f'    matched: "{matched_text}"')
+
+
 def _build_retriever() -> TfidfRetriever:
     typer.echo("Loading knowledge base…", err=True)
     kb = KnowledgeBase()
@@ -48,6 +54,7 @@ def search(
         for r in results:
             typer.echo(f"\n[{r.rank}] {r.code}  score={r.score}")
             typer.echo(f"    {r.description}")
+            _echo_match(r.matched_text, r.description)
             typer.echo(
                 f"    Category: {r.category_code}  ({len(r.siblings)} sibling(s))"
             )
@@ -59,6 +66,7 @@ def search(
         for r in results:
             typer.echo(f"\n[{r.rank}] {r.code}  score={r.score}")
             typer.echo(f"    {r.description}")
+            _echo_match(r.matched_text, r.description)
 
     if not results:
         typer.echo("No results found.", err=True)

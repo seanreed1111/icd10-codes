@@ -58,8 +58,6 @@ jobs:
   # can resolve scripts/convert_cot_symp_to_json.py.
   ty-pytest:
     runs-on: ubuntu-latest
-    env:
-      DEEPEVAL_TELEMETRY_OPT_OUT: "YES" # deepeval (dev group) loads as a pytest plugin
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

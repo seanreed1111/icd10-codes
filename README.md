@@ -42,6 +42,20 @@ $ uv run icd10-search "high blood pressure" -k 2
     matched: "High, blood pressure, borderline"
 ```
 
+Add `--guidance` (`-g`) to see each result's coding instructions from the tabular list: Excludes1 (never code together), Excludes2 (may code alongside), Code first, Code also, Use additional code, and what its 7th character means. Each note names the category or subcategory it comes from; chapter and section notes are not shown.
+
+```
+$ uv run icd10-search "type 2 diabetes" -k 1 -g
+
+[1] E119  score=0.6853
+    Type 2 diabetes mellitus without complications
+    Excludes1 (E11): diabetes mellitus due to underlying condition (E08.-)
+    ...
+    Excludes1 (E11): type 1 diabetes mellitus (E10.-)
+    Use additional code (E11): insulin (Z79.4)
+    ...
+```
+
 Example output with `--siblings`:
 
 ```
@@ -389,6 +403,8 @@ data/
   processed/2027/
     codes-enriched.parquet  # Joined output used by KnowledgeBase
     categories.csv, sections.csv, chapters.csv
+    coding-notes.parquet       # Excludes, code first/also, use additional code, per code
+    seventh-characters.parquet # 7th-character meanings and where each list applies
     changes.md           # Codes added, deleted and revised since April 1, 2026
   test-datasets/
     codiesp/                              # CodiEsp CLEF eHealth 2020 dev split
@@ -414,6 +430,7 @@ src/
     cdc_files.py         # Parse the codes .txt, tabular XML and Index XML; enrich; diff releases
     refresh.py           # `icd10-refresh-data`: download, unpack, rebuild processed data
     synonyms.py          # description_aliases from inclusion terms and the Alphabetic Index
+    guidance.py          # Coding notes and 7th-character meaning for a code (`icd10-search -g`)
     benchmark.py         # `icd10-benchmark`: hit@1, hit@5 and MRR for phrase to code
     codiesp.py           # CodiEsp dev split → gold codes per note (Parquet)
 tests/
@@ -427,6 +444,7 @@ tests/
   test_release_data.py   # Committed release data and benchmark cases: every code present
   test_benchmark.py      # Benchmark case files, Index sampling, scoring and report
   test_synonyms.py       # Inclusion terms, Index terms, "see" references, alias build
+  test_guidance.py       # Coding notes gathered from a code's category and subcategories
   data/
     test_v1.json         # Integration test cases (condition → expected_code)
     release/             # Tiny codes.txt, tabular.xml and index.xml fixtures

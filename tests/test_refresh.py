@@ -77,6 +77,8 @@ def test_build_processed_output_loads_in_knowledge_base(tmp_path: Path) -> None:
     assert kb.entries[4].chapter == 9
     assert kb.entries[3].description_aliases == ["high blood pressure"]
     assert pl.read_csv(processed / "categories.csv").height == 3
+    assert (processed / "coding-notes.parquet").is_file()
+    assert (processed / "seventh-characters.parquet").is_file()
 
 
 def test_build_processed_leaves_out_held_out_terms(tmp_path: Path) -> None:

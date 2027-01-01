@@ -4,6 +4,8 @@
 
 ### Added
 
+- `icd10-search --guidance` (`-g`) shows each result's Excludes1 and Excludes2 notes, code first, code also and use additional code notes, and the meaning of its 7th character, gathered from its category and subcategories (`guidance.py`). `icd10-refresh-data` writes them to `coding-notes.parquet` and `seventh-characters.parquet`
+
 - Search covers the CDC synonyms: `icd10-refresh-data` fills `description_aliases` from tabular inclusion terms, Alphabetic Index terms and "see" references (`synonyms.py`), leaving out the benchmark's held-out Index terms. Lay phrases now find their code first 47% of the time (was 25%), and in the top 5 72% (was 46%)
 - `SearchResult.matched_text` and a `matched:` line in `icd10-search` output show which alias matched
 - `cdc_files.read_index_entries` and `cdc_files.read_tabular_inclusion_terms`

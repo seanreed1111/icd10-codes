@@ -29,6 +29,7 @@ from icd10_codes.cdc_files import (
     diff_codes,
     enrich_codes,
     read_codes_txt,
+    read_tabular_notes,
     read_tabular_xml,
 )
 from icd10_codes.releases import RELEASES, Release
@@ -128,8 +129,11 @@ def build_processed(
         raw_dir / "tabular.xml", raw_dir / "index.xml", codes, held_out
     )
     enriched = enrich_codes(codes, categories).join(aliases, on=CODE_COLUMN, how="left")
+    notes, seventh_characters = read_tabular_notes(raw_dir / "tabular.xml")
     processed_dir.mkdir(parents=True, exist_ok=True)
     enriched.write_parquet(processed_dir / "codes-enriched.parquet")
+    notes.write_parquet(processed_dir / "coding-notes.parquet")
+    seventh_characters.write_parquet(processed_dir / "seventh-characters.parquet")
     categories.write_csv(processed_dir / "categories.csv")
     sections.write_csv(processed_dir / "sections.csv")
     chapters.write_csv(processed_dir / "chapters.csv")

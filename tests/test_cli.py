@@ -8,6 +8,7 @@ import pytest
 from typer.testing import CliRunner
 
 from icd10_codes.cli import app, release_warning
+from icd10_codes.guidance import GuidanceIndex
 from icd10_codes.knowledge_base import KnowledgeBase
 from icd10_codes.releases import RELEASES
 from icd10_codes.retriever import TfidfRetriever
@@ -237,3 +238,41 @@ class TestMatchedAlias:
     ) -> None:
         result = runner.invoke(app, ["shortness of breath", "-k", "1"])
         assert "matched:" not in result.output
+
+
+class TestGuidance:
+    @pytest.fixture()
+    def guided(
+        self, patched_retriever: TfidfRetriever, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        notes = pl.DataFrame(
+            {
+                "ICD10-CM-CODE": ["A00"],
+                "kind": ["excludes1"],
+                "note": ["something never coded with cholera (X00)"],
+            }
+        )
+        sevenths = pl.DataFrame(
+            schema={
+                "ICD10-CM-CODE": pl.String,
+                "character": pl.String,
+                "meaning": pl.String,
+            }
+        )
+        monkeypatch.setattr(
+            "icd10_codes.cli._load_guidance", lambda: GuidanceIndex(notes, sevenths)
+        )
+
+    def test_guidance_flag_prints_notes(self, guided: None) -> None:
+        result = runner.invoke(app, ["cholera", "-k", "1", "--guidance"])
+        assert (
+            "Excludes1 (A00): something never coded with cholera (X00)" in result.output
+        )
+
+    def test_short_flag_with_siblings(self, guided: None) -> None:
+        result = runner.invoke(app, ["cholera", "-k", "1", "-g", "-s"])
+        assert "Excludes1 (A00)" in result.output
+
+    def test_no_notes_without_the_flag(self, guided: None) -> None:
+        result = runner.invoke(app, ["cholera", "-k", "1"])
+        assert "Excludes1" not in result.output

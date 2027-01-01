@@ -4,6 +4,7 @@ from datetime import date
 
 import typer
 
+from icd10_codes.guidance import GuidanceIndex
 from icd10_codes.knowledge_base import KnowledgeBase
 from icd10_codes.releases import Release
 from icd10_codes.retriever import TfidfRetriever
@@ -30,6 +31,25 @@ def _echo_match(matched_text: str, description: str) -> None:
         typer.echo(f'    matched: "{matched_text}"')
 
 
+def _load_guidance() -> GuidanceIndex:
+    settings = Settings()
+    return GuidanceIndex.from_files(
+        settings.notes_path, settings.seventh_characters_path
+    )
+
+
+def _echo_guidance(guidance: GuidanceIndex | None, code: str) -> None:
+    """Print the code's 7th character and its coding notes, one per line."""
+    if guidance is None:
+        return
+    found = guidance.for_code(code)
+    if found.seventh_character is not None:
+        seventh = found.seventh_character
+        typer.echo(f"    7th character {seventh.character}: {seventh.meaning}")
+    for note in found.notes:
+        typer.echo(f"    {note.label} ({note.source}): {note.note}")
+
+
 def _build_retriever() -> TfidfRetriever:
     typer.echo("Loading knowledge base…", err=True)
     kb = KnowledgeBase()
@@ -43,11 +63,18 @@ def search(
     siblings: bool = typer.Option(
         False, "--siblings", "-s", help="Include sibling codes from the same category"
     ),
+    show_guidance: bool = typer.Option(
+        False,
+        "--guidance",
+        "-g",
+        help="Show each result's Excludes, code-first/also/additional notes and 7th character",
+    ),
 ) -> None:
     warning = release_warning(Settings().release_info, date.today())
     if warning:
         typer.echo(warning, err=True)
     retriever = _build_retriever()
+    guidance = _load_guidance() if show_guidance else None
 
     if siblings:
         results = retriever.search_with_siblings(query, top_k=top_k)
@@ -55,6 +82,7 @@ def search(
             typer.echo(f"\n[{r.rank}] {r.code}  score={r.score}")
             typer.echo(f"    {r.description}")
             _echo_match(r.matched_text, r.description)
+            _echo_guidance(guidance, r.code)
             typer.echo(
                 f"    Category: {r.category_code}  ({len(r.siblings)} sibling(s))"
             )
@@ -67,6 +95,7 @@ def search(
             typer.echo(f"\n[{r.rank}] {r.code}  score={r.score}")
             typer.echo(f"    {r.description}")
             _echo_match(r.matched_text, r.description)
+            _echo_guidance(guidance, r.code)
 
     if not results:
         typer.echo("No results found.", err=True)

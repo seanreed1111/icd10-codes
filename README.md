@@ -161,7 +161,9 @@ Search indexes one text per code description and per alias (about 340,000 texts 
 | `Bm25Retriever` | by default | BM25 with bm25s 0.3.18 (Lucene variant, k1=1.5, b=0.75) over single words. Stop words are the English list minus "with", "without", "not", "no" and "nor", which change a code's meaning ("with ascites" vs "without ascites") |
 | `TfidfRetriever` | `ICD10_SEARCH_USES_TFIDF=true` | TF-IDF over word 1- and 2-grams with English stop words, scored by cosine similarity (0 to 1) |
 
-Both keep single digits as words, so "type 1" and "type 2" differ. BM25 scores have no fixed upper bound; only their order matters. Codes that share no word with the query are left out, so a result list can be shorter than `top_k`.
+Both keep single digits as words, so "type 1" and "type 2" differ.
+
+**General code first:** codes scoring within 5% of the best are ordered so that a phrase with no detail gets the general code. First comes the code whose description adds the fewest words the query didn't ask for (words that say there is no detail, such as "unspecified", "NOS" and "without complications", don't count); then an "unspecified" code whose description holds every query word; then the description's own score. So "appendicitis" now finds K37 (unspecified appendicitis) first, while "moderate persistent asthma" still finds J45.40. BM25 scores have no fixed upper bound; only their order matters. Codes that share no word with the query are left out, so a result list can be shorter than `top_k`.
 
 **Aliases** come from the CDC files (`src/icd10_codes/synonyms.py`), built into `description_aliases` by `icd10-refresh-data`:
 
@@ -171,7 +173,13 @@ Both keep single digits as words, so "type 1" and "type 2" differ. BM25 scores h
 
 A term on a category or partial code (I25.1, H35.0-) goes to every billable code under it. The 300 Index terms held out for the lookup benchmark are left out.
 
-**Typos:** before searching, a query word the index doesn't know is replaced by an index word one edit away (a letter added, dropped or changed, or two neighbouring letters swapped), using rapidfuzz 4.0.1. Words under 5 letters, stop words and words that start an index word ("strep") are left alone.
+**Typos:** before searching, a query word the index doesn't know is replaced by an index word one edit away (a letter added, dropped or changed, or two neighbouring letters swapped), using rapidfuzz 4.0.1. Words under 5 letters, stop words and words that start an index word ("strep") are left alone. When several words are one edit away, it prefers the plural or singular form, then a word with the same letters (two letters swapped: "thorat" becomes "throat", not "thorax"), then the word found in more index texts. `icd10-search` says when it corrected the query:
+
+```
+$ uv run icd10-search "strep thorat" -k 1
+Searched for "strep throat" (corrected from "strep thorat")
+...
+```
 
 **Saved index:** the first search after a data change builds the index (about 7 s for BM25) and saves it to `data/processed/<release>/index/<retriever>/`: BM25 as bm25s's JSON and `.npy` files, TF-IDF as a sparse `.npz` matrix, a vocabulary JSON and IDF weights. Nothing is pickled. Later runs load it in about half a second. A `meta.json` records the SHA-256 of `codes-enriched.parquet` and the retriever version, and the index rebuilds when either changes (`src/icd10_codes/index_cache.py`). The folder is git-ignored.
 
@@ -247,19 +255,21 @@ uv run icd10-benchmark sample-index-terms   # re-pick the held-out Index terms (
 
 A fourth source, `typo`, is made on the fly: each lay phrase with two letters swapped in its longest word (195 phrases; phrases whose longest word is short or has a double letter there are skipped).
 
-Results on FY2027 as the search improved:
+Results on FY2027 as the search improved (hit@1 / hit@5 / MRR):
 
-| Cases | TF-IDF, descriptions only | + CDC synonyms | BM25 + synonyms + typo fixes (now) |
-|---|---|---|---|
-| All (without typo cases) | 0.307 / 0.503 / 0.391 | 0.383 / 0.677 / 0.505 | 0.497 / 0.751 / 0.603 |
-| index | 0.307 / 0.507 / 0.391 | 0.267 / 0.620 / 0.408 | 0.477 / 0.753 / 0.589 |
-| lay | 0.251 / 0.457 / 0.342 | 0.474 / 0.721 / 0.583 | 0.482 / 0.729 / 0.589 |
-| typo | | | 0.482 / 0.718 / 0.585 (0.087 / 0.226 without typo fixes) |
-| test_v1 | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 |
+| Cases | TF-IDF, descriptions only | + CDC synonyms | BM25 + typo fixes | + general code first (now) |
+|---|---|---|---|---|
+| All (without typo cases) | 0.307 / 0.503 / 0.391 | 0.383 / 0.677 / 0.505 | 0.497 / 0.751 / 0.603 | 0.547 / 0.760 / 0.635 |
+| index | 0.307 / 0.507 / 0.391 | 0.267 / 0.620 / 0.408 | 0.477 / 0.753 / 0.589 | 0.493 / 0.750 / 0.598 |
+| lay | 0.251 / 0.457 / 0.342 | 0.474 / 0.721 / 0.583 | 0.482 / 0.729 / 0.589 | 0.575 / 0.753 / 0.650 |
+| typo | | | 0.482 / 0.718 / 0.585 | 0.585 / 0.754 / 0.657 |
+| test_v1 | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 |
 
-Each cell is hit@1 / hit@5 / MRR. Reports: [`results/lookup_benchmark_20261230_144158.md`](results/lookup_benchmark_20261230_144158.md), [`results/lookup_benchmark_20261230_195916.md`](results/lookup_benchmark_20261230_195916.md), [`results/lookup_benchmark_20270101_011349.md`](results/lookup_benchmark_20270101_011349.md) (BM25) and [`results/lookup_benchmark_20270101_011344.md`](results/lookup_benchmark_20270101_011344.md) (TF-IDF with the same aliases and typo fixes). BM25 searches in about 3 ms per query against 41 ms for TF-IDF.
+Reports: [`results/lookup_benchmark_20261230_144158.md`](results/lookup_benchmark_20261230_144158.md), [`results/lookup_benchmark_20261230_195916.md`](results/lookup_benchmark_20261230_195916.md), [`results/lookup_benchmark_20270101_011349.md`](results/lookup_benchmark_20270101_011349.md) (BM25) and [`results/lookup_benchmark_20270101_043524.md`](results/lookup_benchmark_20270101_043524.md) (now). BM25 searches in about 3 ms per query against 41 ms for TF-IDF.
 
-BM25's gain is on specific codes, not on the word "unspecified": without the typo cases, hit@1 for the 196 cases that expect an "unspecified" code moves only from 0.367 (TF-IDF) to 0.372, while the 371 that expect a specific code rise from 0.396 to 0.563. Keeping "other" as a word lifts lay hit@1 to 0.54, but nearly all of that gain is on "unspecified" codes and it costs Index terms, so it isn't used.
+BM25's own gain was on specific codes: hit@1 for cases expecting a specific code rose from 0.396 to 0.563, while cases expecting an "unspecified" code stayed near 0.37. The general-code rule then lifts those "unspecified" cases to 0.495 on purpose, with specific codes at 0.574.
+
+**How the general-code rule was chosen:** I split the 247 lay phrases in half with a fixed seed (7), compared rules on one half only, and kept the rule that scored well there without lowering Index terms. On the held-out half, lay hit@1 went from 0.508 to 0.573 (hit@5 0.734 to 0.758). Index terms served as a guard, so they aren't a clean held-out set for this rule. The lay phrases and their answers were written without a clinical check, and some differ from the CDC Index's own default: the Index sends "appendicitis" to K37 and "pink eye" to H10.02-, while the lay file expects K35.80 and H10.30.
 
 The 20 `test_v1` cases are nearly the codes' own wording, so they score perfectly and say little; the lay and Index cases are the ones to watch. Anything that indexes Index terms as synonyms must leave out the held-out terms, or they leak into the search index and inflate the score.
 

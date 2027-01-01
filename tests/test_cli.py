@@ -276,3 +276,17 @@ class TestGuidance:
     def test_no_notes_without_the_flag(self, guided: None) -> None:
         result = runner.invoke(app, ["cholera", "-k", "1"])
         assert "Excludes1" not in result.output
+
+
+class TestTypoNotice:
+    def test_says_when_a_word_was_corrected(
+        self, patched_retriever: TfidfRetriever
+    ) -> None:
+        result = runner.invoke(app, ["cholrea", "-k", "1"])
+        assert 'Searched for "cholera" (corrected from "cholrea")' in result.output
+
+    def test_quiet_when_nothing_was_corrected(
+        self, patched_retriever: TfidfRetriever
+    ) -> None:
+        result = runner.invoke(app, ["cholera", "-k", "1"])
+        assert "corrected from" not in result.output

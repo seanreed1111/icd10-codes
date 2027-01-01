@@ -74,6 +74,9 @@ def search(
         typer.echo(warning, err=True)
     retriever = _build_retriever()
     guidance = _load_guidance() if show_guidance else None
+    corrected = retriever.correct_query(query)
+    if corrected != query:
+        typer.echo(f'Searched for "{corrected}" (corrected from "{query}")')
 
     if siblings:
         results = retriever.search_with_siblings(query, top_k=top_k)

@@ -15,9 +15,11 @@ from icd10_codes.benchmark import (
     evaluate,
     load_cases,
     load_test_v1,
+    make_typo,
     render_report,
     sample_index_cases,
     summarize,
+    typo_cases,
     write_cases,
 )
 from icd10_codes.cdc_files import CODE_COLUMN, read_index_terms
@@ -196,3 +198,19 @@ def test_cli_run_writes_a_report(
     reports = list(tmp_path.glob("lookup_benchmark_*.md"))
     assert len(reports) == 1
     assert "## By source" in reports[0].read_text()
+
+
+def test_make_typo_swaps_two_letters_in_the_longest_word() -> None:
+    assert make_typo("essential hypertension") == "essential hyperetnsion"
+    assert make_typo("high blood pressure") is None  # swapping "ss" changes nothing
+    assert make_typo("flu shot") is None  # no word of 6+ letters
+
+
+def test_typo_cases_keep_the_codes() -> None:
+    cases = typo_cases(
+        [
+            LookupCase("migraine", ("G43909",), "lay"),
+            LookupCase("gout", ("M109",), "lay"),
+        ]
+    )
+    assert cases == [LookupCase("migarine", ("G43909",), "typo")]

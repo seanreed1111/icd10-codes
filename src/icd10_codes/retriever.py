@@ -1,15 +1,41 @@
-"""TF-IDF cosine-similarity retriever for ICD-10-CM codes."""
+"""Retrievers for ICD-10-CM codes: BM25 (the default) and TF-IDF, behind one Protocol.
 
+Both index one text per code description and per alias (see synonyms.py). A code scores
+as its best-matching text, ties go to the code whose description matches better, and
+each result says which text matched.
+
+A fitted index can be saved to a folder and loaded back without pickle: TF-IDF as a
+sparse .npz matrix plus its vocabulary (JSON) and IDF weights (.npy), BM25 in bm25s's
+own format (JSON and .npy arrays). index_cache.py decides when to rebuild.
+"""
+
+import bisect
+import json
+import re
 from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass, field
+from pathlib import Path
+from typing import ClassVar, Protocol
 
+import bm25s
 import numpy as np
-from sklearn.feature_extraction.text import TfidfVectorizer
+import scipy.sparse
+from rapidfuzz import process
+from rapidfuzz.distance import OSA
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, TfidfVectorizer
 from sklearn.metrics.pairwise import (
     linear_kernel,  # same as cosine similarity when l2 normalized
 )
 
 from icd10_codes.knowledge_base import KnowledgeBase
+
+# Two or more word characters, or a single digit, so "type 1" and "type 2" differ.
+TOKEN_PATTERN = r"(?u)\b(?:\w\w+|\d)\b"
+# English stop words, minus the words that change an ICD-10-CM code's meaning
+# ("with ascites" vs "without ascites"). BM25 uses this list.
+MEANINGFUL_WORDS = frozenset({"with", "without", "not", "no", "nor"})
+BM25_STOP_WORDS = sorted(ENGLISH_STOP_WORDS - MEANINGFUL_WORDS)
 
 
 @dataclass
@@ -36,94 +62,114 @@ class SearchResultWithSiblings:
     siblings: list[dict[str, str]] = field(default_factory=list)
 
 
-class TfidfRetriever:
-    """Build a TF-IDF index over each code's description and aliases; search by cosine.
+class Retriever(Protocol):
+    """Anything that ranks codes for a phrase."""
 
-    A code scores as its best-matching text (description or alias); ties go to the code
-    whose description matches better.
+    name: ClassVar[str]
+
+    def search(self, query: str, top_k: int = 5) -> list[SearchResult]: ...
+
+    def search_with_siblings(
+        self, query: str, top_k: int = 5
+    ) -> list[SearchResultWithSiblings]: ...
+
+    def save(self, directory: Path) -> None: ...
+
+
+class TypoCorrector:
+    """Replace a misspelled query word with the index word one edit away.
+
+    A word is corrected only when all of these hold, so real words the index happens not
+    to contain are left alone:
+
+    - it has 5 or more letters and is neither an index word nor a stop word;
+    - it is not the start of an index word (so "strep" stays, not "step");
+    - an index word is one edit away (a letter added, dropped, changed, or two
+      neighbouring letters swapped: rapidfuzz's optimal string alignment distance).
+    """
+
+    MIN_LENGTH = 5
+
+    def __init__(self, vocabulary: set[str], stop_words: Iterable[str] = ()) -> None:
+        self._known = vocabulary | set(stop_words)
+        self._sorted = sorted(vocabulary)
+        self._choices = [w for w in self._sorted if len(w) >= self.MIN_LENGTH - 1]
+
+    def _starts_a_known_word(self, word: str) -> bool:
+        i = bisect.bisect_left(self._sorted, word)
+        return i < len(self._sorted) and self._sorted[i].startswith(word)
+
+    def correct(self, query: str) -> str:
+        def replace(match: re.Match[str]) -> str:
+            word = match.group(0)
+            lowered = word.lower()
+            if (
+                len(lowered) < self.MIN_LENGTH
+                or lowered in self._known
+                or self._starts_a_known_word(lowered)
+            ):
+                return word
+            best = process.extractOne(
+                lowered, self._choices, scorer=OSA.distance, score_cutoff=1
+            )
+            return best[0] if best else word
+
+        return re.sub(r"\w+", replace, query)
+
+
+class _CodeTexts:
+    """Each code's description and aliases as one flat list, grouped by code.
+
+    Code i owns texts[starts[i]:starts[i + 1]], and the first of them is its description.
     """
 
     def __init__(self, kb: KnowledgeBase) -> None:
-        self._kb = kb
-        self._codes: list[str] = [e.code for e in kb.entries]
-        self._descriptions: list[str] = [e.description for e in kb.entries]
-        # One text per description and alias, grouped by code: code i owns
-        # texts[starts[i]:starts[i + 1]], and the first of them is its description.
-        self._texts: list[str] = []
+        self.codes: list[str] = [e.code for e in kb.entries]
+        self.descriptions: list[str] = [e.description for e in kb.entries]
+        self.texts: list[str] = []
         starts: list[int] = []
         for entry in kb.entries:
-            starts.append(len(self._texts))
-            self._texts.append(entry.description)
-            self._texts.extend(entry.description_aliases)
-        self._starts = np.array(starts, dtype=np.int64)
-
-        # Pre-compute category → sibling map for search_with_siblings
-        self._category_siblings: dict[str, list[dict[str, str]]] = defaultdict(list)
+            starts.append(len(self.texts))
+            self.texts.append(entry.description)
+            self.texts.extend(entry.description_aliases)
+        self.starts = np.array(starts, dtype=np.int64)
+        self.siblings: dict[str, list[dict[str, str]]] = defaultdict(list)
         for entry in kb.entries:
-            cat = entry.code[:3]
-            self._category_siblings[cat].append(
+            self.siblings[entry.code[:3]].append(
                 {"code": entry.code, "description": entry.description}
             )
 
-        # Fit TF-IDF vectorizer on corpus
-        # token_pattern=r"(?u)\b(?:\w\w+|\d)\b"  matches either:
-        # - \w\w+ — two or more word characters (existing behavior)
-        # - \d — a single digit character
-
-        # So "type 1 diabetes" tokenizes as ["type", "1", "diabetes"],
-        # enabling the word-level bigrams "type 1" and "1 diabetes".
-        self._vectorizer = TfidfVectorizer(
-            ngram_range=(1, 2),
-            stop_words="english",
-            token_pattern=r"(?u)\b(?:\w\w+|\d)\b",
-        )
-        self._corpus_matrix = self._vectorizer.fit_transform(self._texts)
-
-    def search(self, query: str, top_k: int = 5) -> list[SearchResult]:
-        """Return the *top_k* codes most similar to *query* by cosine score.
-
-        Results are ordered by descending score. Entries with zero similarity
-        are excluded, so the returned list may be shorter than *top_k*.
-        """
-        if top_k <= 0 or not self._codes:
+    def rank(self, text_scores: np.ndarray, top_k: int) -> list[SearchResult]:
+        if top_k <= 0 or not self.codes:
             return []
-        query_vec = self._vectorizer.transform([query])
-        text_scores: np.ndarray = linear_kernel(query_vec, self._corpus_matrix).ravel()
-        best = np.maximum.reduceat(text_scores, self._starts)
-        description_scores = text_scores[self._starts]
+        best = np.maximum.reduceat(text_scores, self.starts)
+        description_scores = text_scores[self.starts]
         # Sort by best score, then by description score, both descending.
         order = np.lexsort((description_scores, best))[::-1][:top_k]
         results: list[SearchResult] = []
         for idx in order:
             if best[idx] <= 0:
                 break
-            start = self._starts[idx]
+            start = self.starts[idx]
             end = (
-                self._starts[idx + 1]
-                if idx + 1 < len(self._starts)
-                else len(self._texts)
+                self.starts[idx + 1] if idx + 1 < len(self.starts) else len(self.texts)
             )
             matched = start + int(np.argmax(text_scores[start:end]))
             results.append(
                 SearchResult(
                     rank=len(results) + 1,
-                    code=self._codes[idx],
-                    description=self._descriptions[idx],
+                    code=self.codes[idx],
+                    description=self.descriptions[idx],
                     score=round(float(best[idx]), 4),
-                    matched_text=self._texts[matched],
+                    matched_text=self.texts[matched],
                 )
             )
         return results
 
-    def search_with_siblings(
-        self, query: str, top_k: int = 5
+    def with_siblings(
+        self, results: list[SearchResult]
     ) -> list[SearchResultWithSiblings]:
-        """Like :meth:`search`, but each result includes sibling codes.
-
-        Siblings are all codes sharing the same 3-character category prefix,
-        so the nurse can confirm the correct specificity level.
-        """
-        base_results = self.search(query, top_k)
+        """Add every code sharing each result's 3-character category."""
         return [
             SearchResultWithSiblings(
                 rank=r.rank,
@@ -132,7 +178,126 @@ class TfidfRetriever:
                 score=r.score,
                 matched_text=r.matched_text,
                 category_code=r.code[:3],
-                siblings=self._category_siblings[r.code[:3]],
+                siblings=self.siblings[r.code[:3]],
             )
-            for r in base_results
+            for r in results
         ]
+
+
+class TfidfRetriever:
+    """TF-IDF over word 1- and 2-grams (English stop words removed), scored by cosine."""
+
+    name: ClassVar[str] = "tfidf"
+
+    def __init__(
+        self,
+        kb: KnowledgeBase,
+        *,
+        vectorizer: TfidfVectorizer | None = None,
+        matrix: scipy.sparse.csr_matrix | None = None,
+    ) -> None:
+        self._texts = _CodeTexts(kb)
+        if vectorizer is None or matrix is None:
+            vectorizer = self._new_vectorizer()
+            matrix = vectorizer.fit_transform(self._texts.texts)
+        self._vectorizer = vectorizer
+        self._matrix = matrix
+        vocabulary = vectorizer.vocabulary_
+        self._typos = TypoCorrector(
+            {term for term in vocabulary if " " not in term}, ENGLISH_STOP_WORDS
+        )
+
+    @staticmethod
+    def _new_vectorizer(vocabulary: dict[str, int] | None = None) -> TfidfVectorizer:
+        return TfidfVectorizer(
+            ngram_range=(1, 2),
+            stop_words="english",
+            token_pattern=TOKEN_PATTERN,
+            vocabulary=vocabulary,
+        )
+
+    def search(self, query: str, top_k: int = 5) -> list[SearchResult]:
+        """Return up to *top_k* codes by cosine score; codes scoring 0 are left out."""
+        query_vec = self._vectorizer.transform([self._typos.correct(query)])
+        text_scores: np.ndarray = linear_kernel(query_vec, self._matrix).ravel()
+        return self._texts.rank(text_scores, top_k)
+
+    def search_with_siblings(
+        self, query: str, top_k: int = 5
+    ) -> list[SearchResultWithSiblings]:
+        return self._texts.with_siblings(self.search(query, top_k))
+
+    def save(self, directory: Path) -> None:
+        directory.mkdir(parents=True, exist_ok=True)
+        scipy.sparse.save_npz(directory / "matrix.npz", self._matrix)
+        vocabulary = {term: int(i) for term, i in self._vectorizer.vocabulary_.items()}
+        (directory / "vocabulary.json").write_text(
+            json.dumps(vocabulary), encoding="utf-8"
+        )
+        np.save(directory / "idf.npy", self._vectorizer.idf_, allow_pickle=False)
+
+    @classmethod
+    def load(cls, directory: Path, kb: KnowledgeBase) -> "TfidfRetriever":
+        vocabulary = json.loads(
+            (directory / "vocabulary.json").read_text(encoding="utf-8")
+        )
+        vectorizer = cls._new_vectorizer(vocabulary)
+        vectorizer.idf_ = np.load(directory / "idf.npy", allow_pickle=False)
+        matrix = scipy.sparse.load_npz(directory / "matrix.npz").tocsr()
+        return cls(kb, vectorizer=vectorizer, matrix=matrix)
+
+
+class Bm25Retriever:
+    """BM25 (Lucene variant, k1=1.5, b=0.75) over single words, with bm25s.
+
+    Stop words are the English list minus with, without, not, no and nor, which change
+    a code's meaning.
+    """
+
+    name: ClassVar[str] = "bm25"
+    K1 = 1.5
+    B = 0.75
+
+    def __init__(self, kb: KnowledgeBase, *, model: bm25s.BM25 | None = None) -> None:
+        self._texts = _CodeTexts(kb)
+        if model is None:
+            tokens = bm25s.tokenize(
+                self._texts.texts,
+                token_pattern=TOKEN_PATTERN,
+                stopwords=BM25_STOP_WORDS,
+                show_progress=False,
+            )
+            model = bm25s.BM25(k1=self.K1, b=self.B, method="lucene")
+            model.index(tokens, show_progress=False)
+        self._model = model
+        self._vocabulary: set[str] = set(model.vocab_dict)
+        self._typos = TypoCorrector(self._vocabulary, ENGLISH_STOP_WORDS)
+
+    def search(self, query: str, top_k: int = 5) -> list[SearchResult]:
+        """Return up to *top_k* codes by BM25 score; codes scoring 0 are left out."""
+        words = bm25s.tokenize(
+            [self._typos.correct(query)],
+            token_pattern=TOKEN_PATTERN,
+            stopwords=BM25_STOP_WORDS,
+            return_ids=False,
+            show_progress=False,
+        )[0]
+        known = [w for w in words if w in self._vocabulary]
+        if not known:
+            return []
+        text_scores = np.asarray(self._model.get_scores(known), dtype=np.float64)
+        return self._texts.rank(text_scores, top_k)
+
+    def search_with_siblings(
+        self, query: str, top_k: int = 5
+    ) -> list[SearchResultWithSiblings]:
+        return self._texts.with_siblings(self.search(query, top_k))
+
+    def save(self, directory: Path) -> None:
+        directory.mkdir(parents=True, exist_ok=True)
+        self._model.save(str(directory), allow_pickle=False)
+
+    @classmethod
+    def load(cls, directory: Path, kb: KnowledgeBase) -> "Bm25Retriever":
+        model = bm25s.BM25.load(str(directory), allow_pickle=False)
+        return cls(kb, model=model)

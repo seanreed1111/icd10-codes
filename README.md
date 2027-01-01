@@ -7,7 +7,7 @@ A tool for looking up ICD-10-CM diagnosis codes by natural-language condition de
 After running `uv sync` and building the enriched dataset (see [Setup](#setup) and [Usage](#usage) below), search from the terminal:
 
 ```bash
-# Basic search — returns top 5 matches ranked by cosine similarity
+# Basic search — returns the top 5 matches, ranked by BM25 score
 uv run icd10-search "type 2 diabetes with hyperglycemia"
 
 # Limit results
@@ -33,13 +33,13 @@ Everyday wording works too, because the search also covers the CDC's synonyms. W
 ```
 $ uv run icd10-search "high blood pressure" -k 2
 
-[1] I10  score=1.0
+[1] I10  score=8.0655
     Essential (primary) hypertension
     matched: "high blood pressure"
 
-[2] R030  score=0.7797
+[2] R030  score=7.3124
     Elevated blood-pressure reading, without diagnosis of hypertension
-    matched: "High, blood pressure, borderline"
+    matched: "Blood, pressure, high, borderline"
 ```
 
 Add `--guidance` (`-g`) to see each result's coding instructions from the tabular list: Excludes1 (never code together), Excludes2 (may code alongside), Code first, Code also, Use additional code, and what its 7th character means. Each note names the category or subcategory it comes from; chapter and section notes are not shown.
@@ -47,7 +47,7 @@ Add `--guidance` (`-g`) to see each result's coding instructions from the tabula
 ```
 $ uv run icd10-search "type 2 diabetes" -k 1 -g
 
-[1] E119  score=0.6853
+[1] E119  score=6.322
     Type 2 diabetes mellitus without complications
     Excludes1 (E11): diabetes mellitus due to underlying condition (E08.-)
     ...
@@ -59,9 +59,9 @@ $ uv run icd10-search "type 2 diabetes" -k 1 -g
 Example output with `--siblings`:
 
 ```
-[1] E1165  score=0.7821
+[1] E1165  score=9.9687
     Type 2 diabetes mellitus with hyperglycemia
-    Category: E11  (9 sibling(s))
+    Category: E11  (87 sibling(s))
       > E1165  Type 2 diabetes mellitus with hyperglycemia
         E1100  Type 2 diabetes mellitus with hyperosmolarity without nonketotic ...
         E1110  Type 2 diabetes mellitus with ketoacidosis without coma
@@ -86,6 +86,7 @@ Which release the tool uses is a setting, not a file name:
 | `ICD10_DATA_DIR` | `data/` in the repo | Folder holding `raw/<release>/` and `processed/<release>/` |
 | `ICD10_BENCHMARK_DIR` | `benchmarks/lookup/` in the repo | Lookup benchmark case files |
 | `ICD10_RESULTS_DIR` | `results/` in the repo | Where `icd10-benchmark` writes its reports |
+| `ICD10_SEARCH_USES_TFIDF` | `false` | `true` searches with TF-IDF instead of BM25 |
 
 Set them in the environment or in a `.env` file. `icd10-search` prints a warning when the release in use is past its effective dates.
 
@@ -149,11 +150,18 @@ kb.save(Path("data/processed/kb.parquet"))
 kb2 = KnowledgeBase.load_from_parquet(Path("data/processed/kb.parquet"))
 ```
 
-### 3. Search with TF-IDF
+### 3. Search
 
 #### How it works
 
-`TfidfRetriever` (`src/icd10_codes/retriever.py`) fits a **TF-IDF vectorizer** over every code's description and its aliases (about 340,000 texts for 74,880 codes) at construction time and answers queries with **cosine similarity**. A code scores as its best-matching text, and ties go to the code whose description matches better, so each code appears once.
+Search indexes one text per code description and per alias (about 340,000 texts for 74,880 codes). A code scores as its best-matching text, ties go to the code whose description matches better, and each result says which text matched. Two retrievers share that behaviour behind the `Retriever` Protocol in `src/icd10_codes/retriever.py`:
+
+| Retriever | Used when | How it scores |
+|---|---|---|
+| `Bm25Retriever` | by default | BM25 with bm25s 0.3.18 (Lucene variant, k1=1.5, b=0.75) over single words. Stop words are the English list minus "with", "without", "not", "no" and "nor", which change a code's meaning ("with ascites" vs "without ascites") |
+| `TfidfRetriever` | `ICD10_SEARCH_USES_TFIDF=true` | TF-IDF over word 1- and 2-grams with English stop words, scored by cosine similarity (0 to 1) |
+
+Both keep single digits as words, so "type 1" and "type 2" differ. BM25 scores have no fixed upper bound; only their order matters. Codes that share no word with the query are left out, so a result list can be shorter than `top_k`.
 
 **Aliases** come from the CDC files (`src/icd10_codes/synonyms.py`), built into `description_aliases` by `icd10-refresh-data`:
 
@@ -163,21 +171,9 @@ kb2 = KnowledgeBase.load_from_parquet(Path("data/processed/kb.parquet"))
 
 A term on a category or partial code (I25.1, H35.0-) goes to every billable code under it. The 300 Index terms held out for the lookup benchmark are left out.
 
-**Vectorizer configuration:**
+**Typos:** before searching, a query word the index doesn't know is replaced by an index word one edit away (a letter added, dropped or changed, or two neighbouring letters swapped), using rapidfuzz 4.0.1. Words under 5 letters, stop words and words that start an index word ("strep") are left alone.
 
-| Setting | Value | Reason |
-|---|---|---|
-| `ngram_range` | `(1, 2)` | Captures both single words and two-word phrases (e.g. "type 1", "ketoacidosis without") |
-| `stop_words` | `"english"` | Removes common words (the, with, of…) that add noise |
-| `token_pattern` | `r"(?u)\b(?:\w\w+\|\d)\b"` | Includes single digits so "type 1" and "type 2" tokenize differently |
-
-At query time the query string is vectorized with the same fitted vocabulary and scored against every document using `linear_kernel` (equivalent to cosine similarity on L2-normalised vectors). Results with a score of exactly zero are dropped — only codes that share at least one token with the query are returned.
-
-**Scoring and ranking:**
-
-- Scores range from `0.0` (no overlap) to `1.0` (identical text).
-- Results are ordered by descending score; `rank` starts at 1.
-- The returned list may be shorter than `top_k` if fewer than `top_k` codes have a non-zero score.
+**Saved index:** the first search after a data change builds the index (about 7 s for BM25) and saves it to `data/processed/<release>/index/<retriever>/`: BM25 as bm25s's JSON and `.npy` files, TF-IDF as a sparse `.npz` matrix, a vocabulary JSON and IDF weights. Nothing is pickled. Later runs load it in about half a second. A `meta.json` records the SHA-256 of `codes-enriched.parquet` and the retriever version, and the index rebuilds when either changes (`src/icd10_codes/index_cache.py`). The folder is git-ignored.
 
 #### Return types
 
@@ -205,11 +201,9 @@ class SearchResultWithSiblings:
 #### Usage
 
 ```python
-from icd10_codes.knowledge_base import KnowledgeBase
-from icd10_codes.retriever import TfidfRetriever
+from icd10_codes.index_cache import load_retriever
 
-kb = KnowledgeBase()
-retriever = TfidfRetriever(kb)
+retriever = load_retriever()  # BM25, or TF-IDF with ICD10_SEARCH_USES_TFIDF=true
 
 # Basic search — returns ranked SearchResult objects
 results = retriever.search("type 2 diabetes with hyperglycemia", top_k=5)
@@ -251,16 +245,21 @@ uv run icd10-benchmark run -k 20        # search the top 20 instead
 uv run icd10-benchmark sample-index-terms   # re-pick the held-out Index terms (after a new release)
 ```
 
-Results for the TF-IDF retriever on FY2027, before and after indexing the CDC synonyms ([`results/lookup_benchmark_20261230_144158.md`](results/lookup_benchmark_20261230_144158.md), [`results/lookup_benchmark_20261230_195916.md`](results/lookup_benchmark_20261230_195916.md)):
+A fourth source, `typo`, is made on the fly: each lay phrase with two letters swapped in its longest word (195 phrases; phrases whose longest word is short or has a double letter there are skipped).
 
-| Cases | n | hit@1 before | hit@1 after | hit@5 before | hit@5 after | MRR before | MRR after |
-|---|---|---|---|---|---|---|---|
-| All | 567 | 0.307 | 0.383 | 0.503 | 0.677 | 0.391 | 0.505 |
-| index | 300 | 0.307 | 0.267 | 0.507 | 0.620 | 0.391 | 0.408 |
-| lay | 247 | 0.251 | 0.474 | 0.457 | 0.721 | 0.342 | 0.583 |
-| test_v1 | 20 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
+Results on FY2027 as the search improved:
 
-Held-out Index terms lose some first places to sibling codes that now carry very similar Index wording (with and without ascites, for example); the English stop-word list drops "with" and "without", so the ranker can't tell those apart. Plan task 8 (better rankers) is the place to fix that.
+| Cases | TF-IDF, descriptions only | + CDC synonyms | BM25 + synonyms + typo fixes (now) |
+|---|---|---|---|
+| All (without typo cases) | 0.307 / 0.503 / 0.391 | 0.383 / 0.677 / 0.505 | 0.497 / 0.751 / 0.603 |
+| index | 0.307 / 0.507 / 0.391 | 0.267 / 0.620 / 0.408 | 0.477 / 0.753 / 0.589 |
+| lay | 0.251 / 0.457 / 0.342 | 0.474 / 0.721 / 0.583 | 0.482 / 0.729 / 0.589 |
+| typo | | | 0.482 / 0.718 / 0.585 (0.087 / 0.226 without typo fixes) |
+| test_v1 | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 |
+
+Each cell is hit@1 / hit@5 / MRR. Reports: [`results/lookup_benchmark_20261230_144158.md`](results/lookup_benchmark_20261230_144158.md), [`results/lookup_benchmark_20261230_195916.md`](results/lookup_benchmark_20261230_195916.md), [`results/lookup_benchmark_20270101_011349.md`](results/lookup_benchmark_20270101_011349.md) (BM25) and [`results/lookup_benchmark_20270101_011344.md`](results/lookup_benchmark_20270101_011344.md) (TF-IDF with the same aliases and typo fixes). BM25 searches in about 3 ms per query against 41 ms for TF-IDF.
+
+BM25's gain is on specific codes, not on the word "unspecified": without the typo cases, hit@1 for the 196 cases that expect an "unspecified" code moves only from 0.367 (TF-IDF) to 0.372, while the 371 that expect a specific code rise from 0.396 to 0.563. Keeping "other" as a word lifts lay hit@1 to 0.54, but nearly all of that gain is on "unspecified" codes and it costs Index terms, so it isn't used.
 
 The 20 `test_v1` cases are nearly the codes' own wording, so they score perfectly and say little; the lay and Index cases are the ones to watch. Anything that indexes Index terms as synonyms must leave out the held-out terms, or they leak into the search index and inflate the score.
 
@@ -356,7 +355,8 @@ The test suite covers:
 | File | What it tests |
 |------|---------------|
 | `tests/test_knowledge_base.py` | `KnowledgeBase` CSV load, `save()` / `load_from_parquet()` round-trip, entry integrity |
-| `tests/test_retriever.py` | `TfidfRetriever.search()` ranking, scoring, edge cases; `search_with_siblings()` sibling correctness; integration tests against `tests/data/test_v1.json` |
+| `tests/test_retriever.py` | Both retrievers: ranking, edge cases, aliases, typos, with/without, save and load; `search_with_siblings()`; integration tests against `tests/data/test_v1.json` |
+| `tests/test_index_cache.py` | Saved index: built once, reused, rebuilt when the data or the index breaks |
 | `tests/test_cli.py` | CLI output format, `--top-k` / `-k` flag, `--siblings` / `-s` flag, no-results message |
 | `tests/test_parse_codiesp.py` | CodiEsp gold-label Parquet save / load round-trip |
 
@@ -424,7 +424,8 @@ src/
   icd10_codes/           # the installable package
     cli.py               # Typer CLI behind `icd10-search`: --top-k and --siblings flags
     knowledge_base.py    # KnowledgeBase and the ICD10Code dataclass
-    retriever.py         # TfidfRetriever, SearchResult, SearchResultWithSiblings
+    retriever.py         # Retriever Protocol, Bm25Retriever, TfidfRetriever, typo correction
+    index_cache.py       # load_retriever: build once, save, reload until the data changes
     settings.py          # ICD10_* settings: release, data, benchmark and results folders (pydantic-settings)
     releases.py          # Known releases: effective dates and CMS download URLs
     cdc_files.py         # Parse the codes .txt, tabular XML and Index XML; enrich; diff releases

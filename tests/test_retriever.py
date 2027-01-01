@@ -7,7 +7,13 @@ import polars as pl
 import pytest
 
 from icd10_codes.knowledge_base import KnowledgeBase
-from icd10_codes.retriever import SearchResult, SearchResultWithSiblings, TfidfRetriever
+from icd10_codes.retriever import (
+    Bm25Retriever,
+    SearchResult,
+    SearchResultWithSiblings,
+    TfidfRetriever,
+    TypoCorrector,
+)
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -51,9 +57,9 @@ def kb(sample_csv: Path) -> KnowledgeBase:
     return KnowledgeBase(sample_csv)
 
 
-@pytest.fixture()
-def retriever(kb: KnowledgeBase) -> TfidfRetriever:
-    return TfidfRetriever(kb)
+@pytest.fixture(params=[TfidfRetriever, Bm25Retriever], ids=["tfidf", "bm25"])
+def retriever(kb: KnowledgeBase, request: pytest.FixtureRequest) -> TfidfRetriever:
+    return request.param(kb)
 
 
 # ---------------------------------------------------------------------------
@@ -111,7 +117,7 @@ class TestSearch:
         self, retriever: TfidfRetriever
     ) -> None:
         results = retriever.search("disease", top_k=100_000)
-        assert len(results) <= len(retriever._descriptions)
+        assert len(results) <= len(SAMPLE_ROWS)
 
     def test_diabetes_query(self, retriever: TfidfRetriever) -> None:
         results = retriever.search("diabetes")
@@ -174,11 +180,13 @@ class TestSearchWithSiblings:
 # ---------------------------------------------------------------------------
 
 
-@pytest.fixture(scope="session")
-def full_retriever() -> TfidfRetriever:
-    """Build retriever from the real processed data (slow, cached per session)."""
+@pytest.fixture(
+    scope="module", params=[TfidfRetriever, Bm25Retriever], ids=["tfidf", "bm25"]
+)
+def full_retriever(request: pytest.FixtureRequest) -> TfidfRetriever:
+    """Build each retriever from the real processed data (slow, once per module)."""
     kb = KnowledgeBase()  # the release Settings picks (ICD10_RELEASE, default 2027)
-    return TfidfRetriever(kb)
+    return request.param(kb)
 
 
 @pytest.fixture()
@@ -261,3 +269,57 @@ def test_a_code_is_listed_once_however_many_texts_match(tmp_path: Path) -> None:
         r.code for r in TfidfRetriever(KnowledgeBase(path)).search("asthma", top_k=5)
     ]
     assert codes == ["J45909"]
+
+
+# ---------------------------------------------------------------------------
+# Typo correction, saving and loading, with/without
+# ---------------------------------------------------------------------------
+
+
+def test_typo_corrector_fixes_one_edit_and_leaves_the_rest() -> None:
+    fixer = TypoCorrector(
+        {"hypertension", "streptococcal", "fibroid", "cholera"}, {"back"}
+    )
+    assert fixer.correct("hyperetnsion") == "hypertension"  # two letters swapped
+    assert fixer.correct("fibroids") == "fibroid"
+    assert fixer.correct("strep throat") == "strep throat"  # starts an index word
+    assert fixer.correct("back pain") == "back pain"  # stop word; "pain" is too short
+    assert fixer.correct("xylophone") == "xylophone"  # nothing one edit away
+
+
+def test_typo_correction_finds_the_code(retriever: TfidfRetriever) -> None:
+    results = retriever.search("cholrea unspecified", top_k=1)
+    assert results[0].code == "A009"
+
+
+@pytest.mark.parametrize("cls", [TfidfRetriever, Bm25Retriever], ids=["tfidf", "bm25"])
+def test_saved_index_loads_back_with_the_same_results(
+    kb: KnowledgeBase, tmp_path: Path, cls: type[TfidfRetriever] | type[Bm25Retriever]
+) -> None:
+    built = cls(kb)
+    built.save(tmp_path / cls.name)
+    loaded = cls.load(tmp_path / cls.name, kb)
+    for query in ["cholera", "type 2 diabetes hyperglycemia", "heart disease"]:
+        assert loaded.search(query, top_k=5) == built.search(query, top_k=5)
+    assert not list((tmp_path / cls.name).glob("*.pkl"))
+
+
+def test_bm25_tells_with_from_without(tmp_path: Path) -> None:
+    path = tmp_path / "ascites.parquet"
+    pl.DataFrame(
+        {
+            "ICD10-CM-CODE": ["K7030", "K7031"],
+            "description": [
+                "Alcoholic cirrhosis of liver without ascites",
+                "Alcoholic cirrhosis of liver with ascites",
+            ],
+            "description_aliases": [[], []],
+            "category_code": ["K70", "K70"],
+            "chapter": [11, 11],
+        }
+    ).write_parquet(path)
+    bm25 = Bm25Retriever(KnowledgeBase(path))
+    assert bm25.search("alcoholic cirrhosis with ascites", top_k=1)[0].code == "K7031"
+    assert (
+        bm25.search("alcoholic cirrhosis without ascites", top_k=1)[0].code == "K7030"
+    )

@@ -4,6 +4,7 @@ ICD10_RELEASE picks the code-set release (a key of releases.RELEASES, such as "2
 ICD10_DATA_DIR points at the data folder; it defaults to data/ in the repository.
 ICD10_BENCHMARK_DIR holds the lookup benchmark's cases (benchmarks/lookup/ by default), and
 ICD10_RESULTS_DIR is where reports go (results/ by default).
+ICD10_SEARCH_USES_TFIDF switches search from BM25 (the default, false) to TF-IDF (true).
 """
 
 from pathlib import Path
@@ -27,6 +28,7 @@ class Settings(BaseSettings):
     data_dir: Path = PROJECT_ROOT / "data"
     benchmark_dir: Path = PROJECT_ROOT / "benchmarks" / "lookup"
     results_dir: Path = PROJECT_ROOT / "results"
+    search_uses_tfidf: bool = False  # True: TF-IDF instead of BM25 (the default)
 
     @field_validator("release")
     @classmethod
@@ -64,3 +66,8 @@ class Settings(BaseSettings):
     def seventh_characters_path(self) -> Path:
         """7th-character meanings and where each list is defined (Parquet)."""
         return self.processed_dir / "seventh-characters.parquet"
+
+    @property
+    def index_dir(self) -> Path:
+        """Saved search indexes, one folder per retriever (rebuilt when stale)."""
+        return self.processed_dir / "index"

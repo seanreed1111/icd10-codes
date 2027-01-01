@@ -116,13 +116,20 @@ def test_read_index_entries_keeps_codes_and_see_references(
     files: tuple[Path, Path],
 ) -> None:
     entries = read_index_entries(files[1])
-    assert entries.rows() == [
+    assert entries.drop("lookup").rows() == [
         ("Hypertension, hypertensive", "I10", None),
         ("Hypertension, hypertensive, heart", "I11", None),
         ("HBP", None, "Hypertension, hypertensive"),
         ("Hyperpiesia", None, "condition"),
         ("Essential hypertension", "I10", None),
     ]
+
+
+def test_read_index_entries_lookup_cuts_the_main_term_to_its_first_part(
+    files: tuple[Path, Path],
+) -> None:
+    lookups = read_index_entries(files[1])["lookup"].to_list()
+    assert lookups[:2] == ["Hypertension", "Hypertension, heart"]
 
 
 def test_resolve_see_references_follows_exact_targets_only(

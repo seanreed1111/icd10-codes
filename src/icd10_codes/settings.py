@@ -71,3 +71,8 @@ class Settings(BaseSettings):
     def index_dir(self) -> Path:
         """Saved search indexes, one folder per retriever (rebuilt when stale)."""
         return self.processed_dir / "index"
+
+    @property
+    def index_defaults_path(self) -> Path:
+        """The CDC Index's default code for each term's words (Parquet)."""
+        return self.processed_dir / "index-defaults.parquet"

@@ -165,6 +165,8 @@ Both keep single digits as words, so "type 1" and "type 2" differ.
 
 **General code first:** codes scoring within 5% of the best are ordered so that a phrase with no detail gets the general code. First comes the code whose description adds the fewest words the query didn't ask for (words that say there is no detail, such as "unspecified", "NOS" and "without complications", don't count); then an "unspecified" code whose description holds every query word; then the description's own score. So "appendicitis" now finds K37 (unspecified appendicitis) first, while "moderate persistent asthma" still finds J45.40. BM25 scores have no fixed upper bound; only their order matters. Codes that share no word with the query are left out, so a result list can be shorter than `top_k`.
 
+**CDC Index default first:** coders look a term up in the CDC Alphabetic Index and take the code it gives, so search does too (`src/icd10_codes/index_defaults.py`). When a query's words match an Index term exactly (ignoring case, commas, word order, a plural "s" and joining words like "of"), that term's code goes first and the rest keep their order. "asthma" finds J45.909 (the Index's "Asthma, asthmatic"), "appendicitis" K37, "cholelithiasis" K80.20 (by following "see Calculus, gallbladder"), "pink eye" H10.029. A main term is also matched by its first word ("Asthma" for "Asthma, asthmatic"); "see" references are followed up to three steps; a partial code becomes its one "unspecified" billable child (H10.02- gives H10.029), and a term whose code has no single such child is skipped, as is a key that leads to two codes. `icd10-refresh-data` writes the map (72,089 keys) to `index-defaults.parquet`, leaving out the benchmark's held-out Index terms. The result's `matched:` line says "(CDC Index default)". Terms with no code of their own, such as "Gallstone" or "Sore, throat", give no default.
+
 **Aliases** come from the CDC files (`src/icd10_codes/synonyms.py`), built into `description_aliases` by `icd10-refresh-data`:
 
 - tabular inclusion terms, such as "high blood pressure" under I10;
@@ -366,6 +368,7 @@ The test suite covers:
 |------|---------------|
 | `tests/test_knowledge_base.py` | `KnowledgeBase` CSV load, `save()` / `load_from_parquet()` round-trip, entry integrity |
 | `tests/test_retriever.py` | Both retrievers: ranking, edge cases, aliases, typos, with/without, save and load; `search_with_siblings()`; integration tests against `tests/data/test_v1.json` |
+| `tests/test_index_defaults.py` | Index default codes: term keys, "see" references, partial codes, ambiguous and held-out terms; the default goes first in search |
 | `tests/test_index_cache.py` | Saved index: built once, reused, rebuilt when the data or the index breaks |
 | `tests/test_cli.py` | CLI output format, `--top-k` / `-k` flag, `--siblings` / `-s` flag, no-results message |
 | `tests/test_parse_codiesp.py` | CodiEsp gold-label Parquet save / load round-trip |
@@ -414,6 +417,7 @@ data/
     codes-enriched.parquet  # Joined output used by KnowledgeBase
     categories.csv, sections.csv, chapters.csv
     coding-notes.parquet       # Excludes, code first/also, use additional code, per code
+    index-defaults.parquet     # The CDC Index's default code for each term's words
     seventh-characters.parquet # 7th-character meanings and where each list applies
     changes.md           # Codes added, deleted and revised since April 1, 2026
   test-datasets/
@@ -441,6 +445,7 @@ src/
     cdc_files.py         # Parse the codes .txt, tabular XML and Index XML; enrich; diff releases
     refresh.py           # `icd10-refresh-data`: download, unpack, rebuild processed data
     synonyms.py          # description_aliases from inclusion terms and the Alphabetic Index
+    index_defaults.py    # The Alphabetic Index's default code per term, put first in search
     guidance.py          # Coding notes and 7th-character meaning for a code (`icd10-search -g`)
     benchmark.py         # `icd10-benchmark`: hit@1, hit@5 and MRR for phrase to code
     codiesp.py           # CodiEsp dev split → gold codes per note (Parquet)

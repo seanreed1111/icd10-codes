@@ -8,6 +8,7 @@ import pytest
 
 from icd10_codes.cdc_files import CODE_COLUMN, read_codes_txt
 from icd10_codes.guidance import GuidanceIndex
+from icd10_codes.index_defaults import term_key
 from icd10_codes.settings import Settings
 
 TEST_CASES = Path(__file__).parent / "data" / "test_v1.json"
@@ -74,6 +75,20 @@ def test_held_out_index_terms_are_not_aliases(
     }
     leaked = held_out & aliases
     assert not leaked, f"held-out benchmark terms in the aliases: {sorted(leaked)[:5]}"
+
+
+def test_held_out_index_terms_have_no_index_default(settings: Settings) -> None:
+    held_out = {
+        term_key(json.loads(line)["phrase"])
+        for line in (settings.benchmark_dir / "index-terms-heldout.jsonl")
+        .read_text()
+        .splitlines()
+    }
+    keys = set(pl.read_parquet(settings.index_defaults_path)["key"])
+    leaked = held_out & keys
+    assert not leaked, (
+        f"held-out benchmark terms in the Index defaults: {sorted(leaked)[:5]}"
+    )
 
 
 def test_coding_notes_cover_a_known_code(settings: Settings) -> None:

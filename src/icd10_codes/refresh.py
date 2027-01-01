@@ -32,6 +32,7 @@ from icd10_codes.cdc_files import (
     read_tabular_notes,
     read_tabular_xml,
 )
+from icd10_codes.index_defaults import build_index_defaults
 from icd10_codes.releases import RELEASES, Release
 from icd10_codes.settings import Settings
 from icd10_codes.synonyms import HELD_OUT_FILE, build_aliases, load_held_out_terms
@@ -133,6 +134,9 @@ def build_processed(
     processed_dir.mkdir(parents=True, exist_ok=True)
     enriched.write_parquet(processed_dir / "codes-enriched.parquet")
     notes.write_parquet(processed_dir / "coding-notes.parquet")
+    build_index_defaults(raw_dir / "index.xml", codes, held_out).write_parquet(
+        processed_dir / "index-defaults.parquet"
+    )
     seventh_characters.write_parquet(processed_dir / "seventh-characters.parquet")
     categories.write_csv(processed_dir / "categories.csv")
     sections.write_csv(processed_dir / "sections.csv")

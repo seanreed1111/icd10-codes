@@ -91,6 +91,22 @@ def test_held_out_index_terms_have_no_index_default(settings: Settings) -> None:
     )
 
 
+def test_family_history_codes_are_in_the_release(
+    settings: Settings, enriched: pl.DataFrame
+) -> None:
+    table = pl.read_parquet(settings.family_history_path)
+    codes = set(enriched[CODE_COLUMN])
+    assert set(table[CODE_COLUMN]) <= codes
+    assert set(table["family_history_code"]) <= codes
+    assert set(table["family_history_code"].str.slice(0, 3)) == {
+        "Z80",
+        "Z81",
+        "Z82",
+        "Z83",
+        "Z84",
+    }
+
+
 def test_coding_notes_cover_a_known_code(settings: Settings) -> None:
     found = GuidanceIndex.from_files(
         settings.notes_path, settings.seventh_characters_path

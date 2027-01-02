@@ -14,7 +14,7 @@ import json
 import re
 from collections import defaultdict
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import ClassVar, Protocol
 
@@ -132,6 +132,16 @@ CONTEXT_WORDS = frozenset(
         "trimester",
     }
 )
+# Codes for a cancer that spread from elsewhere, or for a history of a condition rather
+# than the condition itself, need a word that says so, by how their description starts:
+# "kidney cancer" is C64.9, not "Family history of malignant neoplasm of kidney".
+DESCRIPTION_START_WORDS: dict[str, frozenset[str]] = {
+    "secondary malignant": frozenset(
+        {"metastases", "metastasis", "metastatic", "secondary", "spread"}
+    ),
+    "family history": frozenset({"family", "familial"}),
+    "personal history": frozenset({"history", "hx", "past", "personal", "previous"}),
+}
 CONTEXT_PENALTY = 0.8
 NEGATORS = frozenset({"without", "no", "not", "nor"})
 _LIST_JOINERS = frozenset({"or", "and"})
@@ -209,11 +219,29 @@ class Retriever(Protocol):
     def save(self, directory: Path) -> None: ...
 
 
-class TypoCorrector:
-    """Replace a misspelled query word with the index word one edit away.
+_HYPHENATED = re.compile(r"(?<![\w-])([^\W\d_]{2,})-([^\W\d_]{2,})(?![\w-])")
 
-    A word is corrected only when all of these hold, so real words the index happens not
-    to contain are left alone:
+
+def hyphenated_spellings(texts: Iterable[str]) -> dict[str, str]:
+    """Words the texts write with a hyphen, by their spelling without one.
+
+    "Pre-eclampsia" gives {"preeclampsia": "pre-eclampsia"}.
+    """
+    found: dict[str, str] = {}
+    for text in texts:
+        if "-" in text:
+            for first, second in _HYPHENATED.findall(text.lower()):
+                found.setdefault(first + second, f"{first}-{second}")
+    return found
+
+
+class TypoCorrector:
+    """Replace a query word the index doesn't know with the word it was meant to be.
+
+    A word the index spells with a hyphen gets that spelling ("preeclampsia" becomes
+    "pre-eclampsia"). Otherwise a misspelled word is replaced with the index word one edit
+    away, but only when all of these hold, so real words the index happens not to contain
+    are left alone:
 
     - it has 5 or more letters and is neither an index word nor a stop word;
     - it is not the start of an index word (so "strep" stays, not "step");
@@ -233,17 +261,21 @@ class TypoCorrector:
         vocabulary: set[str],
         stop_words: Iterable[str] = (),
         frequency: dict[str, float] | None = None,
+        hyphenated: dict[str, str] | None = None,
     ) -> None:
         self._known = vocabulary | set(stop_words)
         self._sorted = sorted(vocabulary)
         self._choices = [w for w in self._sorted if len(w) >= self.MIN_LENGTH - 1]
         self._frequency = frequency or {}
+        self._hyphenated = hyphenated or {}
 
     def _starts_a_known_word(self, word: str) -> bool:
         i = bisect.bisect_left(self._sorted, word)
         return i < len(self._sorted) and self._sorted[i].startswith(word)
 
     def _fix(self, lowered: str) -> str | None:
+        if lowered not in self._known and lowered in self._hyphenated:
+            return self._hyphenated[lowered]
         if (
             len(lowered) < self.MIN_LENGTH
             or lowered in self._known
@@ -279,11 +311,54 @@ class TypoCorrector:
         return out
 
     def correct(self, query: str) -> str:
-        def replace(match: re.Match[str]) -> str:
+        def fix(match: re.Match[str]) -> str:
             fixed = self._fix(match.group(0).lower())
             return match.group(0) if fixed is None else fixed
 
-        return re.sub(r"\w+", replace, query)
+        return re.sub(r"\w+", fix, query)
+
+
+class CodeBook:
+    """Each code's description and the codes in its category, for building results."""
+
+    def __init__(self, kb: KnowledgeBase) -> None:
+        self.descriptions = {e.code: e.description for e in kb.entries}
+        self.siblings: dict[str, list[dict[str, str]]] = defaultdict(list)
+        for e in kb.entries:
+            self.siblings[e.code[:3]].append(
+                {"code": e.code, "description": e.description}
+            )
+
+    def put_first(
+        self, results: list[SearchResult], code: str, matched_text: str, top_k: int
+    ) -> list[SearchResult]:
+        """The results with this code moved (or added) to the front, top_k at most."""
+        first = SearchResult(
+            rank=1,
+            code=code,
+            description=self.descriptions[code],
+            score=results[0].score if results else 0.0,
+            matched_text=matched_text,
+        )
+        rest = [r for r in results if r.code != code][: top_k - 1]
+        return [first, *(replace(r, rank=i) for i, r in enumerate(rest, start=2))]
+
+    def with_siblings(
+        self, results: list[SearchResult]
+    ) -> list[SearchResultWithSiblings]:
+        """Add every code sharing each result's 3-character category."""
+        return [
+            SearchResultWithSiblings(
+                rank=r.rank,
+                code=r.code,
+                description=r.description,
+                score=r.score,
+                matched_text=r.matched_text,
+                category_code=r.code[:3],
+                siblings=self.siblings[r.code[:3]],
+            )
+            for r in results
+        ]
 
 
 class _CodeTexts:
@@ -302,6 +377,7 @@ class _CodeTexts:
             self.texts.append(entry.description)
             self.texts.extend(entry.description_aliases)
         self.starts = np.array(starts, dtype=np.int64)
+        self.hyphenated = hyphenated_spellings(self.texts)
         self.description_words = [content_words(d) for d in self.descriptions]
         self.is_unspecified = [
             "unspecified" in d.lower() or d.lower().endswith(" nos")
@@ -332,11 +408,12 @@ class _CodeTexts:
         self.open_fracture = np.array(
             ["open fracture" in d.lower() for d in self.descriptions], dtype=bool
         )
-        self.siblings: dict[str, list[dict[str, str]]] = defaultdict(list)
-        for entry in kb.entries:
-            self.siblings[entry.code[:3]].append(
-                {"code": entry.code, "description": entry.description}
-            )
+        lowered = [d.lower() for d in self.descriptions]
+        self.needs_start_words = {
+            words: np.array([d.startswith(start) for d in lowered], dtype=bool)
+            for start, words in DESCRIPTION_START_WORDS.items()
+        }
+        self.with_siblings = CodeBook(kb).with_siblings
 
     def rank(
         self, text_scores: np.ndarray, top_k: int, query: str = ""
@@ -351,6 +428,9 @@ class _CodeTexts:
             best = np.where(self.later_encounter, best * CONTEXT_PENALTY, best)
         if not query_words & OPEN_FRACTURE_WORDS:
             best = np.where(self.open_fracture, best * CONTEXT_PENALTY, best)
+        for words, flagged in self.needs_start_words.items():
+            if not query_words & words:
+                best = np.where(flagged, best * CONTEXT_PENALTY, best)
         # A description that says "without" a word the query asks for (or "with" one it
         # rules out) contradicts it: "cholelithiasis with cholecystitis" should not find
         # "Calculus of gallbladder without cholecystitis" first.
@@ -413,23 +493,6 @@ class _CodeTexts:
             )
         return results
 
-    def with_siblings(
-        self, results: list[SearchResult]
-    ) -> list[SearchResultWithSiblings]:
-        """Add every code sharing each result's 3-character category."""
-        return [
-            SearchResultWithSiblings(
-                rank=r.rank,
-                code=r.code,
-                description=r.description,
-                score=r.score,
-                matched_text=r.matched_text,
-                category_code=r.code[:3],
-                siblings=self.siblings[r.code[:3]],
-            )
-            for r in results
-        ]
-
 
 class TfidfRetriever:
     """TF-IDF over word 1- and 2-grams (English stop words removed), scored by cosine."""
@@ -452,7 +515,9 @@ class TfidfRetriever:
         words = {t: i for t, i in vectorizer.vocabulary_.items() if " " not in t}
         # A lower IDF means the word is in more texts.
         frequency = {t: -float(vectorizer.idf_[i]) for t, i in words.items()}
-        self._typos = TypoCorrector(set(words), ENGLISH_STOP_WORDS, frequency)
+        self._typos = TypoCorrector(
+            set(words), ENGLISH_STOP_WORDS, frequency, self._texts.hyphenated
+        )
 
     def correct_query(self, query: str) -> str:
         """The query with misspelled words replaced, as the search will run it."""
@@ -530,7 +595,9 @@ class Bm25Retriever:
         frequency = {
             word: float(ends[i] - starts[i]) for word, i in model.vocab_dict.items()
         }
-        self._typos = TypoCorrector(self._vocabulary, ENGLISH_STOP_WORDS, frequency)
+        self._typos = TypoCorrector(
+            self._vocabulary, ENGLISH_STOP_WORDS, frequency, self._texts.hyphenated
+        )
 
     def correct_query(self, query: str) -> str:
         """The query with misspelled words replaced, as the search will run it."""

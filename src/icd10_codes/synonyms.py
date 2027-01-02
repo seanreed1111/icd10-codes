@@ -6,7 +6,7 @@ those into a description_aliases list per billable code:
 
 - tabular inclusion terms (the <includes> and <inclusionTerm> notes);
 - Index terms that name a code, as "Main term, subterm";
-- Index terms that only say "see" another term take that term's codes.
+- Index terms that only say "see" or "see also" another term take that term's codes.
 
 A term on a category or partial code (I25.1, H35.0-) goes to every billable code under it.
 Index terms held out for the lookup benchmark are left out, so they can't leak into the
@@ -24,6 +24,7 @@ from icd10_codes.cdc_files import (
     read_index_entries,
     read_tabular_inclusion_terms,
 )
+from icd10_codes.lay_terms import rewrite_lay_terms
 
 HELD_OUT_FILE = "index-terms-heldout.jsonl"
 
@@ -56,7 +57,7 @@ def _expander(billable: list[str]):
 
 
 def resolve_see_references(entries: pl.DataFrame) -> pl.DataFrame:
-    """Give each "see" term the codes of the term it points to, when that term has one.
+    """Give each "see" or "see also" term with no code the codes of the term it names.
 
     Matching is on the full term text, ignoring case ("see Pain, abdominal" takes the
     codes of the term "Pain, abdominal"). Generic targets such as "condition" match
@@ -66,9 +67,9 @@ def resolve_see_references(entries: pl.DataFrame) -> pl.DataFrame:
     by_text = coded.select(
         pl.col("term").str.to_lowercase().alias("target"), CODE_COLUMN
     )
-    refs = entries.filter(pl.col(CODE_COLUMN).is_null() & pl.col("see").is_not_null())
+    refs = entries.filter(pl.col(CODE_COLUMN).is_null())
     resolved = refs.select(
-        "term", pl.col("see").str.to_lowercase().alias("target")
+        "term", pl.coalesce("see", "see_also").str.to_lowercase().alias("target")
     ).join(by_text, on="target", how="inner")
     return pl.concat(
         [coded.select("term", CODE_COLUMN), resolved.select("term", CODE_COLUMN)]
@@ -97,15 +98,20 @@ def build_aliases(
     aliases: dict[str, list[str]] = {}
     seen: set[tuple[str, str]] = set()
     for term, code in terms.iter_rows():
-        lowered = term.lower()
-        if lowered in held_out:
+        if term.lower() in held_out:
             continue
-        for billable in expand(code):
-            key = (billable, lowered)
-            if key in seen or lowered == descriptions[billable].lower():
+        # Search rewrites everyday words in the query, so an alias that holds one is also
+        # kept in the rewritten form: "Cancer, breast" and "malignant neoplasm, breast".
+        for alias in dict.fromkeys((term, rewrite_lay_terms(term))):
+            lowered = alias.lower()
+            if lowered in held_out:
                 continue
-            seen.add(key)
-            aliases.setdefault(billable, []).append(term)
+            for billable in expand(code):
+                key = (billable, lowered)
+                if key in seen or lowered == descriptions[billable].lower():
+                    continue
+                seen.add(key)
+                aliases.setdefault(billable, []).append(alias)
     return pl.DataFrame(
         {
             CODE_COLUMN: codes[CODE_COLUMN],

@@ -4,6 +4,12 @@
 
 ### Added
 
+- Index references are followed to their code whatever form of a word they use (`index_references.py`): "heart attack" finds I21.9, "broken hip" S72.009A, "flat feet" M21.40 and "bedsore" L89.90. A partial code now becomes the billable code under it that adds no detail, with the initial encounter and a closed fracture as the default. `index-defaults.parquet` grows from 204,614 to 340,154 keys (3.3 to 4.9 MB)
+- "Family history of X" looks up X and gives the family-history code whose "Conditions classifiable to ..." range in the tabular list holds it (`family_history.py`, new `family-history.parquet`): "family history of hypertension" finds Z82.49 instead of Z80.6, leukemia
+- A word the code set hyphenates is found without its hyphen: "preeclampsia" finds O14.90 instead of nothing
+- "cancer", "skin cancer", "metastatic cancer" and "morning sickness" in the everyday word list (87 entries); secondary-cancer and history codes need a word that says so. Aliases that hold a listed word are also indexed rewritten
+- Lookup benchmark: everyday phrases 0.802 to 0.866 hit@1, held-out Index terms 0.500 unchanged. Five of the fixed phrases are benchmark phrases; the README lists fairer checks
+
 - A Streamlit 1.69.0 demo page, `demo/streamlit_app.py` (`uv run --group demo streamlit run demo/streamlit_app.py`): search a phrase, see each code with what matched, its coding notes and its category's other codes, under a notice that it is a demo and not medical coding advice. Streamlit is in a new `demo` dependency group; CI type-checks `demo/` and `tests/test_demo.py` drives the page headless
 
 - Everyday words and abbreviations: 84 entries in `lay_terms.py` ("COPD", "gallstones", "strep throat", "sore throat", "heart attack") are rewritten into the code set's words before search, after typo fixes. "COPD" now finds J44.9 and "gallstones" K80.20. The everyday score rises from 0.696 to 0.802, but the list's author had seen those phrases, so that rise is not a fair measure
@@ -45,6 +51,8 @@
 - Tests that every expected code in `tests/data/test_v1.json` exists in the committed release
 
 ### Changed
+
+- **Breaking:** the first result changes for many everyday queries. `index_cache.load_retriever` returns a `FamilyHistoryRetriever` around a `DefaultFirstRetriever` around a `LayTermRetriever` (the last two swapped places), and needs a `family-history.parquet` for family-history queries: run `icd10-refresh-data` for any release built earlier. `read_index_entries` has new `see_also` and `titles` columns and returns terms that have only a "see also". The list entry "family history of heart attack" is gone, since the new rule covers it
 
 - **Breaking:** result order changes for queries without a pregnancy, newborn, later-encounter or open-fracture word, and where a code contradicts the query's with/without. `index_cache.load_retriever` always returns a `LayTermRetriever` (wrapping `DefaultFirstRetriever` when the release has Index defaults), so `isinstance(load_retriever(), Bm25Retriever)` is false; use `.name`. `correct_query` now returns the rewritten query ("COPD" gives "chronic obstructive pulmonary disease")
 

@@ -172,9 +172,10 @@ def read_index_entries(path: Path) -> pl.DataFrame:
     with the main term cut to its first comma-separated part (see main_term_name), the form
     "see" references use: the main term "Calculus, calculous, calculi" with subterm
     "gallbladder" has lookup "Calculus, gallbladder". Codes lose their dot and any trailing
-    "-" (partial codes such as H35.0- stay partial). "See" sends a coder to another term; "see also" only suggests one,
-    though some terms have nothing else ("Flat, foot" says "see also Deformity, limb, flat
-    foot").
+    "-" (partial codes such as H35.0- stay partial), and a term that gives a subcategory
+    ("Earache", H92.0) has that as its code. "See" sends a coder to another term; "see
+    also" only suggests one, though some terms have nothing else ("Flat, foot" says "see
+    also Deformity, limb, flat foot").
     """
     root = ET.parse(path).getroot()
     rows: list[
@@ -186,16 +187,15 @@ def read_index_entries(path: Path) -> pl.DataFrame:
         mods = [*path_mods, *(m for m in _modifiers(term) if m not in path_mods)]
         text = ", ".join(t for t in titles if t)
         lookup = ", ".join(t for t in [main_term_name(titles[0]), *titles[1:]] if t)
-        code = term.find("code")
+        # A few terms give a whole subcategory or category instead of a code: "Earache"
+        # has <subcat>H92.0</subcat>.
+        codes = (term.findtext(tag) for tag in ("code", "subcat", "seecat"))
+        code = next((c for c in codes if c), None)
         see, see_also = (
             " ".join((term.findtext(tag) or "").split()) or None
             for tag in ("see", "seeAlso")
         )
-        code_text = (
-            code.text.strip().replace(".", "").rstrip("-")
-            if code is not None and code.text
-            else None
-        )
+        code_text = code.strip().replace(".", "").rstrip("-") if code else None
         if code_text or see or see_also:
             rows.append((text, code_text, see, see_also, lookup, titles, mods))
         for child in term.findall("term"):

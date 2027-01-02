@@ -30,6 +30,7 @@ import typer
 from icd10_codes.cdc_files import CODE_COLUMN, read_index_terms
 from icd10_codes.index_cache import load_retriever
 from icd10_codes.knowledge_base import KnowledgeBase
+from icd10_codes.retriever import Match
 from icd10_codes.settings import PROJECT_ROOT, Settings
 from icd10_codes.synonyms import HELD_OUT_FILE as INDEX_FILE
 
@@ -58,6 +59,7 @@ class CaseResult:
     )  # 1-based rank of the first right code in the top k, None if absent
     top_code: str | None
     top_description: str | None
+    answered: bool  # the search calls its first result a good match
     expects_unspecified: bool  # a right code's description says "unspecified"
 
 
@@ -69,18 +71,17 @@ class Metrics:
     mrr: float
 
 
-class Hit(Protocol):
+class Hit(Match, Protocol):
     @property
     def code(self) -> str: ...
-
-    @property
-    def description(self) -> str: ...
 
 
 class Searcher(Protocol):
     """Anything that ranks codes for a phrase; every retriever.Retriever qualifies."""
 
     def search(self, query: str, top_k: int = ...) -> Sequence[Hit]: ...
+
+    def is_good_match(self, query: str, top: Match) -> bool: ...
 
 
 def load_cases(path: Path, source: str) -> list[LookupCase]:
@@ -193,6 +194,7 @@ def evaluate(
                 rank=rank,
                 top_code=hits[0].code if hits else None,
                 top_description=hits[0].description if hits else None,
+                answered=bool(hits) and searcher.is_good_match(case.phrase, hits[0]),
                 expects_unspecified=any(
                     "unspecified" in descriptions.get(code, "").lower()
                     for code in case.codes
@@ -212,6 +214,21 @@ def summarize(results: Sequence[CaseResult]) -> Metrics:
         hit_at_5=sum(r.rank is not None and r.rank <= 5 for r in results) / n,
         mrr=sum(1 / r.rank for r in results if r.rank is not None) / n,
     )
+
+
+def _answer_row(label: str, results: Sequence[CaseResult]) -> str:
+    """Right and wrong first results, shown or replaced by "no good match"."""
+    found = [r for r in results if r.top_code is not None]
+    counts = [
+        sum((r.rank == 1) == right and r.answered == answered for r in found)
+        for right, answered in (
+            (True, True),
+            (True, False),
+            (False, True),
+            (False, False),
+        )
+    ]
+    return f"| {label} | " + " | ".join(map(str, counts)) + " |"
 
 
 def _row(label: str, m: Metrics) -> str:
@@ -261,6 +278,15 @@ def render_report(
             _row(s, summarize([r for r in results if r.case.source == s]))
             for s in sources
         ),
+        "",
+        "## No good match",
+        "",
+        'How many first results `icd10-search` shows, and how many it replaces with "no good match".',
+        "",
+        "| Cases | Right, shown | Right, hidden | Wrong, shown | Wrong, hidden |",
+        "|---|---|---|---|---|",
+        _answer_row("All", results),
+        *(_answer_row(s, [r for r in results if r.case.source == s]) for s in sources),
         "",
         "## By the kind of code expected",
         "",

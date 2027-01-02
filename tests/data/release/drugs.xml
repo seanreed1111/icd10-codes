@@ -15,6 +15,16 @@
       </term>
     </mainTerm>
     <mainTerm>
+      <title>Spider<nemod>(bite) (venom)</nemod></title>
+      <cell col="2">T63.391</cell>
+    </mainTerm>
+    <mainTerm>
+      <title>Venom, venomous<nemod>(bite) (sting)</nemod></title>
+      <cell col="2">--</cell>
+      <term level="1"><title>scorpion</title><cell col="2">T63.2X1</cell></term>
+      <term level="1"><title>spider</title><cell col="2">T63.301</cell></term>
+    </mainTerm>
+    <mainTerm>
       <title>Hospital-only drug</title>
       <cell col="2">--</cell>
       <cell col="6">T50.905</cell>

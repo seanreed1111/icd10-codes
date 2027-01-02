@@ -23,6 +23,7 @@ from icd10_codes.benchmark import (
     write_cases,
 )
 from icd10_codes.cdc_files import CODE_COLUMN, read_index_terms
+from icd10_codes.retriever import Match
 
 INDEX_XML = """<?xml version="1.0" encoding="utf-8"?>
 <ICD10CM.index>
@@ -66,6 +67,10 @@ class FakeHit:
     code: str
     description: str
 
+    @property
+    def matched_text(self) -> str:
+        return self.description
+
 
 class FakeSearcher:
     def __init__(self, answers: dict[str, list[str]]) -> None:
@@ -73,6 +78,9 @@ class FakeSearcher:
 
     def search(self, query: str, top_k: int = 5) -> list[FakeHit]:
         return [FakeHit(c, f"desc {c}") for c in self._answers.get(query, [])][:top_k]
+
+    def is_good_match(self, query: str, top: Match) -> bool:
+        return not query.startswith("missing")
 
 
 def test_read_index_terms(tmp_path: Path) -> None:
@@ -165,6 +173,7 @@ def test_evaluate_and_summarize() -> None:
     results = evaluate(searcher, cases, descriptions, top_k=10)
     assert [r.rank for r in results] == [1, 2, None]
     assert [r.expects_unspecified for r in results] == [True, False, False]
+    assert [r.answered for r in results] == [True, True, False]
     metrics = summarize(results)
     assert metrics.cases == 3
     assert metrics.hit_at_1 == pytest.approx(1 / 3)
@@ -187,6 +196,27 @@ def test_render_report_lists_sources_and_misses() -> None:
     assert "| All | 2 | 0.500 | 0.500 | 0.500 |" in report
     assert "| lay | 1 | 1.000 | 1.000 | 1.000 |" in report
     assert "| missing | D | >10 | (nothing) |" in report
+
+
+def test_report_counts_first_results_replaced_by_no_good_match() -> None:
+    cases = [
+        LookupCase("right", ("A",), "lay"),
+        LookupCase("missing but right", ("A",), "lay"),
+        LookupCase("wrong", ("A",), "lay"),
+        LookupCase("missing", ("A",), "lay"),
+        LookupCase("nothing", ("A",), "lay"),
+    ]
+    hits = {"right": ["A"], "missing but right": ["A"], "wrong": ["X"]}
+    searcher = FakeSearcher({**hits, "missing": ["X"]})
+    report = render_report(
+        evaluate(searcher, cases, {}),
+        release_label="FY2027",
+        kb_size=1,
+        retriever_name="fake",
+        top_k=10,
+        run_at=datetime(2026, 12, 30, 9, 0),
+    )
+    assert "| lay | 1 | 1 | 1 | 1 |" in report
 
 
 def test_cli_run_writes_a_report(

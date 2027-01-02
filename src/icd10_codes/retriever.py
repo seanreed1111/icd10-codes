@@ -11,6 +11,7 @@ own format (JSON and .npy arrays). index_cache.py decides when to rebuild.
 
 import bisect
 import json
+import math
 import re
 from collections import defaultdict
 from collections.abc import Iterable
@@ -144,6 +145,10 @@ SECONDARY_WORDS = frozenset(
 NEEDS_A_WORD: tuple[tuple[re.Pattern[str], frozenset[str]], ...] = (
     (re.compile(r"subsequent encounter|sequela$"), LATER_ENCOUNTER_WORDS),
     (re.compile(r"open fracture"), OPEN_FRACTURE_WORDS),
+    (
+        re.compile(r"(?<!not specified as )\brecurrent\b"),
+        frozenset({"again", "recurrent", "recurring", "relapse", "repeated"}),
+    ),
     (re.compile(r"\bin (?:\w+ )?remission"), frozenset({"remission"})),
     (re.compile(r"\bin relapse"), frozenset({"relapse", "relapsed"})),
     (re.compile(r"\bassault\b"), frozenset({"assault", "assaulted", "attacked"})),
@@ -225,6 +230,16 @@ class SearchResultWithSiblings:
     siblings: list[dict[str, str]] = field(default_factory=list)
 
 
+class Match(Protocol):
+    """What a result matched on: both result classes have it."""
+
+    @property
+    def description(self) -> str: ...
+
+    @property
+    def matched_text(self) -> str: ...
+
+
 class Retriever(Protocol):
     """Anything that ranks codes for a phrase."""
 
@@ -241,7 +256,61 @@ class Retriever(Protocol):
         self, query: str, top_k: int = 5
     ) -> list[SearchResultWithSiblings]: ...
 
+    def is_good_match(self, query: str, top: Match) -> bool:
+        """Whether a search's first result answers the query, or only shares a word."""
+        ...
+
     def save(self, directory: Path) -> None: ...
+
+
+def singular(word: str) -> str:
+    """A lower-case word without its plural ending: "gallstones", "cavities", "eyes".
+
+    Words ending in -is, -us or -ss ("cholelithiasis", "calculus") keep their "s".
+    """
+    if len(word) > 4 and word.endswith("ies"):
+        return f"{word[:-3]}y"
+    if len(word) > 3 and word.endswith("s") and not word.endswith(("is", "us", "ss")):
+        return word[:-1]
+    return word
+
+
+# A first result is a good match when the words of the query that it holds make up at
+# least this share of the query's weight, each word weighing as much as it is rare (its
+# IDF). Chosen on everyday phrases that are not in the repository's benchmark; see
+# README.md, "No good match".
+GOOD_MATCH_SHARE = 0.55
+_SAME_START = 5  # "bloody" and "bleeding" differ, "dizzy" and "dizziness" don't
+
+
+class WordWeights:
+    """How much each word says: its IDF over the index's texts, the most if it's in none."""
+
+    def __init__(self, frequency: dict[str, float], texts: int) -> None:
+        self._texts = max(texts, 1)
+        self._frequency = frequency
+
+    def _weight(self, word: str) -> float:
+        return math.log1p(self._texts / max(self._frequency.get(word, 0.0), 1.0))
+
+    def share_matched(self, query: str, top: Match) -> float:
+        """The share of the query's weight on words that the result holds, 0 to 1.
+
+        A word counts in another form too: singular or plural, or with the same first
+        letters ("dizzy" in "dizziness").
+        """
+        found = {
+            singular(w) for w in content_words(f"{top.matched_text} {top.description}")
+        }
+        starts = {w[:_SAME_START] for w in found if len(w) >= _SAME_START}
+        words = content_words(query)
+        total = sum(map(self._weight, words))
+        matched = sum(
+            self._weight(w)
+            for w in words
+            if singular(w) in found or w[:_SAME_START] in starts
+        )
+        return matched / total if total else 0.0
 
 
 _HYPHENATED = re.compile(r"(?<![\w-])([^\W\d_]{2,})-([^\W\d_]{2,})(?![\w-])")
@@ -264,9 +333,9 @@ class TypoCorrector:
     """Replace a query word the index doesn't know with the word it was meant to be.
 
     A word the index spells with a hyphen gets that spelling ("preeclampsia" becomes
-    "pre-eclampsia"). Otherwise a misspelled word is replaced with the index word one edit
-    away, but only when all of these hold, so real words the index happens not to contain
-    are left alone:
+    "pre-eclampsia"), and a plural in -ies its singular ("allergies"). Otherwise a
+    misspelled word is replaced with the index word one edit away, but only when all of
+    these hold, so real words the index happens not to contain are left alone:
 
     - it has 5 or more letters and is neither an index word nor a stop word;
     - it is not the start of an index word (so "strep" stays, not "step");
@@ -301,6 +370,10 @@ class TypoCorrector:
     def _fix(self, lowered: str) -> str | None:
         if lowered not in self._known and lowered in self._hyphenated:
             return self._hyphenated[lowered]
+        if lowered not in self._known and lowered.endswith("ies"):
+            singular = f"{lowered[:-3]}y"
+            if singular in self._known:
+                return singular
         if (
             len(lowered) < self.MIN_LENGTH
             or lowered in self._known
@@ -506,7 +579,10 @@ class _CodeTexts:
 
 
 class TfidfRetriever:
-    """TF-IDF over word 1- and 2-grams (English stop words removed), scored by cosine."""
+    """TF-IDF over word 1- and 2-grams (English stop words removed), scored by cosine.
+
+    correct_words are words the typo corrector leaves alone though no text has them.
+    """
 
     name: ClassVar[str] = "tfidf"
 
@@ -516,6 +592,7 @@ class TfidfRetriever:
         *,
         vectorizer: TfidfVectorizer | None = None,
         matrix: scipy.sparse.csr_matrix | None = None,
+        correct_words: frozenset[str] = frozenset(),
     ) -> None:
         self._texts = _CodeTexts(kb)
         if vectorizer is None or matrix is None:
@@ -524,10 +601,18 @@ class TfidfRetriever:
         self._vectorizer = vectorizer
         self._matrix = matrix
         words = {t: i for t, i in vectorizer.vocabulary_.items() if " " not in t}
-        # A lower IDF means the word is in more texts.
-        frequency = {t: -float(vectorizer.idf_[i]) for t, i in words.items()}
+        # How many texts hold each word, from scikit-learn's smoothed IDF.
+        count = len(self._texts.texts)
+        frequency = {
+            t: (1 + count) / math.exp(float(vectorizer.idf_[i]) - 1) - 1
+            for t, i in words.items()
+        }
+        self._weights = WordWeights(frequency, count)
         self._typos = TypoCorrector(
-            set(words), ENGLISH_STOP_WORDS, frequency, self._texts.hyphenated
+            set(words),
+            ENGLISH_STOP_WORDS | correct_words,
+            frequency,
+            self._texts.hyphenated,
         )
 
     def correct_query(self, query: str) -> str:
@@ -555,6 +640,10 @@ class TfidfRetriever:
     ) -> list[SearchResultWithSiblings]:
         return self._texts.with_siblings(self.search(query, top_k))
 
+    def is_good_match(self, query: str, top: Match) -> bool:
+        share = self._weights.share_matched(self.correct_query(query), top)
+        return share >= GOOD_MATCH_SHARE
+
     def save(self, directory: Path) -> None:
         directory.mkdir(parents=True, exist_ok=True)
         scipy.sparse.save_npz(directory / "matrix.npz", self._matrix)
@@ -565,28 +654,42 @@ class TfidfRetriever:
         np.save(directory / "idf.npy", self._vectorizer.idf_, allow_pickle=False)
 
     @classmethod
-    def load(cls, directory: Path, kb: KnowledgeBase) -> "TfidfRetriever":
+    def load(
+        cls,
+        directory: Path,
+        kb: KnowledgeBase,
+        correct_words: frozenset[str] = frozenset(),
+    ) -> "TfidfRetriever":
         vocabulary = json.loads(
             (directory / "vocabulary.json").read_text(encoding="utf-8")
         )
         vectorizer = cls._new_vectorizer(vocabulary)
         vectorizer.idf_ = np.load(directory / "idf.npy", allow_pickle=False)
         matrix = scipy.sparse.load_npz(directory / "matrix.npz").tocsr()
-        return cls(kb, vectorizer=vectorizer, matrix=matrix)
+        return cls(
+            kb, vectorizer=vectorizer, matrix=matrix, correct_words=correct_words
+        )
 
 
 class Bm25Retriever:
     """BM25 (Lucene variant, k1=1.5, b=0.75) over single words, with bm25s.
 
     Stop words are the English list minus with, without, not, no and nor, which change
-    a code's meaning.
+    a code's meaning. correct_words are words the typo corrector leaves alone though no
+    text has them.
     """
 
     name: ClassVar[str] = "bm25"
     K1 = 1.5
     B = 0.75
 
-    def __init__(self, kb: KnowledgeBase, *, model: bm25s.BM25 | None = None) -> None:
+    def __init__(
+        self,
+        kb: KnowledgeBase,
+        *,
+        model: bm25s.BM25 | None = None,
+        correct_words: frozenset[str] = frozenset(),
+    ) -> None:
         self._texts = _CodeTexts(kb)
         if model is None:
             tokens = bm25s.tokenize(
@@ -606,8 +709,12 @@ class Bm25Retriever:
         frequency = {
             word: float(ends[i] - starts[i]) for word, i in model.vocab_dict.items()
         }
+        self._weights = WordWeights(frequency, len(self._texts.texts))
         self._typos = TypoCorrector(
-            self._vocabulary, ENGLISH_STOP_WORDS, frequency, self._texts.hyphenated
+            self._vocabulary,
+            ENGLISH_STOP_WORDS | correct_words,
+            frequency,
+            self._texts.hyphenated,
         )
 
     def correct_query(self, query: str) -> str:
@@ -635,11 +742,20 @@ class Bm25Retriever:
     ) -> list[SearchResultWithSiblings]:
         return self._texts.with_siblings(self.search(query, top_k))
 
+    def is_good_match(self, query: str, top: Match) -> bool:
+        share = self._weights.share_matched(self.correct_query(query), top)
+        return share >= GOOD_MATCH_SHARE
+
     def save(self, directory: Path) -> None:
         directory.mkdir(parents=True, exist_ok=True)
         self._model.save(str(directory), allow_pickle=False)
 
     @classmethod
-    def load(cls, directory: Path, kb: KnowledgeBase) -> "Bm25Retriever":
+    def load(
+        cls,
+        directory: Path,
+        kb: KnowledgeBase,
+        correct_words: frozenset[str] = frozenset(),
+    ) -> "Bm25Retriever":
         model = bm25s.BM25.load(str(directory), allow_pickle=False)
-        return cls(kb, model=model)
+        return cls(kb, model=model, correct_words=correct_words)

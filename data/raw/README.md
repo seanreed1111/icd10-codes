@@ -28,8 +28,8 @@ The tables built from these files are in `data/processed/2027/`:
 | `sections.csv` | 297 | `section_range`, `chapter`, `description` |
 | `chapters.csv` | 22 | `chapter`, `description` |
 | `coding-notes.parquet` | | `ICD10-CM-CODE` (the category or subcategory the note sits on), `kind`, `note` |
-| `index-defaults.parquet` | 408,749 | `key` (an Index term's words, sorted), `ICD10-CM-CODE` (its default code), `term` |
-| `index-words.parquet` | 10,535 | `words`, `replacement`, `kind` (`term`: words the Index points elsewhere, such as "ache" to "pain"; `form`: another form of a word, such as "testicular" and "testis") |
+| `index-defaults.parquet` | 408,399 | `key` (an Index term's words, sorted), `ICD10-CM-CODE` (its default code), `term` |
+| `index-words.parquet` | 15,890 | `words`, `replacement`, `kind` (`term`: words the Index points elsewhere, such as "ache" to "pain"; `form`: another form of a word, such as "testicular" and "testis") |
 | `family-history.parquet` | 20,489 | `ICD10-CM-CODE`, `family_history_code` (the Z80 to Z84 code for a family history of it) |
 | `seventh-characters.parquet` | | `ICD10-CM-CODE` (where the 7th-character list is defined), `character`, `meaning` |
 | `changes.md` | | Codes added, deleted and revised since the April 1, 2026 update |

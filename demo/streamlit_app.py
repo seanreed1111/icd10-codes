@@ -13,7 +13,7 @@ from datetime import date
 
 import streamlit as st
 
-from icd10_codes.cli import release_warning
+from icd10_codes.cli import no_good_match, release_warning
 from icd10_codes.guidance import GuidanceIndex, with_dot
 from icd10_codes.index_cache import load_retriever
 from icd10_codes.retriever import Retriever
@@ -69,6 +69,10 @@ def main() -> None:
     if not results:
         st.write("No codes share a word with that phrase.")
         return
+    if not retriever.is_good_match(query, results[0]):
+        st.info(no_good_match(query))
+        if not st.toggle("Show the closest codes anyway"):
+            return
     for r in results:
         st.subheader(f"{r.rank}. {with_dot(r.code)}  {r.description}")
         if r.matched_text != r.description:

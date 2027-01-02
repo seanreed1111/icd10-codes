@@ -4,6 +4,12 @@
 
 ### Added
 
+- "No good match": when only a stray word of the phrase fits, `icd10-search` and the demo page say so instead of showing an unrelated code. `icd10-search --closest` (`-c`) and a switch on the demo page show the closest codes anyway. `Retriever.is_good_match` is the check, and the benchmark report counts what it hides. On 200 new phrases it hides 56 of 87 wrong first answers and 14 of 105 right ones
+- Animal bites and stings come from the drug table ("spider bite" T63.391A, "wasp sting" T63.461A); Index terms that give only a subcategory have a default ("earache" H92.09); a syndrome or a disease named after someone is found without that word ("dry eyes" H04.129)
+- Queries are also reworded with a main term's "-ed" form ("sprained wrist" S63.509A) and with a word split or two joined ("broken collarbone" S42.009A, "hammertoe" M20.40)
+- Everyday word list: 148 entries and nine that count only as the whole query ("cold sore", "ringing in ears", "blood clot in leg", "cavity"). Typo correction leaves listed words alone. "Recurrent" codes need a word that says so
+- Lookup benchmark: everyday phrases 0.903 to 0.943 hit@1, held-out Index terms 0.520 to 0.530; 200 new, harder phrases not in the repo 0.475 to 0.525
+
 - The CDC Index's neoplasm table and Table of Drugs and Chemicals (`neoplasm.xml`, `drugs.xml`): "throat cancer" finds C14.0 instead of C05.2, "brain tumor" D49.6 instead of A52.17, "opioid overdose" T40.2X1A instead of Y63.2. Tabular inclusion terms give default codes too ("snapping knee" M23.8X9). `index-defaults.parquet` grows from 340,154 to 408,749 keys (4.9 to 6.0 MB)
 - A query no Index term matches is reworded as the Index does (new `index-words.parquet`): "stomach ache" as "stomach pain" (R10.9), "cut finger" as "laceration finger" (S61.219A), "testicular cancer" as cancer of the testis (C62.90)
 - A reference goes on to the target's subterm for the same thing ("foot pain" finds M79.673), and never takes a query that is a code's exact description ("hypertensive urgency" finds I16.0)
@@ -60,6 +66,8 @@
 - Tests that every expected code in `tests/data/test_v1.json` exists in the committed release
 
 ### Changed
+
+- **Breaking:** `icd10-search` prints "No good match" instead of codes for phrases that fit no code well; add `--closest` for the old output. The `Retriever` and benchmark `Searcher` Protocols gain `is_good_match`. First results change again for many everyday queries, and `index-defaults.parquet` and `index-words.parquet` have to be rebuilt with `icd10-refresh-data` for any release built earlier
 
 - **Breaking:** the first result changes again for many everyday queries, mostly cancers, tumors, poisonings and injuries. Search uses a new `index-words.parquet`, and `icd10-refresh-data` needs the neoplasm and drug XML files in the CMS tables zip: run it for any release built earlier. `build_index_defaults` takes the parsed Index entries (from `read_index_entries` and `read_neoplasm_entries`) instead of a path. `retriever.DESCRIPTION_START_WORDS` is replaced by `NEEDS_A_WORD`
 

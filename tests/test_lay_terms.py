@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from icd10_codes.lay_terms import LAY_TERMS, LayTermRetriever, rewrite_lay_terms
-from icd10_codes.retriever import SearchResult, SearchResultWithSiblings
+from icd10_codes.retriever import Retriever, SearchResult, SearchResultWithSiblings
 
 
 @pytest.mark.parametrize(
@@ -91,13 +91,11 @@ def test_search_sends_the_rewritten_query() -> None:
 
 
 @pytest.fixture(scope="module", params=[False, True], ids=["bm25", "tfidf"])
-def release_retriever(request: pytest.FixtureRequest) -> LayTermRetriever:
+def release_retriever(request: pytest.FixtureRequest) -> Retriever:
     from icd10_codes.index_cache import load_retriever
     from icd10_codes.settings import Settings
 
-    retriever = load_retriever(Settings(search_uses_tfidf=request.param))
-    assert isinstance(retriever, LayTermRetriever)
-    return retriever
+    return load_retriever(Settings(search_uses_tfidf=request.param))
 
 
 @pytest.mark.parametrize(
@@ -114,10 +112,36 @@ def release_retriever(request: pytest.FixtureRequest) -> LayTermRetriever:
         ("gallstones with cholecystitis", "K8010"),
         # the initial encounter comes before a sequela
         ("broken wrist", "S62109A"),
-        ("family history of heart attack", "Z8249"),
+        # the seven that missed after the list was added, except "labor pain"
+        ("heart attack", "I219"),
+        ("broken hip", "S72009A"),
+        ("flat feet", "M2140"),
+        ("bedsore", "L8990"),
+        ("preeclampsia", "O1490"),
+        ("morning sickness", "O210"),
+        ("skin cancer", "C4490"),
+        ("metastatic cancer", "C799"),
     ],
 )
 def test_everyday_terms_find_their_code_first(
-    release_retriever: LayTermRetriever, query: str, code: str
+    release_retriever: Retriever, query: str, code: str
 ) -> None:
     assert release_retriever.search(query, top_k=1)[0].code == code
+
+
+@pytest.mark.parametrize(
+    ("query", "code"),
+    [
+        # a secondary cancer, or a history of one, needs a word that says so
+        ("kidney cancer", "C649"),  # not Z80.51, family history of it
+        ("history of breast cancer", "Z853"),
+    ],
+)
+def test_bm25_cancers_come_before_secondary_and_history_codes(
+    query: str, code: str
+) -> None:
+    from icd10_codes.index_cache import load_retriever
+    from icd10_codes.settings import Settings
+
+    retriever = load_retriever(Settings(search_uses_tfidf=False))
+    assert retriever.search(query, top_k=1)[0].code == code

@@ -116,7 +116,7 @@ def test_read_index_entries_keeps_codes_and_see_references(
     files: tuple[Path, Path],
 ) -> None:
     entries = read_index_entries(files[1])
-    assert entries.drop("lookup", "modifiers").rows() == [
+    assert entries.select("term", CODE_COLUMN, "see").rows() == [
         ("Hypertension, hypertensive", "I10", None),
         ("Hypertension, hypertensive, heart", "I11", None),
         ("HBP", None, "Hypertension, hypertensive"),
@@ -169,6 +169,27 @@ def test_build_aliases(files: tuple[Path, Path]) -> None:
     assert by_code["I119"] == [
         "any condition in I50.- due to hypertension",
         "Hypertension, hypertensive, heart",
+    ]
+
+
+def test_an_alias_with_an_everyday_word_is_also_kept_rewritten(tmp_path: Path) -> None:
+    tabular = tmp_path / "tabular.xml"
+    index = tmp_path / "index.xml"
+    tabular.write_text("<ICD10CM.tabular></ICD10CM.tabular>")
+    index.write_text(
+        "<ICD10CM.index><mainTerm><title>Cancer</title>"
+        "<term><title>breast</title><code>C50.91-</code></term>"
+        "<term><title>lung</title><code>C34.90</code></term></mainTerm></ICD10CM.index>"
+    )
+    codes = pl.DataFrame(
+        {CODE_COLUMN: ["C50919", "C3490"], "description": ["Breast", "Lung"]}
+    )
+    aliases = build_aliases(
+        tabular, index, codes, held_out={"malignant neoplasm, lung"}
+    )
+    assert aliases["description_aliases"].to_list() == [
+        ["Cancer, breast", "malignant neoplasm, breast"],
+        ["Cancer, lung"],
     ]
 
 

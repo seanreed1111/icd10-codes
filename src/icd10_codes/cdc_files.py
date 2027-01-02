@@ -111,11 +111,23 @@ def read_tabular_xml(path: Path) -> tuple[pl.DataFrame, pl.DataFrame, pl.DataFra
 
 
 def _title(term: ET.Element) -> str:
-    """A term's title without its nonessential modifiers (the <nemod> parentheses)."""
+    """A term's title without its nonessential modifiers (the <nemod> parentheses).
+
+    Text after the modifiers is kept only when it runs on from them with no space:
+    "Cancer(o)phobia" is "Cancerphobia", not "Cancer", and "autonomic(poly)neuropathy" is
+    "autonomic neuropathy". A separate word after them ("liver (diffuse) NEC") is left out.
+    """
     title = term.find("title")
     if title is None:
         raise ValueError(f"<{term.tag}> has no <title>")
-    return " ".join((title.text or "").split())
+    text = title.text or ""
+    for modifier in title.findall("nemod"):
+        tail = modifier.tail or ""
+        if re.match(r"[^\W\d_]", tail) and len(modifier.text or "") > len("(oo)"):
+            text += f" {tail}"  # "(poly)neuropathy": the modifier is a prefix
+        elif re.match(r"-?[^\W\d_]", tail):
+            text += tail
+    return " ".join(text.split())
 
 
 def _modifiers(term: ET.Element) -> list[str]:
@@ -130,38 +142,58 @@ def _modifiers(term: ET.Element) -> list[str]:
     return [" ".join(g.split()) for g in re.findall(r"\(([^()]*)\)", text) if g.strip()]
 
 
-def read_index_entries(path: Path) -> pl.DataFrame:
-    """Read every Alphabetic Index term, with its code or its "see" reference.
+# Main terms the Index splits by kind, and the kind it means when it doesn't say: an
+# ordinary fracture is under "Fracture, traumatic", not "Fracture, pathological".
+USUAL_MAIN_TERMS = {"fracture": "fracture, traumatic", "wound": "wound, open"}
 
-    Returns columns term, ICD10-CM-CODE, see, lookup and modifiers; each row has a code,
-    a see target, or neither. modifiers lists the nonessential modifiers (the <nemod>
-    parenthesized groups) of every title on the path, each group once. A subterm's text is its path from the main term, joined with ", "
-    ("Abscess, brain"). lookup is the same path with the main term cut to its first
-    comma-separated part, the form "see" references use: the main term "Calculus,
-    calculous, calculi" with subterm "gallbladder" has lookup "Calculus, gallbladder". Codes lose their dot and any trailing "-" (partial codes such as
-    H35.0- stay partial). "See also" references are left out: their term has its own
-    code or subterms.
+
+def main_term_name(title: str) -> str:
+    """The name references use for a main term: its first part ("Calculus, calculi").
+
+    A less usual kind of a term split by kind ("Fracture, pathological") keeps its title.
+    """
+    first = title.split(",")[0].strip()
+    usual = USUAL_MAIN_TERMS.get(first.lower(), title.lower())
+    return first if title.lower() == usual else title
+
+
+def read_index_entries(path: Path) -> pl.DataFrame:
+    """Read every Alphabetic Index term that has a code or a reference.
+
+    Returns columns term, ICD10-CM-CODE, see, see_also, lookup, titles and modifiers; each
+    row has a code, a see target, a see_also target, or several of them. titles is the path
+    from the main term as a list, one title per level, and term is that path joined with
+    ", " ("Abscess, brain"). modifiers lists the nonessential modifiers (the <nemod>
+    parenthesized groups) of every title on the path, each group once. lookup is the path
+    with the main term cut to its first comma-separated part (see main_term_name), the form
+    "see" references use: the main term "Calculus, calculous, calculi" with subterm
+    "gallbladder" has lookup "Calculus, gallbladder". Codes lose their dot and any trailing
+    "-" (partial codes such as H35.0- stay partial). "See" sends a coder to another term; "see also" only suggests one,
+    though some terms have nothing else ("Flat, foot" says "see also Deformity, limb, flat
+    foot").
     """
     root = ET.parse(path).getroot()
-    rows: list[tuple[str, str | None, str | None, str, list[str]]] = []
+    rows: list[
+        tuple[str, str | None, str | None, str | None, str, list[str], list[str]]
+    ] = []
 
     def walk(term: ET.Element, path_titles: list[str], path_mods: list[str]) -> None:
         titles = [*path_titles, _title(term)]
         mods = [*path_mods, *(m for m in _modifiers(term) if m not in path_mods)]
         text = ", ".join(t for t in titles if t)
-        lookup = ", ".join(
-            t for t in [titles[0].split(",")[0].strip(), *titles[1:]] if t
-        )
+        lookup = ", ".join(t for t in [main_term_name(titles[0]), *titles[1:]] if t)
         code = term.find("code")
-        see = term.find("see")
+        see, see_also = (
+            " ".join((term.findtext(tag) or "").split()) or None
+            for tag in ("see", "seeAlso")
+        )
         code_text = (
             code.text.strip().replace(".", "").rstrip("-")
             if code is not None and code.text
             else None
         )
-        see_text = " ".join(see.text.split()) if see is not None and see.text else None
-        if code_text or see_text:
-            rows.append((text, code_text, see_text, lookup, mods))
+        if code_text or see or see_also:
+            rows.append((text, code_text, see, see_also, lookup, titles, mods))
         for child in term.findall("term"):
             walk(child, titles, mods)
 
@@ -173,7 +205,9 @@ def read_index_entries(path: Path) -> pl.DataFrame:
             "term": pl.String,
             CODE_COLUMN: pl.String,
             "see": pl.String,
+            "see_also": pl.String,
             "lookup": pl.String,
+            "titles": pl.List(pl.String),
             "modifiers": pl.List(pl.String),
         },
         orient="row",
@@ -208,7 +242,10 @@ def read_tabular_inclusion_terms(path: Path) -> pl.DataFrame:
                     if text:
                         terms.append(text)
                         codes.append(code)
-    return pl.DataFrame({"term": terms, CODE_COLUMN: codes})
+    return pl.DataFrame(
+        {"term": terms, CODE_COLUMN: codes},
+        schema={"term": pl.String, CODE_COLUMN: pl.String},
+    )
 
 
 NOTE_KINDS = ("excludes1", "excludes2", "codeFirst", "codeAlso", "useAdditionalCode")

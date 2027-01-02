@@ -32,6 +32,7 @@ from icd10_codes.cdc_files import (
     read_tabular_notes,
     read_tabular_xml,
 )
+from icd10_codes.family_history import build_family_history
 from icd10_codes.index_defaults import build_index_defaults
 from icd10_codes.releases import RELEASES, Release
 from icd10_codes.settings import Settings
@@ -136,6 +137,9 @@ def build_processed(
     notes.write_parquet(processed_dir / "coding-notes.parquet")
     build_index_defaults(raw_dir / "index.xml", codes, held_out).write_parquet(
         processed_dir / "index-defaults.parquet"
+    )
+    build_family_history(raw_dir / "tabular.xml", codes, categories).write_parquet(
+        processed_dir / "family-history.parquet"
     )
     seventh_characters.write_parquet(processed_dir / "seventh-characters.parquet")
     categories.write_csv(processed_dir / "categories.csv")

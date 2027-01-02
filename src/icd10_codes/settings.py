@@ -89,3 +89,8 @@ class Settings(BaseSettings):
     def index_defaults_path(self) -> Path:
         """The CDC Index's default code for each term's words (Parquet)."""
         return self.processed_dir / "index-defaults.parquet"
+
+    @property
+    def family_history_path(self) -> Path:
+        """Each condition's family-history code, from the tabular list (Parquet)."""
+        return self.processed_dir / "family-history.parquet"

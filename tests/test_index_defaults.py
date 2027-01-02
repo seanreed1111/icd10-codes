@@ -59,6 +59,34 @@ INDEX_XML = """<?xml version="1.0" encoding="utf-8"?>
       <term level="1"><title>urinary<nemod>(tract)</nemod></title><code>N39.0</code></term>
     </mainTerm>
     <mainTerm>
+      <title>Infarct, infarction</title>
+      <term level="1">
+        <title>myocardium, myocardial<nemod>(acute)</nemod></title><code>I21.9</code>
+      </term>
+    </mainTerm>
+    <mainTerm>
+      <title>Attack</title>
+      <term level="1"><title>heart</title><see>infarct, myocardium</see></term>
+    </mainTerm>
+    <mainTerm>
+      <title>Cancer</title>
+      <term level="1"><title>unspecified site</title><code>C80.1</code></term>
+    </mainTerm>
+    <mainTerm>
+      <title>Fracture, traumatic</title>
+      <term level="1"><title>hip</title><code>S72.00-</code></term>
+    </mainTerm>
+    <mainTerm>
+      <title>Flat</title>
+      <term level="1">
+        <title>foot<nemod>(painful)</nemod></title><seeAlso>Pes, planus</seeAlso>
+      </term>
+    </mainTerm>
+    <mainTerm>
+      <title>Pes</title>
+      <term level="1"><title>planus</title><code>M21.4-</code></term>
+    </mainTerm>
+    <mainTerm>
       <title>Urinary tract infection</title>
       <code>N39.0</code>
     </mainTerm>
@@ -82,6 +110,22 @@ CODES = [
     ("J029", "Acute pharyngitis, unspecified"),
     ("J020", "Streptococcal pharyngitis"),
     ("N390", "Urinary tract infection, site not specified"),
+    ("I219", "Acute myocardial infarction, unspecified"),
+    ("C801", "Malignant (primary) neoplasm, unspecified"),
+    ("M2140", "Flat foot [pes planus] (acquired), unspecified foot"),
+    ("M2141", "Flat foot [pes planus] (acquired), right foot"),
+    ("S72001A", "Fracture of unspecified part of neck of right femur, init"),
+    ("S72009A", "Fracture of unspecified part of neck of unspecified femur, init"),
+    (
+        "S72009B",
+        "Fracture of unspecified part of neck of unspecified femur, initial encounter "
+        "for open fracture type I or II",
+    ),
+    (
+        "S72009D",
+        "Fracture of unspecified part of neck of unspecified femur, subsequent "
+        "encounter for closed fracture",
+    ),
 ]
 
 
@@ -132,6 +176,32 @@ def test_a_partial_code_becomes_its_one_unspecified_child(
     defaults: dict[str, str],
 ) -> None:
     assert defaults["eye pink"] == "H10029"
+
+
+def test_a_partial_code_becomes_its_least_detailed_initial_closed_code(
+    defaults: dict[str, str],
+) -> None:
+    assert defaults["fracture hip"] == "S72009A"
+
+
+def test_a_see_reference_matches_one_form_of_each_word(
+    defaults: dict[str, str],
+) -> None:
+    assert defaults["attack heart"] == "I219"
+
+
+def test_each_form_of_a_terms_words_gives_a_key(defaults: dict[str, str]) -> None:
+    assert defaults["infarction myocardial"] == "I219"
+    assert defaults["acute infarction myocardial"] == "I219"
+
+
+def test_an_unspecified_site_gives_its_parents_code(defaults: dict[str, str]) -> None:
+    assert defaults["cancer"] == "C801"
+
+
+def test_a_see_also_gives_a_key_without_modifiers(defaults: dict[str, str]) -> None:
+    assert defaults["flat foot"] == "M2140"
+    assert "flat foot painful" not in defaults
 
 
 def test_a_main_term_with_no_code_gives_nothing(defaults: dict[str, str]) -> None:

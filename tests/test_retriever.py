@@ -14,6 +14,7 @@ from icd10_codes.retriever import (
     TfidfRetriever,
     TypoCorrector,
     content_words,
+    hyphenated_spellings,
 )
 
 # ---------------------------------------------------------------------------
@@ -286,6 +287,19 @@ def test_typo_corrector_fixes_one_edit_and_leaves_the_rest() -> None:
     assert fixer.correct("strep throat") == "strep throat"  # starts an index word
     assert fixer.correct("back pain") == "back pain"  # stop word; "pain" is too short
     assert fixer.correct("xylophone") == "xylophone"  # nothing one edit away
+
+
+def test_a_word_the_index_hyphenates_gets_its_hyphen() -> None:
+    hyphenated = hyphenated_spellings(
+        ["Severe Pre-eclampsia", "X-ray", "Non-Q-wave", "Hour-glass stomach"]
+    )
+    assert hyphenated == {"preeclampsia": "pre-eclampsia", "hourglass": "hour-glass"}
+    fixer = TypoCorrector(
+        {"pre", "eclampsia", "severe", "hourglass"}, hyphenated=hyphenated
+    )
+    assert fixer.correct("severe preeclampsia") == "severe pre-eclampsia"
+    assert fixer.correct("pre-eclampsia") == "pre-eclampsia"
+    assert fixer.correct("hourglass") == "hourglass"  # already an index word
 
 
 def test_typo_correction_finds_the_code(retriever: TfidfRetriever) -> None:

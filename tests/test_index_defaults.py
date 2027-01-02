@@ -55,6 +55,14 @@ INDEX_XML = """<?xml version="1.0" encoding="utf-8"?>
       <code>R05.1</code>
     </mainTerm>
     <mainTerm>
+      <title>Infection</title>
+      <term level="1"><title>urinary<nemod>(tract)</nemod></title><code>N39.0</code></term>
+    </mainTerm>
+    <mainTerm>
+      <title>Urinary tract infection</title>
+      <code>N39.0</code>
+    </mainTerm>
+    <mainTerm>
       <title>Pharyngitis</title>
       <code>J02.9</code>
     </mainTerm>
@@ -73,6 +81,7 @@ CODES = [
     ("R051", "Acute cough"),
     ("J029", "Acute pharyngitis, unspecified"),
     ("J020", "Streptococcal pharyngitis"),
+    ("N390", "Urinary tract infection, site not specified"),
 ]
 
 
@@ -127,6 +136,20 @@ def test_a_partial_code_becomes_its_one_unspecified_child(
 
 def test_a_main_term_with_no_code_gives_nothing(defaults: dict[str, str]) -> None:
     assert "gallstone" not in defaults
+
+
+def test_a_nonessential_modifier_gives_an_extra_key(defaults: dict[str, str]) -> None:
+    assert defaults["infection urinary"] == "N390"
+    assert defaults["infection tract urinary"] == "N390"
+
+
+def test_a_modifier_key_never_replaces_a_key_of_a_terms_own_words(
+    index_xml: Path, codes: pl.DataFrame
+) -> None:
+    table = build_index_defaults(index_xml, codes)
+    terms = dict(zip(table["key"], table["term"], strict=True))
+    # "Urinary tract infection" names these words itself, so its own term is kept
+    assert terms["infection tract urinary"] == "Urinary tract infection"
 
 
 def test_a_key_with_two_codes_is_dropped(defaults: dict[str, str]) -> None:

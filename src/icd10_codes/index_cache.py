@@ -15,6 +15,7 @@ import polars as pl
 
 from icd10_codes.index_defaults import DefaultFirstRetriever
 from icd10_codes.knowledge_base import KnowledgeBase
+from icd10_codes.lay_terms import LayTermRetriever
 from icd10_codes.retriever import Bm25Retriever, Retriever, TfidfRetriever
 from icd10_codes.settings import Settings
 
@@ -40,15 +41,16 @@ def load_retriever(settings: Settings | None = None) -> Retriever:
     """The retriever Settings picks (BM25 unless ICD10_SEARCH_USES_TFIDF), from its cache.
 
     When the release has index-defaults.parquet, the retriever is wrapped so a query that
-    matches a CDC Index term gets that term's default code first.
+    matches a CDC Index term gets that term's default code first. Outermost, everyday words
+    and abbreviations ("COPD", "gallstones") are rewritten into medical terms first.
     """
     settings = settings or Settings()
-    retriever = _load_base_retriever(settings)
+    retriever: Retriever = _load_base_retriever(settings)
     if settings.index_defaults_path.is_file():
         kb = KnowledgeBase(settings.codes_path)
         defaults = pl.read_parquet(settings.index_defaults_path)
-        return DefaultFirstRetriever(retriever, kb, defaults)
-    return retriever
+        retriever = DefaultFirstRetriever(retriever, kb, defaults)
+    return LayTermRetriever(retriever)
 
 
 def _load_base_retriever(settings: Settings) -> Retriever:

@@ -33,7 +33,7 @@ def settings(tmp_path: Path) -> Settings:
 
 def test_builds_bm25_by_default_and_saves_it(settings: Settings) -> None:
     retriever = load_retriever(settings)
-    assert isinstance(retriever, Bm25Retriever)
+    assert retriever.name == Bm25Retriever.name
     meta = json.loads((settings.index_dir / "bm25" / "meta.json").read_text())
     assert set(meta) == {"codes_sha256", "index_version"}
 
@@ -63,5 +63,5 @@ def test_rebuilds_when_the_saved_index_is_broken(settings: Settings) -> None:
 
 def test_tfidf_when_the_setting_says_so(settings: Settings) -> None:
     tfidf = settings.model_copy(update={"search_uses_tfidf": True})
-    assert isinstance(load_retriever(tfidf), TfidfRetriever)
+    assert load_retriever(tfidf).name == TfidfRetriever.name
     assert (settings.index_dir / "tfidf" / "matrix.npz").is_file()

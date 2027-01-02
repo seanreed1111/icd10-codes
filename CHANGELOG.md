@@ -4,6 +4,8 @@
 
 ### Added
 
+- A Streamlit 1.69.0 demo page, `demo/streamlit_app.py` (`uv run --group demo streamlit run demo/streamlit_app.py`): search a phrase, see each code with what matched, its coding notes and its category's other codes, under a notice that it is a demo and not medical coding advice. Streamlit is in a new `demo` dependency group; CI type-checks `demo/` and `tests/test_demo.py` drives the page headless
+
 - Everyday words and abbreviations: 84 entries in `lay_terms.py` ("COPD", "gallstones", "strep throat", "sore throat", "heart attack") are rewritten into the code set's words before search, after typo fixes. "COPD" now finds J44.9 and "gallstones" K80.20. The everyday score rises from 0.696 to 0.802, but the list's author had seen those phrases, so that rise is not a fair measure
 - Codes that need a word that says so: pregnancy (O) and newborn (P) codes, later-encounter codes ("subsequent encounter", "sequela") and open-fracture codes score 0.8 of their match unless the query has a word for that ("pregnancy", "sequela", "open"), and so does a code whose description says "without" a word the query asks for. "UTI" and "DVT" now find N39.0 and I82.409 instead of neonatal and postpartum codes. Held-out Index terms 0.493 to 0.500 hit@1; everyday phrases without a listed word 0.762 to 0.801
 - Index defaults also key each term with its optional words (the Index's parenthesized nonessential modifiers): "urinary tract infection" matches "Infection, urinary (tract)". 204,614 keys, up from 72,089; `read_index_entries` has a `modifiers` column

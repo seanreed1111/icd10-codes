@@ -1,0 +1,3 @@
+# Streamlit settings for demo/streamlit_app.py, read when it runs from the repository root.
+[browser]
+gatherUsageStats = false

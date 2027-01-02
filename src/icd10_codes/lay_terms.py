@@ -117,6 +117,7 @@ LAY_TERMS: dict[str, str] = {
     "ingrown": "ingrowing",
     "irregular heartbeat": "arrhythmia",
     "itchy": "itching",
+    "itchy skin": "pruritus",
     "jock itch": "tinea cruris",
     "kidney stone": "calculus of kidney",
     "kidney stones": "calculus of kidney",

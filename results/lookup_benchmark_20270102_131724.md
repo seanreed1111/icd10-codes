@@ -1,20 +1,20 @@
 # ICD-10-CM Lookup Benchmark
 
-**Run date:** 2027-01-02 13:04:26  
+**Run date:** 2027-01-02 13:17:24  
 **Code set:** FY2027 (October 1, 2026)  
 **KB size:** 74,880  
 **Retriever:** BM25 (bm25s, Lucene, k1=1.5, b=0.75; keeps with/without/not/no)  
 **Searched top:** 10 (MRR counts a code outside the top 10 as 0)  
-**Index load:** 3.7 s  
+**Index load:** 3.6 s  
 **Search time:** 4.7 ms per query
 
 ## By source
 
 | Cases | n | hit@1 | hit@5 | MRR |
 |---|---|---|---|---|
-| All | 762 | 0.770 | 0.870 | 0.812 |
+| All | 762 | 0.772 | 0.871 | 0.813 |
 | index | 300 | 0.530 | 0.760 | 0.624 |
-| lay | 247 | 0.943 | 0.960 | 0.951 |
+| lay | 247 | 0.947 | 0.964 | 0.955 |
 | test_v1 | 20 | 1.000 | 1.000 | 1.000 |
 | typo | 195 | 0.897 | 0.913 | 0.906 |
 
@@ -24,9 +24,9 @@ How many first results `icd10-search` shows, and how many it replaces with "no g
 
 | Cases | Right, shown | Right, hidden | Wrong, shown | Wrong, hidden |
 |---|---|---|---|---|
-| All | 578 | 9 | 135 | 30 |
+| All | 579 | 9 | 134 | 30 |
 | index | 154 | 5 | 120 | 16 |
-| lay | 231 | 2 | 9 | 5 |
+| lay | 232 | 2 | 8 | 5 |
 | test_v1 | 20 | 0 | 0 | 0 |
 | typo | 173 | 2 | 6 | 9 |
 
@@ -36,7 +36,7 @@ Lay phrases rarely give detail, so many expect a code whose description says "un
 
 | Cases | n | hit@1 | hit@5 | MRR |
 |---|---|---|---|---|
-| Expects an "unspecified" code | 323 | 0.861 | 0.923 | 0.885 |
+| Expects an "unspecified" code | 323 | 0.864 | 0.926 | 0.888 |
 | Expects a specific code | 439 | 0.704 | 0.831 | 0.759 |
 
 ## Misses
@@ -63,7 +63,7 @@ Up to 15 cases per source whose code was not ranked first.
 | Arteriosclerosis, arteriosclerotic, with, critical limb ischemia, leg, with, rest pain | I70229 | 5 | I70221 Atherosclerosis of native arteries of extremities with rest pain, right leg |
 | Arthritis, arthritic, pneumococcal | M0010 | >10 | M0018 Pneumococcal arthritis, vertebrae |
 
-### lay (14 not ranked first)
+### lay (13 not ranked first)
 
 | Phrase | Expected | Rank | Top result |
 |---|---|---|---|
@@ -74,7 +74,6 @@ Up to 15 cases per source whose code was not ranked first.
 | pinched nerve in neck | M5412 | >10 | S149XXA Injury of unspecified nerves of neck, initial encounter |
 | herniated disc lower back | M5126 | 3 | M5124 Other intervertebral disc displacement, thoracic region |
 | concussion | S060X0A | >10 | S060X9A Concussion with loss of consciousness of unspecified duration, initial encounter |
-| itchy skin | L299 | >10 | B749 Filariasis, unspecified |
 | coughing up blood | R042 | >10 | Z52090 Other blood donor, whole blood |
 | bee sting allergy | Z91030 | 7 | T63441A Toxic effect of venom of bees, accidental (unintentional), initial encounter |
 | routine prenatal checkup | Z3490 | 2 | K006 Disturbances in tooth eruption |

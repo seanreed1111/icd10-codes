@@ -345,18 +345,20 @@ Only the 11 MB zip is kept in git; `run` unpacks it itself if `unpack` hasn't be
 - **billable gold codes**, the main score. Billable 3-character codes such as I10 count (291 of the 2,677 dev gold codes);
 - **all gold codes, prefix match**: 223 dev gold codes aren't billable in FY2027, mostly codes the CDC has split since 2018 (M54.5 is now M54.50 to M54.59), 7th-character codes written without their last character (W19.XXX) and 28 category headers (R51). Here a predicted code under the gold code counts as a hit.
 
-Results on dev (FY2027; reports [`results/note_eval_20270102_040156.md`](results/note_eval_20270102_040156.md) for BM25 and [`results/note_eval_20270102_041759.md`](results/note_eval_20270102_041759.md) for TF-IDF, run with `ICD10_SEARCH_USES_TFIDF=true`):
+Results on dev (FY2027; reports [`results/note_eval_20270102_050642.md`](results/note_eval_20270102_050642.md) for BM25 and [`results/note_eval_20270102_052651.md`](results/note_eval_20270102_052651.md) for TF-IDF, run with `ICD10_SEARCH_USES_TFIDF=true`):
 
 | Retriever | Settings chosen on train | Micro P | Micro R | Micro F1 | Macro F1 | Codes per note |
 |---|---|---|---|---|---|---|
-| BM25 + Index default | 1-sentence windows, top 1, threshold 5 | 0.111 | 0.160 | 0.131 | 0.128 | 14.1 |
-| TF-IDF | 1-sentence windows, top 1, threshold 0.3, sum | 0.181 | 0.171 | 0.176 | 0.165 | 9.3 |
+| BM25 + Index default | 1-sentence windows, top 1, threshold 5 | 0.112 | 0.160 | 0.132 | 0.128 | 14.1 |
+| TF-IDF | 1-sentence windows, top 3, threshold 0.3 | 0.124 | 0.244 | 0.165 | 0.157 | 19.3 |
 
-In the prefix view, which also counts the 223 gold codes that aren't billable in FY2027, micro F1 is 0.138 for BM25 and 0.185 for TF-IDF. Before search followed the Index's references, micro F1 was 0.127 and 0.167.
+In the prefix view, which also counts the 223 gold codes that aren't billable in FY2027, micro F1 is 0.139 for BM25 and 0.174 for TF-IDF.
 
-TF-IDF does better here, the reverse of the lookup benchmark. Its cosine score runs from 0 to 1 whatever the window's length, so a threshold of 0.3 drops weak matches; a BM25 score grows with the number of words in the window, so one threshold can't do the same job across short and long windows. TF-IDF is also about three times slower here (26 minutes against 8).
+TF-IDF's dev score fell from 0.176 to 0.165 with the latest search changes, because of the tuning rather than the search. Two settings nearly tie on train (0.178 each), and the winner changed from one code per sentence to three, which does worse on dev. With the settings held fixed, the new search scores slightly higher on dev: 0.176 to 0.177 for one code per sentence (sum), 0.164 to 0.165 for three.
 
-Even the better run finds about one gold code in six, and about one prediction in six is right, so this is far from a coding tool. For both retrievers the best settings sit at the edge of the grid (single sentences, one code each), which suggests the limit is search itself: phrases in a case report ("a positive right renal percussion") aren't written like code descriptions. The next step would be pulling out the condition phrases first (an NER model or an LLM) and searching those.
+TF-IDF does better here, the reverse of the lookup benchmark. Its cosine score runs from 0 to 1 whatever the window's length, so a threshold of 0.3 drops weak matches; a BM25 score grows with the number of words in the window, so one threshold can't do the same job across short and long windows. TF-IDF is also about three times slower here (32 minutes against 12 when run side by side).
+
+Even the better run finds about one gold code in four, and about one prediction in eight is right, so this is far from a coding tool. For both retrievers the best settings use the shortest windows in the grid (single sentences) and few codes each, which suggests the limit is search itself: phrases in a case report ("a positive right renal percussion") aren't written like code descriptions. The next step would be pulling out the condition phrases first (an NER model or an LLM) and searching those.
 
 **What changed from the old evaluation:** `scripts/pipeline_v5.py` (February 2026, TF-IDF, April 2026 codes) reported a best macro F1 of 0.078, but its threshold sweep (0.03 to 0.08) sat below nearly every score and changed no result beyond the fourth decimal, it dropped all 3-character codes including billable ones such as I10, and it picked its best settings on the same dev notes it reported. The new command fixes all three and adds micro scores, so its figures aren't comparable with the old report.
 

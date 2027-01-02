@@ -10,6 +10,7 @@
 - Assault, self-harm, undetermined-intent, remission and relapse codes need a word that says so: "bee sting" finds T63.441A and "leukemia" C95.90
 - Everyday word list: 99 entries ("lower back pain", "ingrown", "mouth ulcer", "acl", "dog bite", "overdose") and two that count only as the whole query ("smoking", "overdose")
 - Lookup benchmark: everyday phrases 0.866 to 0.903 hit@1, held-out Index terms 0.500 to 0.520; 240 new phrases not in the repo 0.629 to 0.762
+- Note-coding evaluation with the new search: micro F1 0.131 to 0.132 with BM25, and 0.176 to 0.165 with TF-IDF, whose tuning picked another setting of two that nearly tie (with the settings held fixed it is 0.176 to 0.177)
 
 - Index references are followed to their code whatever form of a word they use (`index_references.py`): "heart attack" finds I21.9, "broken hip" S72.009A, "flat feet" M21.40 and "bedsore" L89.90. A partial code now becomes the billable code under it that adds no detail, with the initial encounter and a closed fracture as the default. `index-defaults.parquet` grows from 204,614 to 340,154 keys (3.3 to 4.9 MB)
 - "Family history of X" looks up X and gives the family-history code whose "Conditions classifiable to ..." range in the tabular list holds it (`family_history.py`, new `family-history.parquet`): "family history of hypertension" finds Z82.49 instead of Z80.6, leukemia

@@ -1,22 +1,22 @@
 # ICD-10-CM Lookup Benchmark
 
-**Run date:** 2027-01-02 00:46:25  
+**Run date:** 2027-01-02 01:09:17  
 **Code set:** FY2027 (October 1, 2026)  
 **KB size:** 74,880  
 **Retriever:** BM25 (bm25s, Lucene, k1=1.5, b=0.75; keeps with/without/not/no)  
 **Searched top:** 10 (MRR counts a code outside the top 10 as 0)  
-**Index load:** 1.6 s  
-**Search time:** 3.2 ms per query
+**Index load:** 2.2 s  
+**Search time:** 3.6 ms per query
 
 ## By source
 
 | Cases | n | hit@1 | hit@5 | MRR |
 |---|---|---|---|---|
-| All | 762 | 0.664 | 0.814 | 0.727 |
-| index | 300 | 0.493 | 0.750 | 0.598 |
-| lay | 247 | 0.765 | 0.854 | 0.804 |
+| All | 762 | 0.689 | 0.822 | 0.745 |
+| index | 300 | 0.500 | 0.753 | 0.604 |
+| lay | 247 | 0.802 | 0.866 | 0.830 |
 | test_v1 | 20 | 1.000 | 1.000 | 1.000 |
-| typo | 195 | 0.764 | 0.841 | 0.798 |
+| typo | 195 | 0.805 | 0.851 | 0.828 |
 
 ## By the kind of code expected
 
@@ -24,14 +24,14 @@ Lay phrases rarely give detail, so many expect a code whose description says "un
 
 | Cases | n | hit@1 | hit@5 | MRR |
 |---|---|---|---|---|
-| Expects an "unspecified" code | 323 | 0.706 | 0.836 | 0.757 |
-| Expects a specific code | 439 | 0.633 | 0.797 | 0.704 |
+| Expects an "unspecified" code | 323 | 0.740 | 0.845 | 0.783 |
+| Expects a specific code | 439 | 0.651 | 0.804 | 0.717 |
 
 ## Misses
 
 Up to 15 cases per source whose code was not ranked first.
 
-### index (152 not ranked first)
+### index (150 not ranked first)
 
 | Phrase | Expected | Rank | Top result |
 |---|---|---|---|
@@ -45,53 +45,53 @@ Up to 15 cases per source whose code was not ranked first.
 | Anemia, diphasic | D531 | >10 | A841 Central European tick-borne encephalitis |
 | Anemia, sideropenic, due to blood loss, acute | D62 | 3 | D500 Iron deficiency anemia secondary to blood loss (chronic) |
 | Anomaly, anomalous, penis | Q5569 | 3 | Q899 Congenital malformation, unspecified |
-| Apnea, apneic, sleep | G4730 | >10 | G4731 Primary central sleep apnea |
+| Apnea, apneic, sleep | G4730 | 7 | G4731 Primary central sleep apnea |
 | Arteriosclerosis, arteriosclerotic, extremities, bypass graft, nonautologous biological graft, leg, left | I70502 | >10 | I70509 Unspecified atherosclerosis of nonautologous biological bypass graft(s) of the extremities, unspecified extremity |
 | Arteriosclerosis, arteriosclerotic, extremities, bypass graft, nonautologous biological graft, leg, right, with, rest pain | I70521 | >10 | I70522 Atherosclerosis of nonautologous biological bypass graft(s) of the extremities with rest pain, left leg |
 | Arteriosclerosis, arteriosclerotic, with, critical limb ischemia, bypass graft, nonbiological graft, leg, right, with, rest pain | I70621 | 4 | I70622 Atherosclerosis of nonbiological bypass graft(s) of the extremities with rest pain, left leg |
 | Arteriosclerosis, arteriosclerotic, with, critical limb ischemia, leg, with, rest pain | I70229 | 5 | I70221 Atherosclerosis of native arteries of extremities with rest pain, right leg |
 
-### lay (58 not ranked first)
+### lay (49 not ranked first)
 
 | Phrase | Expected | Rank | Top result |
 |---|---|---|---|
 | asthma attack | J45901 | >10 | J45998 Other asthma |
 | ear infection | H6690 | 2 | H6693 Otitis media, unspecified, bilateral |
 | food poisoning | A059 | 3 | A051 Botulism food poisoning |
-| urinary tract infection | N390 | 10 | P393 Neonatal urinary tract infection |
-| vaginal yeast infection | B3731 | 7 | B379 Candidiasis, unspecified |
+| vaginal yeast infection | B3731 | 6 | B379 Candidiasis, unspecified |
 | menopause symptoms | N951 | 5 | E28319 Asymptomatic premature menopause |
 | missed period | N912 | >10 | O021 Missed abortion |
-| morning sickness | O210 | >10 | T753XXS Motion sickness, sequela |
+| morning sickness | O210 | >10 | B569 African trypanosomiasis, unspecified |
 | trouble sleeping | G479 | >10 | G4700 Insomnia, unspecified |
 | anorexia | F5000 | 2 | R630 Anorexia |
 | lower back pain | M5450 | >10 | R1030 Lower abdominal pain, unspecified |
-| pinched nerve in neck | M5412 | >10 | S149XXS Injury of unspecified nerves of neck, sequela |
+| pinched nerve in neck | M5412 | >10 | S149XXA Injury of unspecified nerves of neck, initial encounter |
 | herniated disc lower back | M5126 | 3 | M5124 Other intervertebral disc displacement, thoracic region |
 | flat feet | M2140 | 6 | Q6650 Congenital pes planus, unspecified foot |
-| ankle sprain | S93409A | 4 | S93409S Sprain of unspecified ligament of unspecified ankle, sequela |
+| broken ankle | S82899A | 10 | M84473A Pathological fracture, unspecified ankle, initial encounter for fracture |
+| broken hip | S72009A | 7 | M84359A Stress fracture, hip, unspecified, initial encounter for fracture |
 
 ### test_v1 (0 not ranked first)
 
 | Phrase | Expected | Rank | Top result |
 |---|---|---|---|
 
-### typo (46 not ranked first)
+### typo (38 not ranked first)
 
 | Phrase | Expected | Rank | Top result |
 |---|---|---|---|
 | ashtma attack | J45901 | >10 | J45998 Other asthma |
 | ear infcetion | H6690 | 2 | H6693 Otitis media, unspecified, bilateral |
 | food poiosning | A059 | 3 | A051 Botulism food poisoning |
-| urinary tract infcetion | N390 | 10 | P393 Neonatal urinary tract infection |
-| vaginal yeast infcetion | B3731 | 7 | B379 Candidiasis, unspecified |
+| vaginal yeast infcetion | B3731 | 6 | B379 Candidiasis, unspecified |
 | menpoause symptoms | N951 | 5 | E28319 Asymptomatic premature menopause |
-| morning sicnkess | O210 | >10 | T753XXS Motion sickness, sequela |
+| morning sicnkess | O210 | >10 | B569 African trypanosomiasis, unspecified |
 | trouble slepeing | G479 | >10 | G4700 Insomnia, unspecified |
 | anoerxia | F5000 | 2 | R630 Anorexia |
-| picnhed nerve in neck | M5412 | >10 | S149XXS Injury of unspecified nerves of neck, sequela |
+| picnhed nerve in neck | M5412 | >10 | S149XXA Injury of unspecified nerves of neck, initial encounter |
 | herinated disc lower back | M5126 | >10 | M9956 Intervertebral disc stenosis of neural canal of lower extremity |
-| ankle sparin | S93409A | 4 | S93409S Sprain of unspecified ligament of unspecified ankle, sequela |
-| brkoen wrist | S62109A | 4 | S62109S Fracture of unspecified carpal bone, unspecified wrist, sequela |
-| brkoen ankle | S82899A | >10 | M84473S Pathological fracture, unspecified ankle, sequela |
-| brkoen hip | S72009A | >10 | M84359S Stress fracture, hip, unspecified, sequela |
+| brkoen ankle | S82899A | 10 | M84473A Pathological fracture, unspecified ankle, initial encounter for fracture |
+| brkoen hip | S72009A | 7 | M84359A Stress fracture, hip, unspecified, initial encounter for fracture |
+| concsusion | S060X0A | >10 | S060X9A Concussion with loss of consciousness of unspecified duration, initial encounter |
+| toneail fungus | B351 | 9 | B369 Superficial mycosis, unspecified |
+| skin abcsess | L0291 | 2 | A184 Tuberculosis of skin and subcutaneous tissue |

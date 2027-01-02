@@ -116,13 +116,21 @@ def test_read_index_entries_keeps_codes_and_see_references(
     files: tuple[Path, Path],
 ) -> None:
     entries = read_index_entries(files[1])
-    assert entries.drop("lookup").rows() == [
+    assert entries.drop("lookup", "modifiers").rows() == [
         ("Hypertension, hypertensive", "I10", None),
         ("Hypertension, hypertensive, heart", "I11", None),
         ("HBP", None, "Hypertension, hypertensive"),
         ("Hyperpiesia", None, "condition"),
         ("Essential hypertension", "I10", None),
     ]
+
+
+def test_read_index_entries_keeps_nonessential_modifiers(
+    files: tuple[Path, Path],
+) -> None:
+    modifiers = read_index_entries(files[1])["modifiers"].to_list()
+    assert modifiers[0] == ["accelerated", "benign"]
+    assert modifiers[1] == ["accelerated", "benign", "disease"]  # the path's, once each
 
 
 def test_read_index_entries_lookup_cuts_the_main_term_to_its_first_part(

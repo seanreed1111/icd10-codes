@@ -14,7 +14,10 @@ How a term becomes a key:
 - "see" references are followed, up to three steps, by lookup form;
 - a code that isn't billable is replaced by its one billable "unspecified" child when
   there is exactly one (H10.02- becomes H10.029); otherwise the term is skipped;
-- a key that leads to more than one code is ambiguous and dropped.
+- a key that leads to more than one code is ambiguous and dropped;
+- a term's nonessential modifiers (the parenthesized words the Index marks as optional)
+  give extra keys, so "urinary tract infection" matches "Infection, urinary (tract)".
+  Those keys only fill gaps and never override a key made from a term's own words.
 
 Index terms held out for the lookup benchmark are left out, along with any key that
 equals a held-out term's key, so they can't leak into the ranking.
@@ -119,8 +122,13 @@ def build_index_defaults(
     held_out_keys = {term_key(t) for t in held_out}
     codes_by_key: dict[str, set[str]] = defaultdict(set)
     term_by_key: dict[str, str] = {}
-    for term, code, see, lookup in entries.select(
-        "term", CODE_COLUMN, "see", "lookup"
+    # Keys from the term's own words come first. Keys that also hold one of its
+    # nonessential modifiers ("Infection, urinary (tract)" gives "infection tract
+    # urinary") only fill gaps: they never replace or block a key of the first kind.
+    variant_codes: dict[str, set[str]] = defaultdict(set)
+    variant_terms: dict[str, str] = {}
+    for term, code, see, lookup, modifiers in entries.select(
+        "term", CODE_COLUMN, "see", "lookup", "modifiers"
     ).iter_rows():
         if term.lower() in held_out:
             continue
@@ -135,6 +143,15 @@ def build_index_defaults(
             if key and key not in held_out_keys:
                 codes_by_key[key].add(default)
                 term_by_key.setdefault(key, term)
+            for modifier in modifiers:
+                variant = term_key(f"{text} {modifier}")
+                if variant and variant != key and variant not in held_out_keys:
+                    variant_codes[variant].add(default)
+                    variant_terms.setdefault(variant, f"{term} ({modifier})")
+    for key, found in variant_codes.items():
+        if key not in codes_by_key:
+            codes_by_key[key] = found
+            term_by_key[key] = variant_terms[key]
     rows = [
         (key, next(iter(found)), term_by_key[key])
         for key, found in sorted(codes_by_key.items())

@@ -382,3 +382,95 @@ def test_typo_tie_prefers_swapped_letters_then_common_words() -> None:
 def test_correct_query_shows_what_the_search_runs(retriever: TfidfRetriever) -> None:
     assert retriever.correct_query("cholrea") == "cholera"
     assert retriever.correct_query("cholera") == "cholera"
+
+
+# ---------------------------------------------------------------------------
+# Context rules: pregnancy, newborn and later-encounter codes; with/without
+# ---------------------------------------------------------------------------
+
+
+def test_split_negated_reads_without_lists() -> None:
+    from icd10_codes.retriever import split_negated
+
+    positive, negated = split_negated(
+        "Calculus of bile duct without cholangitis or cholecystitis with obstruction"
+    )
+    assert negated == {"cholangitis", "cholecystitis"}
+    assert {"calculus", "bile", "duct", "obstruction"} <= positive
+
+
+CONTEXT_ROWS = [
+    ("N390", "Urinary tract infection, site not specified", "N39", "14"),
+    ("P393", "Neonatal urinary tract infection", "P39", "16"),
+    ("O8620", "Urinary tract infection following delivery, unspecified", "O86", "15"),
+    (
+        "S72001A",
+        "Fracture of unspecified part of neck of right femur, initial encounter",
+        "S72",
+        "19",
+    ),
+    (
+        "S72001S",
+        "Fracture of unspecified part of neck of right femur, sequela",
+        "S72",
+        "19",
+    ),
+    (
+        "K8010",
+        "Calculus of gallbladder with chronic cholecystitis without obstruction",
+        "K80",
+        "11",
+    ),
+    (
+        "K8020",
+        "Calculus of gallbladder without cholecystitis without obstruction",
+        "K80",
+        "11",
+    ),
+]
+
+
+@pytest.fixture()
+def context_retriever(tmp_path: Path) -> Bm25Retriever:
+    # BM25 only: on seven codes, TF-IDF's cosine favours the shortest description more
+    # than on the full code set, where the end-to-end tests in test_lay_terms.py check it.
+    path = tmp_path / "context.csv"
+    pl.DataFrame(
+        CONTEXT_ROWS,
+        schema=["ICD10-CM-CODE", "description", "category_code", "chapter"],
+        orient="row",
+    ).write_csv(path)
+    return Bm25Retriever(KnowledgeBase(path))
+
+
+def test_pregnancy_and_newborn_codes_need_a_word_that_says_so(
+    context_retriever: Bm25Retriever,
+) -> None:
+    assert context_retriever.search("urinary tract infection", 1)[0].code == "N390"
+    assert (
+        context_retriever.search("neonatal urinary tract infection", 1)[0].code
+        == "P393"
+    )
+    found = context_retriever.search("urinary tract infection after delivery", 1)
+    assert found[0].code == "O8620"
+
+
+def test_later_encounter_codes_need_a_word_that_says_so(
+    context_retriever: Bm25Retriever,
+) -> None:
+    assert context_retriever.search("fracture neck of femur", 1)[0].code == "S72001A"
+    found = context_retriever.search("fracture neck of femur sequela", 1)
+    assert found[0].code == "S72001S"
+
+
+def test_a_description_that_says_without_a_query_word_goes_later(
+    context_retriever: Bm25Retriever,
+) -> None:
+    assert (
+        context_retriever.search("calculus of gallbladder with cholecystitis", 1)[
+            0
+        ].code
+        == "K8010"
+    )
+    found = context_retriever.search("calculus of gallbladder without cholecystitis", 1)
+    assert found[0].code == "K8020"

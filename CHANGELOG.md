@@ -4,7 +4,9 @@
 
 ### Added
 
-- Everyday words and abbreviations: 83 entries in `lay_terms.py` ("COPD", "gallstones", "strep throat", "sore throat", "heart attack") are rewritten into the code set's words before search, after typo fixes. "COPD" now finds J44.9 and "gallstones" K80.20. The held-out Index terms and the everyday phrases without a listed word are unchanged; the everyday score rises from 0.696 to 0.765, but the list's author had seen those phrases, so that rise is not a fair measure
+- Everyday words and abbreviations: 84 entries in `lay_terms.py` ("COPD", "gallstones", "strep throat", "sore throat", "heart attack") are rewritten into the code set's words before search, after typo fixes. "COPD" now finds J44.9 and "gallstones" K80.20. The everyday score rises from 0.696 to 0.802, but the list's author had seen those phrases, so that rise is not a fair measure
+- Codes that need a word that says so: pregnancy (O) and newborn (P) codes, later-encounter codes ("subsequent encounter", "sequela") and open-fracture codes score 0.8 of their match unless the query has a word for that ("pregnancy", "sequela", "open"), and so does a code whose description says "without" a word the query asks for. "UTI" and "DVT" now find N39.0 and I82.409 instead of neonatal and postpartum codes. Held-out Index terms 0.493 to 0.500 hit@1; everyday phrases without a listed word 0.762 to 0.801
+- Index defaults also key each term with its optional words (the Index's parenthesized nonessential modifiers): "urinary tract infection" matches "Infection, urinary (tract)". 204,614 keys, up from 72,089; `read_index_entries` has a `modifiers` column
 
 - `icd10-note-eval unpack` unpacks `codiesp-gold.zip` into the git-ignored `data/test-datasets/codiesp/gold/`; `icd10-note-eval run` does it itself when the folder is missing. New `ICD10_CODIESP_ZIP` setting
 
@@ -42,7 +44,7 @@
 
 ### Changed
 
-- **Breaking:** `index_cache.load_retriever` always returns a `LayTermRetriever` (wrapping `DefaultFirstRetriever` when the release has Index defaults), so `isinstance(load_retriever(), Bm25Retriever)` is false; use `.name`. `correct_query` now returns the rewritten query ("COPD" gives "chronic obstructive pulmonary disease")
+- **Breaking:** result order changes for queries without a pregnancy, newborn, later-encounter or open-fracture word, and where a code contradicts the query's with/without. `index_cache.load_retriever` always returns a `LayTermRetriever` (wrapping `DefaultFirstRetriever` when the release has Index defaults), so `isinstance(load_retriever(), Bm25Retriever)` is false; use `.name`. `correct_query` now returns the rewritten query ("COPD" gives "chronic obstructive pulmonary disease")
 
 - **Breaking:** the repository keeps only `codiesp-gold.zip` for CodiEsp. The unpacked `corpus/` and `gold/` folders and the older v2 `codiesp-corpus.zip` (15,022 files, 49 MB) are no longer tracked; a fresh clone runs `uv run icd10-note-eval unpack` (or just `run`). The COT-SYMP-ICD10-2024 copy (no license stated), `scripts/convert_cot_symp_to_json.py` and the `scripts` dependency group with pyarrow are removed. Git history is unchanged, so older commits still have the files
 

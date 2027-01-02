@@ -8,7 +8,8 @@ searching, so both the text search and the CDC Index default lookup see the medi
 LAY_TERMS was written by hand from general knowledge of common clinical abbreviations and
 lay names. It was not generated from the lookup benchmark, but its author had seen the
 benchmark's everyday phrases, so the everyday score is not a fair test of it (see
-README.md, "Everyday words and abbreviations"). Entries that could mean two different
+README.md, "Everyday words and abbreviations"). "family history of heart attack" is there
+because rewriting "heart attack" alone sent it to a personal-history code. Entries that could mean two different
 things ("MS", "PE", "ED", "CP") are left out. Keys are lower case; a match is a whole word
 or phrase, longest first, and is replaced by its medical wording.
 """
@@ -59,6 +60,7 @@ LAY_TERMS: dict[str, str] = {
     "crossed eyes": "strabismus",
     "ear infection": "otitis media",
     "enlarged prostate": "benign prostatic hyperplasia",
+    "family history of heart attack": "family history of ischemic heart disease",
     "flat feet": "flat foot",
     "flu": "influenza",
     "flu shot": "encounter for immunization",

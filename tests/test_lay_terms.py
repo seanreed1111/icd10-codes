@@ -90,11 +90,12 @@ def test_search_sends_the_rewritten_query() -> None:
     assert wrapped.name == "bm25"
 
 
-@pytest.fixture(scope="module")
-def release_retriever() -> LayTermRetriever:
+@pytest.fixture(scope="module", params=[False, True], ids=["bm25", "tfidf"])
+def release_retriever(request: pytest.FixtureRequest) -> LayTermRetriever:
     from icd10_codes.index_cache import load_retriever
+    from icd10_codes.settings import Settings
 
-    retriever = load_retriever()
+    retriever = load_retriever(Settings(search_uses_tfidf=request.param))
     assert isinstance(retriever, LayTermRetriever)
     return retriever
 
@@ -106,6 +107,14 @@ def release_retriever() -> LayTermRetriever:
         ("gallstones", "K8020"),
         ("strep throat", "J020"),
         ("sore throat", "J029"),
+        # pregnancy and newborn codes need a word that says so
+        ("uti", "N390"),
+        ("dvt", "I82409"),
+        # "without cholecystitis" contradicts the query
+        ("gallstones with cholecystitis", "K8010"),
+        # the initial encounter comes before a sequela
+        ("broken wrist", "S62109A"),
+        ("family history of heart attack", "Z8249"),
     ],
 )
 def test_everyday_terms_find_their_code_first(

@@ -68,6 +68,104 @@ def content_words(text: str) -> frozenset[str]:
     return frozenset(_WORD.findall(text.lower())) - ENGLISH_STOP_WORDS
 
 
+# Some codes only fit a query that says so. Pregnancy (chapter 15, O codes) and newborn
+# (chapter 16, P codes) codes need a pregnancy or newborn word; codes for a later encounter
+# ("subsequent encounter", "sequela") need a word like "sequela" or "healing", since the
+# initial encounter is the default (and open-fracture codes need "open"; see below).
+# Without such a word, their scores are multiplied by
+# CONTEXT_PENALTY, so "urinary tract infection" finds N39.0 before P39.3 (neonatal) and
+# "fracture of hip" finds an initial-encounter code before a sequela.
+CONTEXT_CHAPTER_PREFIXES = ("O", "P")
+# ICD-10-CM codes a fracture not called open or closed as closed, so "open fracture"
+# codes need "open" (or "compound") in the query.
+OPEN_FRACTURE_WORDS = frozenset({"open", "compound"})
+LATER_ENCOUNTER_WORDS = frozenset(
+    {
+        "aftercare",
+        "healed",
+        "healing",
+        "late",
+        "malunion",
+        "nonunion",
+        "sequela",
+        "sequelae",
+        "subsequent",
+    }
+)
+CONTEXT_WORDS = frozenset(
+    {
+        "abortion",
+        "antepartum",
+        "birth",
+        "breastfeeding",
+        "cesarean",
+        "childbirth",
+        "delivered",
+        "delivery",
+        "eclampsia",
+        "ectopic",
+        "fetal",
+        "fetus",
+        "gestation",
+        "gestational",
+        "gravidarum",
+        "infant",
+        "intrapartum",
+        "labor",
+        "labour",
+        "lactation",
+        "miscarriage",
+        "neonatal",
+        "neonate",
+        "newborn",
+        "obstetric",
+        "perinatal",
+        "placenta",
+        "placental",
+        "postpartum",
+        "preeclampsia",
+        "pregnancy",
+        "pregnant",
+        "preterm",
+        "puerperal",
+        "puerperium",
+        "trimester",
+    }
+)
+CONTEXT_PENALTY = 0.8
+NEGATORS = frozenset({"without", "no", "not", "nor"})
+_LIST_JOINERS = frozenset({"or", "and"})
+
+
+def split_negated(text: str) -> tuple[frozenset[str], frozenset[str]]:
+    """(positive words, negated words) of a text, lower case, stop words left out.
+
+    A word is negated when it follows "without", "no", "not" or "nor", directly or
+    through a list joined by "or"/"and": "without cholangitis or cholecystitis" negates
+    both. Any other word ends the negation.
+    """
+    positive: set[str] = set()
+    negated: set[str] = set()
+    negating = False
+    after_negated = False
+    for word in _WORD.findall(text.lower()):
+        if word in NEGATORS:
+            negating, after_negated = True, False
+        elif word in _LIST_JOINERS:
+            negating = negating or after_negated
+        elif negating:
+            negated.add(word)
+            negating = word in ENGLISH_STOP_WORDS  # "without the X" keeps going
+            after_negated = not negating
+        else:
+            positive.add(word)
+            after_negated = False
+    return (
+        frozenset(positive) - ENGLISH_STOP_WORDS,
+        frozenset(negated) - ENGLISH_STOP_WORDS,
+    )
+
+
 @dataclass
 class SearchResult:
     """A single search hit. matched_text is the description or alias that scored best."""
@@ -209,6 +307,31 @@ class _CodeTexts:
             "unspecified" in d.lower() or d.lower().endswith(" nos")
             for d in self.descriptions
         ]
+        # For each word: the codes whose description says it, and those whose description
+        # says it after "without"/"no" (used to spot a code that contradicts the query).
+        positive_codes: dict[str, list[int]] = defaultdict(list)
+        negated_codes: dict[str, list[int]] = defaultdict(list)
+        for i, description in enumerate(self.descriptions):
+            positive, negated = split_negated(description)
+            for word in positive:
+                positive_codes[word].append(i)
+            for word in negated:
+                negated_codes[word].append(i)
+        self.positive_codes = {w: np.array(v) for w, v in positive_codes.items()}
+        self.negated_codes = {w: np.array(v) for w, v in negated_codes.items()}
+        self.needs_context = np.array(
+            [c.startswith(CONTEXT_CHAPTER_PREFIXES) for c in self.codes], dtype=bool
+        )
+        self.later_encounter = np.array(
+            [
+                "subsequent encounter" in d.lower() or d.lower().endswith("sequela")
+                for d in self.descriptions
+            ],
+            dtype=bool,
+        )
+        self.open_fracture = np.array(
+            ["open fracture" in d.lower() for d in self.descriptions], dtype=bool
+        )
         self.siblings: dict[str, list[dict[str, str]]] = defaultdict(list)
         for entry in kb.entries:
             self.siblings[entry.code[:3]].append(
@@ -221,17 +344,41 @@ class _CodeTexts:
         if top_k <= 0 or not self.codes:
             return []
         best = np.maximum.reduceat(text_scores, self.starts)
+        query_words = content_words(query)
+        if not query_words & CONTEXT_WORDS:
+            best = np.where(self.needs_context, best * CONTEXT_PENALTY, best)
+        if not query_words & LATER_ENCOUNTER_WORDS:
+            best = np.where(self.later_encounter, best * CONTEXT_PENALTY, best)
+        if not query_words & OPEN_FRACTURE_WORDS:
+            best = np.where(self.open_fracture, best * CONTEXT_PENALTY, best)
+        # A description that says "without" a word the query asks for (or "with" one it
+        # rules out) contradicts it: "cholelithiasis with cholecystitis" should not find
+        # "Calculus of gallbladder without cholecystitis" first.
+        query_positive, query_negated = split_negated(query)
+        contradicted = [
+            *(self.negated_codes[w] for w in query_positive if w in self.negated_codes),
+            *(
+                self.positive_codes[w]
+                for w in query_negated
+                if w in self.positive_codes
+            ),
+        ]
+        is_contradicted = np.zeros(len(best), dtype=bool)
+        if contradicted:
+            is_contradicted[np.concatenate(contradicted)] = True
+            best = np.where(is_contradicted, best * CONTEXT_PENALTY, best)
         description_scores = text_scores[self.starts]
         top = float(best.max())
         if top <= 0:
             return []
-        # Codes within NEAR_TIE of the top score go first, in general-code order; the
-        # rest follow by best score, then description score.
+        # Codes within NEAR_TIE of the top score go first: those that don't contradict the
+        # query, then in general-code order. The rest follow by best score, then
+        # description score.
         leaders = np.flatnonzero(best >= top * (1 - NEAR_TIE))
-        query_words = content_words(query)
         leaders_sorted = sorted(
             leaders.tolist(),
             key=lambda i: (
+                not is_contradicted[i],
                 -len(self.description_words[i] - query_words - FILLER_WORDS),
                 bool(
                     self.is_unspecified[i] and query_words <= self.description_words[i]

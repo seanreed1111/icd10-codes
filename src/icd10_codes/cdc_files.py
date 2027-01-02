@@ -12,6 +12,7 @@ Inputs are the files CDC publishes for each release:
 The parsed tables keep the column names the rest of the package uses.
 """
 
+import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -117,11 +118,24 @@ def _title(term: ET.Element) -> str:
     return " ".join((title.text or "").split())
 
 
+def _modifiers(term: ET.Element) -> list[str]:
+    """A term's nonessential modifiers: each parenthesized group in its <nemod>.
+
+    "Infection, urinary (tract)" gives ["tract"]; ICD-10-CM's convention is that these
+    words may or may not be in the diagnosis without changing the code.
+    """
+    title = term.find("title")
+    nemod = title.find("nemod") if title is not None else None
+    text = "".join(nemod.itertext()) if nemod is not None else ""
+    return [" ".join(g.split()) for g in re.findall(r"\(([^()]*)\)", text) if g.strip()]
+
+
 def read_index_entries(path: Path) -> pl.DataFrame:
     """Read every Alphabetic Index term, with its code or its "see" reference.
 
-    Returns columns term, ICD10-CM-CODE, see and lookup; each row has a code, a see
-    target, or neither. A subterm's text is its path from the main term, joined with ", "
+    Returns columns term, ICD10-CM-CODE, see, lookup and modifiers; each row has a code,
+    a see target, or neither. modifiers lists the nonessential modifiers (the <nemod>
+    parenthesized groups) of every title on the path, each group once. A subterm's text is its path from the main term, joined with ", "
     ("Abscess, brain"). lookup is the same path with the main term cut to its first
     comma-separated part, the form "see" references use: the main term "Calculus,
     calculous, calculi" with subterm "gallbladder" has lookup "Calculus, gallbladder". Codes lose their dot and any trailing "-" (partial codes such as
@@ -129,10 +143,11 @@ def read_index_entries(path: Path) -> pl.DataFrame:
     code or subterms.
     """
     root = ET.parse(path).getroot()
-    rows: list[tuple[str, str | None, str | None, str]] = []
+    rows: list[tuple[str, str | None, str | None, str, list[str]]] = []
 
-    def walk(term: ET.Element, path_titles: list[str]) -> None:
+    def walk(term: ET.Element, path_titles: list[str], path_mods: list[str]) -> None:
         titles = [*path_titles, _title(term)]
+        mods = [*path_mods, *(m for m in _modifiers(term) if m not in path_mods)]
         text = ", ".join(t for t in titles if t)
         lookup = ", ".join(
             t for t in [titles[0].split(",")[0].strip(), *titles[1:]] if t
@@ -146,12 +161,12 @@ def read_index_entries(path: Path) -> pl.DataFrame:
         )
         see_text = " ".join(see.text.split()) if see is not None and see.text else None
         if code_text or see_text:
-            rows.append((text, code_text, see_text, lookup))
+            rows.append((text, code_text, see_text, lookup, mods))
         for child in term.findall("term"):
-            walk(child, titles)
+            walk(child, titles, mods)
 
     for main_term in root.iter("mainTerm"):
-        walk(main_term, [])
+        walk(main_term, [], [])
     return pl.DataFrame(
         rows,
         schema={
@@ -159,6 +174,7 @@ def read_index_entries(path: Path) -> pl.DataFrame:
             CODE_COLUMN: pl.String,
             "see": pl.String,
             "lookup": pl.String,
+            "modifiers": pl.List(pl.String),
         },
         orient="row",
     )

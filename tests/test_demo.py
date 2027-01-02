@@ -34,7 +34,7 @@ def test_a_search_lists_codes_with_notes(app: AppTest) -> None:
 
 def test_the_results_slider_sets_how_many(app: AppTest) -> None:
     app.slider[0].set_value(2)
-    app.text_input[0].input("broken hip").run()
+    app.text_input[0].input("broken wrist").run()
     assert len(app.subheader) == 2
 
 

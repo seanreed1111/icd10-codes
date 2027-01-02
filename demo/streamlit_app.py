@@ -25,7 +25,7 @@ DISCLAIMER = (
     "coder, using the full ICD-10-CM guidelines and the patient's record, should assign "
     "a code. Don't type patient names or other personal details."
 )
-EXAMPLES = ("type 2 diabetes", "COPD", "broken hip", "strep throat", "pink eye")
+EXAMPLES = ("type 2 diabetes", "COPD", "broken wrist", "strep throat", "pink eye")
 REPO_URL = "https://github.com/seanreed1111/icd10-codes"
 
 

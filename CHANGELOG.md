@@ -4,6 +4,8 @@
 
 ### Added
 
+- Everyday words and abbreviations: 83 entries in `lay_terms.py` ("COPD", "gallstones", "strep throat", "sore throat", "heart attack") are rewritten into the code set's words before search, after typo fixes. "COPD" now finds J44.9 and "gallstones" K80.20. The held-out Index terms and the everyday phrases without a listed word are unchanged; the everyday score rises from 0.696 to 0.765, but the list's author had seen those phrases, so that rise is not a fair measure
+
 - `icd10-note-eval unpack` unpacks `codiesp-gold.zip` into the git-ignored `data/test-datasets/codiesp/gold/`; `icd10-note-eval run` does it itself when the folder is missing. New `ICD10_CODIESP_ZIP` setting
 
 - `icd10-note-eval` (`note_eval.py`): the note-coding evaluation on CodiEsp, rewritten. It tunes window size, results per window, score threshold, votes and max/sum on the train split (500 notes) and scores the best once on dev (250 notes), with micro and macro precision, recall and F1. Billable 3-character gold codes such as I10 now count, and gold codes not billable in the release are scored in a second, prefix-match view. On dev: micro F1 0.127 with BM25 and 0.167 with TF-IDF (macro 0.124 and 0.157)
@@ -39,6 +41,8 @@
 - Tests that every expected code in `tests/data/test_v1.json` exists in the committed release
 
 ### Changed
+
+- **Breaking:** `index_cache.load_retriever` always returns a `LayTermRetriever` (wrapping `DefaultFirstRetriever` when the release has Index defaults), so `isinstance(load_retriever(), Bm25Retriever)` is false; use `.name`. `correct_query` now returns the rewritten query ("COPD" gives "chronic obstructive pulmonary disease")
 
 - **Breaking:** the repository keeps only `codiesp-gold.zip` for CodiEsp. The unpacked `corpus/` and `gold/` folders and the older v2 `codiesp-corpus.zip` (15,022 files, 49 MB) are no longer tracked; a fresh clone runs `uv run icd10-note-eval unpack` (or just `run`). The COT-SYMP-ICD10-2024 copy (no license stated), `scripts/convert_cot_symp_to_json.py` and the `scripts` dependency group with pyarrow are removed. Git history is unchanged, so older commits still have the files
 

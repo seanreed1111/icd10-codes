@@ -169,6 +169,10 @@ Both keep single digits as words, so "type 1" and "type 2" differ.
 
 **CDC Index default first:** coders look a term up in the CDC Alphabetic Index and take the code it gives, so search does too (`src/icd10_codes/index_defaults.py`). When a query's words match an Index term exactly (ignoring case, commas, word order, a plural "s" and joining words like "of"), that term's code goes first and the rest keep their order. "asthma" finds J45.909 (the Index's "Asthma, asthmatic"), "appendicitis" K37, "cholelithiasis" K80.20 (by following "see Calculus, gallbladder"), "pink eye" H10.029. A main term is also matched by its first word ("Asthma" for "Asthma, asthmatic"); "see" references are followed up to three steps; a partial code becomes its one "unspecified" billable child (H10.02- gives H10.029), and a term whose code has no single such child is skipped, as is a key that leads to two codes. `icd10-refresh-data` writes the map (72,089 keys) to `index-defaults.parquet`, leaving out the benchmark's held-out Index terms. The result's `matched:` line says "(CDC Index default)". Terms with no code of their own, such as "Gallstone" or "Sore, throat", give no default.
 
+**Everyday words and abbreviations:** before searching, typos are fixed and then 83 everyday words and abbreviations are rewritten into the words the code set uses (`src/icd10_codes/lay_terms.py`): "COPD" becomes "chronic obstructive pulmonary disease" (J44.9), "gallstones" "cholelithiasis" (K80.20, through the CDC Index default), "strep throat" "streptococcal pharyngitis" (J02.0), "sore throat" "pharyngitis" (J02.9). A match is a whole word or phrase, longest first, so "stomach flu" becomes "intestinal flu" rather than "stomach influenza". Abbreviations with two common meanings ("MS", "PE", "ED", "CP") are left out. `icd10-search` shows the rewritten query on its "Searched for" line.
+
+The list was written by hand from general knowledge of common clinical abbreviations and lay names, not generated from the benchmark. But I had read the benchmark's everyday phrases, 41 of the 247 contain a listed word, and two entries ("flu shot", "flu vaccine") were added after "flu shot" got worse in a first run. So the everyday score below is not a fair test of the list: those 41 phrases go from 0.366 to 0.780 hit@1 because the same person wrote the phrases and the list. What is fair is that nothing else moved: the 206 everyday phrases without a listed word stay at 0.762, the 300 held-out Index terms at 0.493, and the 20 `test_v1` cases at 1.000. A fair measure of the list's gain needs everyday phrases written by someone who hasn't seen it, ideally checked by a coder.
+
 **Aliases** come from the CDC files (`src/icd10_codes/synonyms.py`), built into `description_aliases` by `icd10-refresh-data`:
 
 - tabular inclusion terms, such as "high blood pressure" under I10;
@@ -261,17 +265,17 @@ A fourth source, `typo`, is made on the fly: each lay phrase with two letters sw
 
 Results on FY2027 as the search improved (hit@1 / hit@5 / MRR):
 
-| Cases | TF-IDF, descriptions only | + CDC synonyms | BM25 + typo fixes | + general code first | + CDC Index default first (now) |
-|---|---|---|---|---|---|
-| All (without typo cases) | 0.307 / 0.503 / 0.391 | 0.383 / 0.677 / 0.505 | 0.497 / 0.751 / 0.603 | 0.547 / 0.760 / 0.635 | 0.600 / 0.778 / 0.673 |
-| index | 0.307 / 0.507 / 0.391 | 0.267 / 0.620 / 0.408 | 0.477 / 0.753 / 0.589 | 0.493 / 0.750 / 0.598 | 0.493 / 0.750 / 0.598 |
-| lay | 0.251 / 0.457 / 0.342 | 0.474 / 0.721 / 0.583 | 0.482 / 0.729 / 0.589 | 0.575 / 0.753 / 0.650 | 0.696 / 0.794 / 0.738 |
-| typo | | | 0.482 / 0.718 / 0.585 | 0.585 / 0.754 / 0.657 | 0.708 / 0.795 / 0.747 |
-| test_v1 | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 |
+| Cases | TF-IDF, descriptions only | + CDC synonyms | BM25 + typo fixes | + general code first | + CDC Index default first | + everyday word list (now) |
+|---|---|---|---|---|---|---|
+| All (without typo cases) | 0.307 / 0.503 / 0.391 | 0.383 / 0.677 / 0.505 | 0.497 / 0.751 / 0.603 | 0.547 / 0.760 / 0.635 | 0.600 / 0.778 / 0.673 | 0.630 / 0.804 / 0.702 |
+| index | 0.307 / 0.507 / 0.391 | 0.267 / 0.620 / 0.408 | 0.477 / 0.753 / 0.589 | 0.493 / 0.750 / 0.598 | 0.493 / 0.750 / 0.598 | 0.493 / 0.750 / 0.598 |
+| lay | 0.251 / 0.457 / 0.342 | 0.474 / 0.721 / 0.583 | 0.482 / 0.729 / 0.589 | 0.575 / 0.753 / 0.650 | 0.696 / 0.794 / 0.738 | 0.765 / 0.854 / 0.804 * |
+| typo | | | 0.482 / 0.718 / 0.585 | 0.585 / 0.754 / 0.657 | 0.708 / 0.795 / 0.747 | 0.764 / 0.841 / 0.798 * |
+| test_v1 | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 |
 
-The last column is scored on the corrected lay answers (below). On the old answers the same search scores lay 0.656 / 0.765 / 0.702, and the general-code search scores 0.607 / 0.777 / 0.680 on the corrected ones, so about two-thirds of the last step is the ranking and one-third the corrected answers.
+\* Not a fair test of the word list: see "Everyday words and abbreviations" above. The last two columns are scored on the corrected lay answers (below). On the old answers the Index-default search scores lay 0.656 / 0.765 / 0.702, and the general-code search scores 0.607 / 0.777 / 0.680 on the corrected ones, so about two-thirds of the Index-default step is the ranking and one-third the corrected answers.
 
-Reports: [`results/lookup_benchmark_20261230_144158.md`](results/lookup_benchmark_20261230_144158.md), [`results/lookup_benchmark_20261230_195916.md`](results/lookup_benchmark_20261230_195916.md), [`results/lookup_benchmark_20270101_011349.md`](results/lookup_benchmark_20270101_011349.md) (BM25) [`results/lookup_benchmark_20270101_043524.md`](results/lookup_benchmark_20270101_043524.md) (general code first), [`results/lookup_benchmark_20270101_052815.md`](results/lookup_benchmark_20270101_052815.md) (Index default, old answers) and [`results/lookup_benchmark_20270101_052957.md`](results/lookup_benchmark_20270101_052957.md) (now). BM25 searches in about 3 ms per query against 41 ms for TF-IDF.
+Reports: [`results/lookup_benchmark_20261230_144158.md`](results/lookup_benchmark_20261230_144158.md), [`results/lookup_benchmark_20261230_195916.md`](results/lookup_benchmark_20261230_195916.md), [`results/lookup_benchmark_20270101_011349.md`](results/lookup_benchmark_20270101_011349.md) (BM25) [`results/lookup_benchmark_20270101_043524.md`](results/lookup_benchmark_20270101_043524.md) (general code first), [`results/lookup_benchmark_20270101_052815.md`](results/lookup_benchmark_20270101_052815.md) (Index default, old answers), [`results/lookup_benchmark_20270101_052957.md`](results/lookup_benchmark_20270101_052957.md) (Index default) and [`results/lookup_benchmark_20270102_004625.md`](results/lookup_benchmark_20270102_004625.md) (now). BM25 searches in about 3 ms per query against 41 ms for TF-IDF.
 
 BM25's own gain was on specific codes: hit@1 for cases expecting a specific code rose from 0.396 to 0.563, while cases expecting an "unspecified" code stayed near 0.37. The general-code rule then lifts those "unspecified" cases to 0.495 on purpose, with specific codes at 0.574.
 
@@ -329,6 +333,7 @@ The test suite covers:
 | `tests/test_knowledge_base.py` | `KnowledgeBase` CSV load, `save()` / `load_from_parquet()` round-trip, entry integrity |
 | `tests/test_retriever.py` | Both retrievers: ranking, edge cases, aliases, typos, with/without, save and load; `search_with_siblings()`; integration tests against `tests/data/test_v1.json` |
 | `tests/test_index_defaults.py` | Index default codes: term keys, "see" references, partial codes, ambiguous and held-out terms; the default goes first in search |
+| `tests/test_lay_terms.py` | Everyday word list: whole-word rewrites, longest match first, typo fix before rewrite, and the four terms that used to miss |
 | `tests/test_index_cache.py` | Saved index: built once, reused, rebuilt when the data or the index breaks |
 | `tests/test_cli.py` | CLI output format, `--top-k` / `-k` flag, `--siblings` / `-s` flag, no-results message |
 | `tests/test_note_eval.py` | Note-coding evaluation: CodiEsp gold loading, sentence windows, prediction limits, micro/macro and prefix scoring |
@@ -405,6 +410,7 @@ src/
     refresh.py           # `icd10-refresh-data`: download, unpack, rebuild processed data
     synonyms.py          # description_aliases from inclusion terms and the Alphabetic Index
     index_defaults.py    # The Alphabetic Index's default code per term, put first in search
+    lay_terms.py         # Everyday words and abbreviations rewritten before search ("COPD")
     guidance.py          # Coding notes and 7th-character meaning for a code (`icd10-search -g`)
     benchmark.py         # `icd10-benchmark`: hit@1, hit@5 and MRR for phrase to code
     note_eval.py         # `icd10-note-eval`: code whole CodiEsp notes, tune on train, score on dev

@@ -38,7 +38,11 @@ def release_zips(tmp_path: Path) -> tuple[Path, Path]:
         )
         zf.write(RELEASE_DIR / "index.xml", "Table and Index/icd10cm-index-2027.xml")
         zf.writestr("Table and Index/icd10cm-eindex-2027.xml", "<x/>")
-        zf.writestr("Table and Index/icd10cm-drug-2027.xml", "<x/>")
+        zf.write(
+            RELEASE_DIR / "neoplasm.xml", "Table and Index/icd10cm_neoplasm_2027.xml"
+        )
+        zf.write(RELEASE_DIR / "drugs.xml", "Table and Index/icd10cm_drug_2027.xml")
+        zf.writestr("Table and Index/icd10cm-drug-addenda-2027.xml", "<x/>")
     return descriptions, tables
 
 
@@ -54,7 +58,9 @@ def test_extract_writes_fixed_names(
     extract_release_files(*release_zips, raw)
     assert sorted(p.name for p in raw.iterdir()) == [
         "codes.txt",
+        "drugs.xml",
         "index.xml",
+        "neoplasm.xml",
         "tabular.xml",
     ]
     assert (raw / "codes.txt").read_bytes() == (RELEASE_DIR / "codes.txt").read_bytes()
@@ -79,6 +85,8 @@ def test_build_processed_output_loads_in_knowledge_base(tmp_path: Path) -> None:
     assert pl.read_csv(processed / "categories.csv").height == 3
     assert (processed / "coding-notes.parquet").is_file()
     assert (processed / "seventh-characters.parquet").is_file()
+    assert (processed / "index-defaults.parquet").is_file()
+    assert (processed / "index-words.parquet").is_file()
 
 
 def test_build_processed_leaves_out_held_out_terms(tmp_path: Path) -> None:

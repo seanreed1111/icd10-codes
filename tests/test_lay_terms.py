@@ -4,7 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from icd10_codes.lay_terms import LAY_TERMS, LayTermRetriever, rewrite_lay_terms
+from icd10_codes.lay_terms import (
+    LAY_TERMS,
+    WHOLE_QUERY_TERMS,
+    LayTermRetriever,
+    rewrite_lay_terms,
+)
 from icd10_codes.retriever import Retriever, SearchResult, SearchResultWithSiblings
 
 
@@ -17,6 +22,8 @@ from icd10_codes.retriever import Retriever, SearchResult, SearchResultWithSibli
         ("stomach flu", "intestinal flu"),  # the longer phrase wins over "flu"
         ("the flu", "the influenza"),
         ("broken wrist", "fracture wrist"),
+        ("Smoking", "nicotine dependence"),
+        ("opioid overdose", "opioid poisoning"),
     ],
 )
 def test_rewrite_replaces_listed_words(query: str, expected: str) -> None:
@@ -31,6 +38,8 @@ def test_rewrite_replaces_listed_words(query: str, expected: str) -> None:
         "copd-like",  # hyphenated words are left alone
         "athlete's heart",
         "chronic kidney disease",  # already medical
+        "passive smoking",  # "smoking" only as the whole query
+        "smoking during pregnancy",
     ],
 )
 def test_rewrite_leaves_other_words_alone(query: str) -> None:
@@ -38,7 +47,7 @@ def test_rewrite_leaves_other_words_alone(query: str) -> None:
 
 
 def test_list_keys_are_lower_case_and_differ_from_their_rewrite() -> None:
-    for key, value in LAY_TERMS.items():
+    for key, value in (*LAY_TERMS.items(), *WHOLE_QUERY_TERMS.items()):
         assert key == key.lower()
         assert key != value.lower()
 
@@ -121,6 +130,28 @@ def release_retriever(request: pytest.FixtureRequest) -> Retriever:
         ("morning sickness", "O210"),
         ("skin cancer", "C4490"),
         ("metastatic cancer", "C799"),
+        # the ones that still missed after that, except "labor pain"
+        ("cervical cancer", "C539"),
+        ("throat cancer", "C140"),
+        ("testicular cancer", "C6290"),
+        ("brain tumor", "D496"),
+        ("lower back pain", "M5450"),
+        ("stomach ache", "R109"),
+        ("smoking", "F17200"),
+        ("ingrown toenail", "L600"),
+        ("mouth ulcer", "K121"),
+        ("torn acl", "S83519A"),
+        ("opioid overdose", "T402X1A"),
+        ("bee sting", "T63441A"),
+        ("dog bite", "W540XXA"),
+        ("leukemia", "C9590"),
+        ("snapping knee", "M238X9"),
+        # right before, and close to the ones above
+        ("lung cancer", "C3490"),
+        ("breast cancer", "C50919"),
+        ("food poisoning", "A059"),
+        ("passive smoking", "Z7722"),
+        ("smoking during pregnancy", "O99330"),
     ],
 )
 def test_everyday_terms_find_their_code_first(
@@ -135,6 +166,7 @@ def test_everyday_terms_find_their_code_first(
         # a secondary cancer, or a history of one, needs a word that says so
         ("kidney cancer", "C649"),  # not Z80.51, family history of it
         ("history of breast cancer", "Z853"),
+        ("uti in pregnancy", "O2341"),
     ],
 )
 def test_bm25_cancers_come_before_secondary_and_history_codes(

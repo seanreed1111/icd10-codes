@@ -5,7 +5,11 @@ from pathlib import Path
 import pytest
 
 from icd10_codes.cdc_files import read_index_entries
-from icd10_codes.index_references import IndexReferences, word_forms
+from icd10_codes.index_references import (
+    IndexReferences,
+    reference_parts,
+    word_forms,
+)
 
 INDEX_XML = """<?xml version="1.0" encoding="utf-8"?>
 <ICD10CM.index>
@@ -40,7 +44,10 @@ INDEX_XML = """<?xml version="1.0" encoding="utf-8"?>
     </mainTerm>
     <mainTerm>
       <title>Ulcer, ulcerated</title>
-      <term level="1"><title>pressure</title><code>L89.9-</code></term>
+      <term level="1">
+        <title>pressure</title><code>L89.9-</code>
+        <term level="2"><title>heel</title><code>L89.6-</code></term>
+      </term>
     </mainTerm>
     <mainTerm>
       <title>Flat</title>
@@ -99,6 +106,7 @@ def references(index_xml: Path) -> IndexReferences:
         ("Ulcer, pressure, by site", "L899"),  # "by site" asks for a subterm
         ("Flat, foot", "M214"),  # has only a "see also"
         ("Deformity, limb, clubfoot", "Q6689"),  # titled "clubfoot NEC"
+        ("Ulcer, pressure, by site and stage", "L899"),
         ("condition", None),
         ("Fracture, elbow", None),
         ("Loop", None),  # never ends
@@ -117,6 +125,8 @@ def test_code_for(
         ("back, lower", ["back, lower"]),
         ("tympanum, tympanic membrane", ["tympanum, tympanic membrane"]),
         ("hip", ["hip"]),
+        ("Tear, torn", ["Tear", "torn"]),  # forms that start with other letters
+        ("tooth, teeth", ["tooth", "teeth"]),
     ],
 )
 def test_word_forms(title: str, forms: list[str]) -> None:
@@ -130,3 +140,23 @@ def test_a_title_keeps_text_that_runs_on_from_its_modifier(index_xml: Path) -> N
     assert "Cat, autonomic neuropathy" in terms
     assert "Cat, drug-induced" in terms
     assert "Cat, liver" in terms  # a separate word after the modifier is left out
+
+
+def test_a_reference_goes_on_to_the_subterm_it_came_from(
+    references: IndexReferences,
+) -> None:
+    assert references.code_for("Ulcer, pressure", "heel") == "L896"
+    assert references.code_for("Ulcer, pressure", "elbow") == "L899"
+
+
+@pytest.mark.parametrize(
+    "reference", ["Neoplasm, bone, malignant", "Neoplasm, malignant, bone, by site"]
+)
+def test_a_neoplasm_reference_names_its_behavior_second(reference: str) -> None:
+    assert reference_parts(reference) == ["neoplasm", "malignant", "bone"]
+
+
+def test_leads_somewhere(references: IndexReferences) -> None:
+    assert references.leads_somewhere("Ulcer, pressure")
+    assert references.leads_somewhere("Ulcer, by site")  # the term is there, no code
+    assert not references.leads_somewhere("condition")

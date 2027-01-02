@@ -91,6 +91,11 @@ class Settings(BaseSettings):
         return self.processed_dir / "index-defaults.parquet"
 
     @property
+    def index_words_path(self) -> Path:
+        """Words the Index points elsewhere, and other forms of its words (Parquet)."""
+        return self.processed_dir / "index-words.parquet"
+
+    @property
     def family_history_path(self) -> Path:
         """Each condition's family-history code, from the tabular list (Parquet)."""
         return self.processed_dir / "family-history.parquet"

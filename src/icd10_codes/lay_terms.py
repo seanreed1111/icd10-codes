@@ -20,6 +20,7 @@ from icd10_codes.retriever import Retriever, SearchResult, SearchResultWithSibli
 
 LAY_TERMS: dict[str, str] = {
     # Abbreviations
+    "acl": "anterior cruciate ligament of knee",
     "adhd": "attention-deficit hyperactivity disorder",
     "afib": "atrial fibrillation",
     "a-fib": "atrial fibrillation",
@@ -55,9 +56,14 @@ LAY_TERMS: dict[str, str] = {
     "bedsore": "pressure ulcer",
     "broken": "fracture",
     "cancer": "malignant neoplasm",
+    "cat bite": "bitten by cat",
+    "cancer in situ": "carcinoma in situ",
+    "cervical cancer": "malignant neoplasm of cervix",
+    "cervical cancer in situ": "carcinoma in situ of cervix",
     "chickenpox": "varicella",
     "common cold": "nasopharyngitis",
     "crossed eyes": "strabismus",
+    "dog bite": "bitten by dog",
     "ear infection": "otitis media",
     "enlarged prostate": "benign prostatic hyperplasia",
     "flat feet": "flat foot",
@@ -72,9 +78,11 @@ LAY_TERMS: dict[str, str] = {
     "hardening of the arteries": "atherosclerosis",
     "heart attack": "myocardial infarction",
     "herniated disc": "intervertebral disc displacement",
+    "history of smoking": "history of nicotine dependence",
     "high blood sugar": "hyperglycemia",
     "high cholesterol": "hypercholesterolemia",
     "hives": "urticaria",
+    "ingrown": "ingrowing",
     "irregular heartbeat": "arrhythmia",
     "jock itch": "tinea cruris",
     "kidney stone": "calculus of kidney",
@@ -83,14 +91,17 @@ LAY_TERMS: dict[str, str] = {
     "lockjaw": "tetanus",
     "low blood sugar": "hypoglycemia",
     "low thyroid": "hypothyroidism",
+    "lower back pain": "low back pain",
     "metastatic cancer": "secondary malignant neoplasm of unspecified site",
     "mini stroke": "transient cerebral ischemic attack",
     "mono": "infectious mononucleosis",
     "morning sickness": "hyperemesis gravidarum",
+    "mouth ulcer": "oral mucosa ulcer",
     "nearsighted": "myopia",
     "nosebleed": "epistaxis",
     "opioid addiction": "opioid dependence",
     "overactive thyroid": "hyperthyroidism",
+    "overdose": "poisoning",
     "painful periods": "dysmenorrhea",
     "pinworm": "enterobiasis",
     "pressure sore": "pressure ulcer",
@@ -104,10 +115,18 @@ LAY_TERMS: dict[str, str] = {
     "stye": "hordeolum",
     "strep throat": "streptococcal pharyngitis",
     "tennis elbow": "lateral epicondylitis",
+    "toenail": "nail",
     "tooth decay": "dental caries",
     "trouble sleeping": "insomnia",
     "underactive thyroid": "hypothyroidism",
     "yeast infection": "candidiasis",
+}
+
+# Words that mean this only when they are the whole query. Inside a longer one they can be
+# about something else: "passive smoking", "smoking during pregnancy".
+WHOLE_QUERY_TERMS: dict[str, str] = {
+    "overdose": "drug poisoning",
+    "smoking": "nicotine dependence",
 }
 
 _PATTERN = re.compile(
@@ -120,6 +139,9 @@ _PATTERN = re.compile(
 
 def rewrite_lay_terms(query: str) -> str:
     """Replace every listed word or phrase in the query with its medical wording."""
+    whole = WHOLE_QUERY_TERMS.get(" ".join(query.lower().split()))
+    if whole is not None:
+        return whole
     return _PATTERN.sub(lambda m: LAY_TERMS[m.group(1).lower()], query)
 
 

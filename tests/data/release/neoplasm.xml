@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ICD10CM.index>
+  <version>2027</version>
+  <letter>
+    <title>N</title>
+    <mainTerm>
+      <title>Neoplasm, neoplastic</title>
+      <cell col="2">C80.1</cell>
+      <cell col="3">C79.9</cell>
+      <cell col="4">D09.9</cell>
+      <cell col="5">D36.9</cell>
+      <cell col="6">D48.9</cell>
+      <cell col="7">D49.9</cell>
+      <term level="1">
+        <title>brain NEC</title>
+        <cell col="2">C71.9</cell>
+        <cell col="3">C79.31</cell>
+        <cell col="4">-</cell>
+        <cell col="5">D33.2</cell>
+        <cell col="6">D43.2</cell>
+        <cell col="7">D49.6</cell>
+      </term>
+      <term level="1">
+        <title>cervix<nemod>(cervical) (uteri)</nemod></title>
+        <cell col="2">C53.9</cell>
+        <cell col="3">C79.82</cell>
+        <cell col="4">D06.9</cell>
+        <cell col="5">D26.0</cell>
+        <cell col="6">D39.0</cell>
+        <cell col="7">D49.59</cell>
+      </term>
+      <term level="1">
+        <title>cerebrum</title>
+        <see>Neoplasm, brain</see>
+      </term>
+    </mainTerm>
+  </letter>
+</ICD10CM.index>

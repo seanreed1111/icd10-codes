@@ -153,3 +153,5 @@ $RECYCLE.BIN/
 # Personal, machine-specific permission list
 .claude/settings.local.json
 data/processed/*/index/
+# CodiEsp gold, unpacked from codiesp-gold.zip by icd10-note-eval
+data/test-datasets/codiesp/gold/

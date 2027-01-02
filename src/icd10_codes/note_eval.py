@@ -17,12 +17,15 @@ Gold codes are split by whether they are billable in the release in use:
   W19.XXX) are scored in a second, "prefix" view, where a predicted code under the gold
   code counts as a hit (R51.9 for R51).
 
-Run it with `uv run icd10-note-eval run`; it writes a markdown report to results/.
+Run it with `uv run icd10-note-eval run`; it writes a markdown report to results/. The
+CodiEsp gold set is kept in the repository as one zip (codiesp-gold.zip); `run` unpacks it
+into a git-ignored folder the first time, and `icd10-note-eval unpack` does only that.
 """
 
 import itertools
 import re
 import time
+import zipfile
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
@@ -86,6 +89,27 @@ def load_split(
     text_dir = split_dir / "text_files_en"
     note_ids = sorted(i for i in gold if (text_dir / f"{i}.txt").is_file())
     return note_ids, {i: gold[i] for i in note_ids}
+
+
+def unpack_codiesp(zip_path: Path, codiesp_dir: Path) -> bool:
+    """Unpack the CodiEsp gold zip so that codiesp_dir exists. False if it already did.
+
+    The zip holds one top folder (final_dataset_v4_to_publish/), which is unpacked next to
+    itself: codiesp_dir's parent. Members that would land outside that parent are refused.
+    """
+    if codiesp_dir.is_dir():
+        return False
+    if not zip_path.is_file():
+        raise FileNotFoundError(f"CodiEsp zip not found: {zip_path}")
+    target = codiesp_dir.parent.resolve()
+    with zipfile.ZipFile(zip_path) as archive:
+        for name in archive.namelist():
+            if not (target / name).resolve().is_relative_to(target):
+                raise ValueError(f"unsafe path in {zip_path.name}: {name}")
+        archive.extractall(target)
+    if not codiesp_dir.is_dir():
+        raise FileNotFoundError(f"{zip_path.name} did not contain {codiesp_dir.name}/")
+    return True
 
 
 def read_note(codiesp_dir: Path, split: Split, note_id: str) -> str:
@@ -410,6 +434,16 @@ def _main() -> None:
 
 
 @app.command()
+def unpack() -> None:
+    """Unpack the CodiEsp gold zip (run does this itself the first time)."""
+    settings = Settings()
+    if unpack_codiesp(settings.codiesp_zip, settings.codiesp_dir):
+        typer.echo(f"Unpacked {settings.codiesp_zip.name} to {settings.codiesp_dir}")
+    else:
+        typer.echo(f"Already unpacked: {settings.codiesp_dir}")
+
+
+@app.command()
 def run(
     output: Annotated[
         Path | None, typer.Option(help="Report path (default results/...).")
@@ -427,6 +461,8 @@ def run(
         ]
     )
     codiesp = settings.codiesp_dir
+    if unpack_codiesp(settings.codiesp_zip, codiesp):
+        typer.echo(f"Unpacked {settings.codiesp_zip.name} to {codiesp}")
     train_ids, train_gold = load_split(codiesp, "train")
     dev_ids, dev_gold = load_split(codiesp, "dev")
     train_notes = [read_note(codiesp, "train", i) for i in train_ids]

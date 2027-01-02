@@ -87,7 +87,8 @@ Which release the tool uses is a setting, not a file name:
 | `ICD10_BENCHMARK_DIR` | `benchmarks/lookup/` in the repo | Lookup benchmark case files |
 | `ICD10_RESULTS_DIR` | `results/` in the repo | Where `icd10-benchmark` and `icd10-note-eval` write their reports |
 | `ICD10_SEARCH_USES_TFIDF` | `false` | `true` searches with TF-IDF instead of BM25 |
-| `ICD10_CODIESP_DIR` | `data/test-datasets/codiesp/gold/final_dataset_v4_to_publish/` | CodiEsp folder with `train/`, `dev/` and `test/`, for `icd10-note-eval` |
+| `ICD10_CODIESP_ZIP` | `data/test-datasets/codiesp/codiesp-gold.zip` | CodiEsp gold zip kept in git |
+| `ICD10_CODIESP_DIR` | `data/test-datasets/codiesp/gold/final_dataset_v4_to_publish/` | Where `icd10-note-eval` unpacks the zip (git-ignored): `train/`, `dev/` and `test/` |
 
 Set them in the environment or in a `.env` file. `icd10-search` prints a warning when the release in use is past its effective dates.
 
@@ -287,8 +288,11 @@ The 20 `test_v1` cases are nearly the codes' own wording, so they score perfectl
 `icd10-note-eval` asks a harder question than the lookup benchmark: given a whole clinical note, can search find every diagnosis code a coder gave it? It uses the English notes of the CodiEsp benchmark (CLEF eHealth 2020, CC BY 4.0) and their gold diagnosis codes (`trainD.tsv`, `devD.tsv`).
 
 ```bash
+uv run icd10-note-eval unpack   # once: unpacks codiesp-gold.zip (7,512 files) into a git-ignored folder
 uv run icd10-note-eval run      # about 8 minutes with BM25; writes results/note_eval_<timestamp>.md
 ```
+
+Only the 11 MB zip is kept in git; `run` unpacks it itself if `unpack` hasn't been run.
 
 **How it predicts:** each note is split into overlapping windows of sentences, plus the whole note as one more window. Every window is searched with the same retriever `icd10-search` uses (BM25 with the CDC Index default, or TF-IDF), and a code is predicted when it is in a window's top `top_k`, turns up in at least `votes` windows, and its best (`max`) or total (`sum`) score reaches `threshold`.
 
@@ -375,7 +379,9 @@ data/
     seventh-characters.parquet # 7th-character meanings and where each list applies
     changes.md           # Codes added, deleted and revised since April 1, 2026
   test-datasets/
-    codiesp/                              # CodiEsp CLEF eHealth 2020: train, dev and test notes with gold codes
+    codiesp/
+      codiesp-gold.zip                    # CodiEsp CLEF eHealth 2020 (v4): notes and gold codes, unpacked on demand
+    mdace/                                # MDACE code-evidence annotations (MIT), not used by the code yet
 benchmarks/
   lookup/
     lay-phrases.jsonl          # Hand-written everyday phrases and their codes
@@ -387,7 +393,6 @@ results/
 examples/
   tfidf-demo/            # Step-by-step TF-IDF exploration scripts
 scripts/
-  convert_cot_symp_to_json.py  # COT-SYMP Arrow files → JSON (uv run --group scripts ...)
 src/
   icd10_codes/           # the installable package
     cli.py               # Typer CLI behind `icd10-search`: --top-k and --siblings flags
@@ -422,4 +427,4 @@ tests/
 
 ## License
 
-The code in this repository is released under the [MIT License](LICENSE). The ICD-10-CM files in `data/raw/` are public US government data from CDC/NCHS. The CodiEsp corpus in `data/test-datasets/codiesp/` keeps its own CC BY 4.0 license.
+The code in this repository is released under the [MIT License](LICENSE). The ICD-10-CM files in `data/raw/` are public US government data from CDC/NCHS. The CodiEsp corpus in `data/test-datasets/codiesp/` keeps its own CC BY 4.0 license, and the MDACE annotations in `data/test-datasets/mdace/` their own MIT license.

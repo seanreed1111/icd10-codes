@@ -25,37 +25,29 @@ document are included in `text_files_en/`.
 
 ## Directory Structure
 
+Only the gold standard's zip is kept in git. `uv run icd10-note-eval unpack` (or the first
+`icd10-note-eval run`) unpacks it into `gold/`, which git ignores.
+
 ```
 codiesp/
-├── corpus/                            # Zenodo 3693570 (v2 — train/dev labels; no test labels)
-│   └── final_dataset_v2_to_publish/
-│       ├── train/
-│       │   ├── trainD.tsv             # Diagnosis code annotations
-│       │   ├── trainP.tsv             # Procedure code annotations
-│       │   ├── trainX.tsv             # Explainability annotations (evidence spans)
-│       │   ├── text_files/            # Spanish clinical case text (.txt)
-│       │   └── text_files_en/         # English machine-translated text (.txt)
-│       ├── dev/  (same structure)
-│       └── test/
-│           ├── text_files/            # Text only — no labels (use gold/ for labels)
-│           └── text_files_en/
-│
-└── gold/                              # Zenodo 3837305 (v4 — full gold standard inc. test)
+├── codiesp-gold.zip                   # Zenodo 3837305 (v4), tracked in git
+└── gold/                              # Unpacked from the zip, git-ignored
     └── final_dataset_v4_to_publish/
-        ├── train/   (same structure as corpus/train)
-        ├── dev/     (same structure as corpus/dev)
-        ├── test/
-        │   ├── testD.tsv              # Gold diagnosis labels for test split
-        │   ├── testP.tsv              # Gold procedure labels for test split
-        │   ├── testX.tsv             # Gold explainability labels for test split
-        │   ├── text_files/
-        │   └── text_files_en/
+        ├── train/
+        │   ├── trainD.tsv             # Diagnosis code annotations
+        │   ├── trainP.tsv             # Procedure code annotations
+        │   ├── trainX.tsv             # Explainability annotations (evidence spans)
+        │   ├── text_files/            # Spanish clinical case text (.txt)
+        │   └── text_files_en/         # English machine-translated text (.txt)
+        ├── dev/     (same structure)
+        ├── test/    (same structure; icd10-note-eval never reads it)
         └── background/
             ├── text_files/            # 2,751 unannotated background docs
             └── text_files_en/
 ```
 
-**Use `gold/` for all evaluation.** It is the authoritative v4 release and includes test labels.
+The earlier v2 corpus release (Zenodo 3693570, `codiesp-corpus.zip`) is no longer kept: v4
+has the same notes with revised annotations, plus the test labels.
 
 ---
 
@@ -83,26 +75,13 @@ Sub-tasks:
 ## Usage Example
 
 ```python
-import pandas as pd
-from pathlib import Path
+from icd10_codes.note_eval import load_split, read_note
+from icd10_codes.settings import Settings
 
-BASE = Path("data/codiesp/gold/final_dataset_v4_to_publish")
-
-# Load diagnosis annotations
-train_d = pd.read_csv(BASE / "train/trainD.tsv", sep="\t", header=None,
-                      names=["doc_id", "code"])
-train_d["code"] = train_d["code"].str.upper()  # normalize to uppercase
-
-# Load corresponding English text
-def load_text(split: str, doc_id: str) -> str:
-    path = BASE / split / "text_files_en" / f"{doc_id}.txt"
-    return path.read_text(encoding="utf-8")
-
-# Example: first document's text + codes
-doc_id = train_d["doc_id"].iloc[0]
-text = load_text("train", doc_id)
-codes = train_d[train_d["doc_id"] == doc_id]["code"].tolist()
-print(doc_id, codes)
+codiesp = Settings().codiesp_dir  # run `uv run icd10-note-eval unpack` first
+note_ids, gold = load_split(codiesp, "train")  # codes upper case, no dots
+print(note_ids[0], sorted(gold[note_ids[0]]))
+print(read_note(codiesp, "train", note_ids[0])[:200])
 ```
 
 ---
@@ -111,6 +90,4 @@ print(doc_id, codes)
 
 - Documents are formal clinical case reports — more structured than nursing notes or ED summaries.
 - Multi-label: each document has between 1 and ~20 ICD-10 codes.
-- For the anthuria project (lookup by condition description), the most useful evaluation is
-  checking whether the top-1 or top-k returned code appears in the gold label set for a
-  document whose text contains that condition description.
+- `uv run icd10-note-eval run` uses it to measure note coding: tune on train, score on dev.

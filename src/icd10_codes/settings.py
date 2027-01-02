@@ -5,8 +5,8 @@ ICD10_DATA_DIR points at the data folder; it defaults to data/ in the repository
 ICD10_BENCHMARK_DIR holds the lookup benchmark's cases (benchmarks/lookup/ by default), and
 ICD10_RESULTS_DIR is where reports go (results/ by default).
 ICD10_SEARCH_USES_TFIDF switches search from BM25 (the default, false) to TF-IDF (true).
-ICD10_CODIESP_DIR is the CodiEsp folder with train/, dev/ and test/ for the note-coding
-evaluation.
+ICD10_CODIESP_ZIP is the CodiEsp gold zip kept in the repository, and ICD10_CODIESP_DIR the
+folder with train/, dev/ and test/ that icd10-note-eval unpacks it to.
 """
 
 from pathlib import Path
@@ -31,6 +31,9 @@ class Settings(BaseSettings):
     benchmark_dir: Path = PROJECT_ROOT / "benchmarks" / "lookup"
     results_dir: Path = PROJECT_ROOT / "results"
     search_uses_tfidf: bool = False  # True: TF-IDF instead of BM25 (the default)
+    codiesp_zip: Path = (
+        PROJECT_ROOT / "data" / "test-datasets" / "codiesp" / "codiesp-gold.zip"
+    )
     codiesp_dir: Path = (
         PROJECT_ROOT
         / "data"

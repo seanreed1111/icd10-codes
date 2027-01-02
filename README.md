@@ -327,14 +327,14 @@ Only the 11 MB zip is kept in git; `run` unpacks it itself if `unpack` hasn't be
 - **billable gold codes**, the main score. Billable 3-character codes such as I10 count (291 of the 2,677 dev gold codes);
 - **all gold codes, prefix match**: 223 dev gold codes aren't billable in FY2027, mostly codes the CDC has split since 2018 (M54.5 is now M54.50 to M54.59), 7th-character codes written without their last character (W19.XXX) and 28 category headers (R51). Here a predicted code under the gold code counts as a hit.
 
-Results on dev (FY2027; reports [`results/note_eval_20270101_144950.md`](results/note_eval_20270101_144950.md) for BM25 and [`results/note_eval_20270101_151540.md`](results/note_eval_20270101_151540.md) for TF-IDF, run with `ICD10_SEARCH_USES_TFIDF=true`):
+Results on dev (FY2027; reports [`results/note_eval_20270102_040156.md`](results/note_eval_20270102_040156.md) for BM25 and [`results/note_eval_20270102_041759.md`](results/note_eval_20270102_041759.md) for TF-IDF, run with `ICD10_SEARCH_USES_TFIDF=true`):
 
 | Retriever | Settings chosen on train | Micro P | Micro R | Micro F1 | Macro F1 | Codes per note |
 |---|---|---|---|---|---|---|
-| BM25 + Index default | 1-sentence windows, top 1, threshold 5 | 0.108 | 0.155 | 0.127 | 0.124 | 14.2 |
-| TF-IDF | 1-sentence windows, top 1, threshold 0.3, sum | 0.171 | 0.163 | 0.167 | 0.157 | 9.4 |
+| BM25 + Index default | 1-sentence windows, top 1, threshold 5 | 0.111 | 0.160 | 0.131 | 0.128 | 14.1 |
+| TF-IDF | 1-sentence windows, top 1, threshold 0.3, sum | 0.181 | 0.171 | 0.176 | 0.165 | 9.3 |
 
-In the prefix view, which also counts the 223 gold codes that aren't billable in FY2027, micro F1 is 0.134 for BM25 and 0.174 for TF-IDF.
+In the prefix view, which also counts the 223 gold codes that aren't billable in FY2027, micro F1 is 0.138 for BM25 and 0.185 for TF-IDF. Before search followed the Index's references, micro F1 was 0.127 and 0.167.
 
 TF-IDF does better here, the reverse of the lookup benchmark. Its cosine score runs from 0 to 1 whatever the window's length, so a threshold of 0.3 drops weak matches; a BM25 score grows with the number of words in the window, so one threshold can't do the same job across short and long windows. TF-IDF is also about three times slower here (26 minutes against 8).
 

@@ -9,6 +9,7 @@
 - A word the code set hyphenates is found without its hyphen: "preeclampsia" finds O14.90 instead of nothing
 - "cancer", "skin cancer", "metastatic cancer" and "morning sickness" in the everyday word list (87 entries); secondary-cancer and history codes need a word that says so. Aliases that hold a listed word are also indexed rewritten
 - Lookup benchmark: everyday phrases 0.802 to 0.866 hit@1, held-out Index terms 0.500 unchanged. Five of the fixed phrases are benchmark phrases; the README lists fairer checks
+- Note-coding evaluation with the new search: micro F1 0.127 to 0.131 with BM25 and 0.167 to 0.176 with TF-IDF
 
 - A Streamlit 1.69.0 demo page, `demo/streamlit_app.py` (`uv run --group demo streamlit run demo/streamlit_app.py`): search a phrase, see each code with what matched, its coding notes and its category's other codes, under a notice that it is a demo and not medical coding advice. Streamlit is in a new `demo` dependency group; CI type-checks `demo/` and `tests/test_demo.py` drives the page headless
 

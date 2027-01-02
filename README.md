@@ -320,6 +320,18 @@ Even the better run finds about one gold code in six, and about one prediction i
 
 **What changed from the old evaluation:** `scripts/pipeline_v5.py` (February 2026, TF-IDF, April 2026 codes) reported a best macro F1 of 0.078, but its threshold sweep (0.03 to 0.08) sat below nearly every score and changed no result beyond the fourth decimal, it dropped all 3-character codes including billable ones such as I10, and it picked its best settings on the same dev notes it reported. The new command fixes all three and adds micro scores, so its figures aren't comparable with the old report.
 
+### 6. Demo page
+
+`demo/streamlit_app.py` is a small Streamlit 1.69.0 page for trying the search in a browser: type a phrase, pick how many results, and each result shows its code, what matched, its coding notes and the other codes in its category. It uses the same search as `icd10-search`, loaded once per server process, and opens with a notice that it is a demo, not medical coding advice, and that only a qualified coder should assign a code. In WSL, from the repository root:
+
+```bash
+uv sync --group demo
+uv run --group demo streamlit run demo/streamlit_app.py
+# then open http://localhost:8501 in a browser on Windows
+```
+
+Streamlit comes from the `demo` dependency group, so a plain `uv sync` doesn't install it. `.streamlit/config.toml` turns off Streamlit's usage statistics. `tests/test_demo.py` drives the page headless with Streamlit's `AppTest`.
+
 ## Running tests
 
 ```bash
@@ -334,6 +346,7 @@ The test suite covers:
 | `tests/test_retriever.py` | Both retrievers: ranking, edge cases, aliases, typos, with/without, save and load; `search_with_siblings()`; integration tests against `tests/data/test_v1.json` |
 | `tests/test_index_defaults.py` | Index default codes: term keys, "see" references, partial codes, ambiguous and held-out terms; the default goes first in search |
 | `tests/test_lay_terms.py` | Everyday word list: whole-word rewrites, longest match first, typo fix before rewrite, and the four terms that used to miss |
+| `tests/test_demo.py` | The Streamlit demo page, headless: disclaimer, a search, the results slider, no results |
 | `tests/test_index_cache.py` | Saved index: built once, reused, rebuilt when the data or the index breaks |
 | `tests/test_cli.py` | CLI output format, `--top-k` / `-k` flag, `--siblings` / `-s` flag, no-results message |
 | `tests/test_note_eval.py` | Note-coding evaluation: CodiEsp gold loading, sentence windows, prediction limits, micro/macro and prefix scoring |
@@ -352,7 +365,7 @@ uv run pytest -x                  # stop after first failure
 ```bash
 uv run ruff check .
 uv run ruff format --check .
-uv run ty check src/ scripts/ examples/ tests/
+uv run ty check src/ scripts/ examples/ tests/ demo/
 ```
 
 ## Continuous integration
@@ -363,7 +376,7 @@ uv run ty check src/ scripts/ examples/ tests/
 |-----|----------------|
 | `code-health` | Health score of each changed Python file, before and after (warn mode: reports, never fails) |
 | `ruff` | `ruff check` and `ruff format --check`, with the ruff version from `uv.lock` |
-| `ty-pytest` | `ty check src/ scripts/ examples/ tests/` and `pytest`, after `uv sync --locked --all-groups` |
+| `ty-pytest` | `ty check src/ scripts/ examples/ tests/ demo/` and `pytest`, after `uv sync --locked --all-groups` |
 | `zizmor` | The workflows themselves: unpinned actions, risky triggers, broad token permissions |
 
 Every action is pinned to a full commit SHA, the token is read-only, and no workflow uses `pull_request_target`.
@@ -395,9 +408,12 @@ results/
   note_eval_<timestamp>.md               # Note-coding evaluation reports
   pipeline_v5_<timestamp>.md             # Reports from the old note evaluation (Feb 2026)
   lookup_benchmark_<timestamp>.md        # Lookup benchmark reports
+demo/
+  streamlit_app.py       # Streamlit demo page (uv run --group demo streamlit run demo/streamlit_app.py)
 examples/
   tfidf-demo/            # Step-by-step TF-IDF exploration scripts
 scripts/
+  check_wheel.py         # CI: checks the built wheel holds the package and nothing else
 src/
   icd10_codes/           # the installable package
     cli.py               # Typer CLI behind `icd10-search`: --top-k and --siblings flags

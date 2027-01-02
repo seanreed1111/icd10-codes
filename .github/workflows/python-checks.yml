@@ -54,7 +54,8 @@ jobs:
           version-file: uv.lock
           args: format --check
 
-  # ty, pytest and a wheel build against the locked environment.
+  # ty, pytest and a wheel build against the locked environment. --all-groups brings in
+  # Streamlit so ty and the demo's tests can import it.
   ty-pytest:
     runs-on: ubuntu-latest
     steps:
@@ -70,7 +71,7 @@ jobs:
       - name: Install
         run: uv sync --locked --all-groups
       - name: ty
-        run: uv run ty check src/ scripts/ examples/ tests/ --output-format github
+        run: uv run ty check src/ scripts/ examples/ tests/ demo/ --output-format github
       - name: pytest
         run: uv run pytest
       - name: Build wheel and check its contents

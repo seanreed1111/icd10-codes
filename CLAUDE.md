@@ -29,10 +29,13 @@ uv run icd10-benchmark run
 uv run icd10-note-eval unpack   # once per clone: unpacks codiesp-gold.zip
 uv run icd10-note-eval run
 
+# Streamlit demo page (Streamlit is in the demo dependency group)
+uv run --group demo streamlit run demo/streamlit_app.py
+
 # Lint, format, types, tests (the same checks CI runs)
 uv run ruff check .
 uv run ruff format --check .
-uv run ty check src/ scripts/ examples/ tests/
+uv run ty check src/ scripts/ examples/ tests/ demo/
 uv run pytest
 ```
 

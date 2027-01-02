@@ -4,6 +4,8 @@
 
 ### Added
 
+- A Streamlit 1.69.0 demo page, `demo/streamlit_app.py` (`uv run --group demo streamlit run demo/streamlit_app.py`): search a phrase, see each code with what matched, its coding notes and its category's other codes, under a notice that it is a demo and not medical coding advice. Streamlit is in a new `demo` dependency group; CI type-checks `demo/` and `tests/test_demo.py` drives the page headless
+
 - Everyday words and abbreviations: 83 entries in `lay_terms.py` ("COPD", "gallstones", "strep throat", "sore throat", "heart attack") are rewritten into the code set's words before search, after typo fixes. "COPD" now finds J44.9 and "gallstones" K80.20. The held-out Index terms and the everyday phrases without a listed word are unchanged; the everyday score rises from 0.696 to 0.765, but the list's author had seen those phrases, so that rise is not a fair measure
 
 - `icd10-note-eval unpack` unpacks `codiesp-gold.zip` into the git-ignored `data/test-datasets/codiesp/gold/`; `icd10-note-eval run` does it itself when the folder is missing. New `ICD10_CODIESP_ZIP` setting

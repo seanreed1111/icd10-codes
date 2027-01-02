@@ -81,7 +81,7 @@ def test_build_processed_output_loads_in_knowledge_base(tmp_path: Path) -> None:
     assert [e.code for e in kb.entries] == ["A000", "A001", "A009", "I10", "I110"]
     assert kb.entries[4].category == "I11"
     assert kb.entries[4].chapter == 9
-    assert kb.entries[3].description_aliases == ["high blood pressure"]
+    assert kb.entries[3].description_aliases == ["high blood pressure", "hypertension"]
     assert pl.read_csv(processed / "categories.csv").height == 3
     assert (processed / "coding-notes.parquet").is_file()
     assert (processed / "seventh-characters.parquet").is_file()

@@ -83,6 +83,7 @@ INDEX_XML = """<?xml version="1.0" encoding="utf-8"?>
     <mainTerm>
       <title>Fracture, traumatic</title>
       <term level="1"><title>hip</title><code>S72.00-</code></term>
+      <term level="1"><title>collar bone</title><code>S42.00-</code></term>
     </mainTerm>
     <mainTerm>
       <title>Flat</title>
@@ -117,6 +118,18 @@ INDEX_XML = """<?xml version="1.0" encoding="utf-8"?>
       </term>
     </mainTerm>
     <mainTerm><title>Ache</title><see>Pain</see></mainTerm>
+    <mainTerm><title>Earache</title><subcat>H92.0</subcat></mainTerm>
+    <mainTerm><title>Bedwetting</title><code>R32</code></mainTerm>
+    <mainTerm><title>Sprain</title>
+      <term level="1"><title>wrist</title><code>S63.50-</code></term>
+    </mainTerm>
+    <mainTerm><title>Syndrome</title>
+      <term level="1"><title>dry eye</title><code>H04.12-</code></term>
+      <term level="1"><title>heart</title><code>I21.9</code></term>
+    </mainTerm>
+    <mainTerm><title>Disease, diseased</title>
+      <term level="1"><title>Alzheimer's</title><code>G30.9</code></term>
+    </mainTerm>
     <mainTerm><title>Tumor</title>
       <seeAlso>Neoplasm, unspecified behavior, by site</seeAlso>
     </mainTerm>
@@ -147,6 +160,19 @@ CODES = [
     ("R051", "Acute cough"),
     ("J029", "Acute pharyngitis, unspecified"),
     ("J020", "Streptococcal pharyngitis"),
+    ("T63391A", "Toxic effect of venom of other spider, accidental, initial encounter"),
+    (
+        "T63301A",
+        "Toxic effect of unspecified spider venom, accidental, initial encounter",
+    ),
+    ("T632X1A", "Toxic effect of venom of scorpion, accidental, initial encounter"),
+    ("H04121", "Dry eye syndrome of right lacrimal gland"),
+    ("H04129", "Dry eye syndrome of unspecified lacrimal gland"),
+    ("G309", "Alzheimer's disease, unspecified"),
+    ("S63509A", "Unspecified sprain of unspecified wrist, initial encounter"),
+    ("S42009A", "Fracture of unspecified part of unspecified clavicle, init"),
+    ("R32", "Unspecified urinary incontinence"),
+    ("H9209", "Otalgia, unspecified ear"),
     ("I10", "Essential (primary) hypertension"),
     ("I160", "Hypertensive urgency"),
     ("M7910", "Myalgia, unspecified site"),
@@ -344,6 +370,31 @@ def test_the_drug_table_only_fills_gaps(
     assert found[term_key("opiate poisoning")] == "K37"  # the Index's own term
 
 
+def test_an_animals_bite_or_sting_needs_no_poisoning(
+    entries: pl.DataFrame, codes: pl.DataFrame
+) -> None:
+    drugs = read_drug_entries(RELEASE_DIR / "drugs.xml")
+    table = build_index_defaults(entries, codes, drugs=drugs)
+    found = dict(zip(table["key"], table[CODE_COLUMN], strict=True))
+    # "Spider (bite) (venom)" itself goes before "Venom, venomous (bite) (sting), spider"
+    assert found[term_key("spider bite")] == "T63391A"
+    assert found[term_key("scorpion sting")] == "T632X1A"
+
+
+def test_a_syndrome_or_a_named_disease_is_found_without_that_word(
+    defaults: dict[str, str],
+) -> None:
+    assert defaults[term_key("dry eyes")] == "H04129"
+    assert defaults[term_key("Alzheimer's")] == "G309"
+    assert "heart" not in defaults  # one plain word says too little
+
+
+def test_a_term_with_only_a_subcategory_has_a_default(
+    defaults: dict[str, str],
+) -> None:
+    assert defaults["earache"] == "H9209"
+
+
 def test_held_out_terms_and_their_keys_are_left_out(
     entries: pl.DataFrame, codes: pl.DataFrame
 ) -> None:
@@ -412,6 +463,9 @@ def test_index_words_hold_terms_that_point_elsewhere_and_word_forms(
         ("muscle ache", "M7910"),  # "Ache see Pain"
         ("brain tumor", "D496"),  # "Tumor see Neoplasm, unspecified behavior"
         ("testicular torsion", "N4400"),
+        ("sprained wrist", "S63509A"),  # a main term's participle
+        ("collarbone fracture", "S42009A"),  # one word in two
+        ("bed wetting", "R32"),  # two words in one
     ],
 )
 def test_a_query_is_reworded_as_the_index_does(
@@ -423,3 +477,17 @@ def test_a_query_is_reworded_as_the_index_does(
 def test_rewording_never_just_drops_a_word(wrapped: DefaultFirstRetriever) -> None:
     # "Urgency, hypertensive see Hypertension" would lose the urgency
     assert wrapped.search("hypertensive urgency", top_k=1)[0].code == "I160"
+
+
+def test_a_long_query_is_not_reworded(wrapped: DefaultFirstRetriever) -> None:
+    query = "bed wetting one two three four five six seven"
+    assert wrapped.default_for(query) is None
+
+
+def test_an_index_default_is_always_a_good_match(
+    wrapped: DefaultFirstRetriever,
+) -> None:
+    top = wrapped.search("muscle ache", top_k=1)[0]  # "Myalgia" shares no word with it
+    assert wrapped.is_good_match("muscle ache", top)
+    other = wrapped.search("streptococcal nonsense words", top_k=1)[0]
+    assert not wrapped.is_good_match("streptococcal nonsense words", other)

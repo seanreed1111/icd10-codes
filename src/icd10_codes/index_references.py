@@ -30,7 +30,11 @@ MAX_SEE_STEPS = 5
 _BY_SITE = re.compile(r",? by (?:site|type)\b[^,]*(?=,|$)")
 _WORD_FORM_PREFIX = 3
 # Titles whose two words are forms of one another without sharing their first letters.
-_IRREGULAR_FORMS = ({"tear", "torn"}, {"tooth", "teeth"})
+_IRREGULAR_FORMS = (
+    {"ani", "anus"},
+    {"tear", "torn"},
+    {"tooth", "teeth"},
+)
 
 
 def word_forms(title: str) -> list[str]:

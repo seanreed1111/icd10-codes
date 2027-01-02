@@ -48,9 +48,11 @@ from icd10_codes.index_references import (
 from icd10_codes.knowledge_base import KnowledgeBase
 from icd10_codes.retriever import (
     CodeBook,
+    Match,
     Retriever,
     SearchResult,
     SearchResultWithSiblings,
+    singular,
     words_needed,
 )
 
@@ -60,30 +62,22 @@ UNSPECIFIED_SUBTERMS = frozenset({"unspecified", "unspecified site"})
 MAX_WORD_FORMS = 64  # skip a term with more combinations of word forms than this
 
 # Words that join a term's parts without changing its meaning. Unlike the English stop
-# words, single letters ("Influenza, A") and "with"/"without" are kept.
+# words, single letters ("Influenza, A") and "with"/"without" are kept. "My" and its like
+# only turn up in queries.
 JOINING_WORDS = frozenset(
     {"of", "the", "and", "or", "in", "to", "by", "for", "on", "an", "nos"}
+    | {"my", "his", "her", "their", "your"}
 )
 
 
 def term_key(text: str) -> str:
-    """Sorted words of a term or query, lower case, plural "s" dropped.
+    """Sorted words of a term or query, lower case, plurals made singular.
 
-    "Gallstones" and "gallstone" give "gallstone"; words ending in -is, -us or -ss
-    ("cholelithiasis", "calculus") keep their "s".
+    "Gallstones" and "gallstone" give "gallstone", "cavities" and "cavity" give "cavity";
+    words ending in -is, -us or -ss ("cholelithiasis", "calculus") keep their "s".
     """
-    words = set()
-    for word in re.findall(r"\w+", text.lower()):
-        if word in JOINING_WORDS:
-            continue
-        if (
-            len(word) > 4
-            and word.endswith("s")
-            and not word.endswith(("is", "us", "ss"))
-        ):
-            word = word[:-1]
-        words.add(word)
-    return " ".join(sorted(words))
+    words = re.findall(r"\w+", text.lower())
+    return " ".join(sorted({singular(w) for w in words if w not in JOINING_WORDS}))
 
 
 # What each row of index-words.parquet is: a term that stands for another one ("cut, see
@@ -95,10 +89,18 @@ AMBIGUOUS_FORMS = frozenset({"cervical"})
 # Forms of one word are close in length ("testis, testicular"); "lumbar, lumbosacral"
 # are two places.
 MAX_FORM_LENGTH_GAP = 4
+MIN_VERB_LENGTH = 4
+MAX_REWORDED_WORDS = 8
+MIN_PART_LENGTH = 3  # letters in each half of a word split in two
 # Swapping one of these for another changes what is being looked up: "Charcot's syndrome"
 # and "Charcot's disease" have different codes.
 GENERIC_TARGETS = frozenset({"condition", "disease", "disorder", "syndrome"})
 CATEGORY_LENGTH = 3
+# The drug table's optional words for how an animal hurts someone: "Spider (bite) (venom)".
+BITE_WORDS = frozenset({"bite", "sting"})
+VENOM = "Venom, venomous"
+SYNDROME = "Syndrome"
+DISEASE = "Disease, diseased"
 NEC = re.compile(r"\bNEC\b")
 
 
@@ -165,17 +167,35 @@ def _other_forms(titles: list[str]) -> list[str]:
     return [" ".join(words) for words in itertools.product(*forms)]
 
 
+def _participles(noun: str) -> set[str]:
+    """How a main term is said of a body part: "sprain" gives "sprained".
+
+    "Dislocation" gives "dislocated". Made by spelling rules alone, so some aren't words;
+    those match nothing.
+    """
+    if noun.endswith("ation"):
+        return {f"{noun[:-3]}ed"}
+    noun = noun.removesuffix("ment")  # "detachment", "detached"
+    if noun.endswith("e"):
+        return {f"{noun}d"}
+    if noun.endswith("ion") or len(noun) < MIN_VERB_LENGTH:
+        return set()
+    return {f"{noun}ed"}
+
+
 def build_index_words(entries: pl.DataFrame) -> pl.DataFrame:
     """Columns words, replacement and kind: how to reword a query no Index term matches.
 
     - "term": a term with no code that points to another one, both as term_key. "Cut" says
       "see also Laceration", so "cut finger" can be looked up as "laceration finger".
     - "form": a word and another form of it from one title. "Uterus, uteri, uterine" lets
-      "uterine pain" find "Pain, uterus".
+      "uterine pain" find "Pain, uterus". A main term also gets its participle:
+      "sprained wrist" finds "Sprain, wrist".
     """
     references = IndexReferences(entries)
     terms: dict[str, dict[str, None]] = {}
     forms: dict[str, dict[str, None]] = {}
+    participles: dict[str, str] = {}
     for titles, code, see, see_also in entries.select(
         "titles", CODE_COLUMN, "see", "see_also"
     ).iter_rows():
@@ -188,6 +208,10 @@ def build_index_words(entries: pl.DataFrame) -> pl.DataFrame:
                     and not {word, other} & AMBIGUOUS_FORMS
                 ):
                     forms.setdefault(word, {})[other] = None
+        noun = term_key(main_term_name(titles[0]))
+        if " " not in noun:
+            for participle in _participles(noun):
+                participles[participle] = noun
         reference = see or see_also
         # Deeper terms are mostly about one body site or cause, not a way to say a word.
         if code or len(titles) > 2 or not references.leads_somewhere(reference):
@@ -197,6 +221,10 @@ def build_index_words(entries: pl.DataFrame) -> pl.DataFrame:
             words = term_key(" ".join([first, *titles[1:]]))
             if words != target and target not in GENERIC_TARGETS:
                 terms.setdefault(words, {})[target] = None
+    for participle, noun in participles.items():
+        # The Index's own word goes first: "swollen" is a term, "infected" a listed form.
+        if participle not in terms:
+            forms.setdefault(participle, {noun: None})
     rows = [
         (words, replacement, kind)
         for kind, table in ((TERM_KIND, terms), (FORM_KIND, forms))
@@ -282,6 +310,19 @@ def build_index_defaults(
             for text in (term, lookup):
                 add(own, text, default, term)
             return
+        names = titles[2:] if titles[1:2] == [VENOM] else titles[1:]
+        if layer is Layer.DRUG_TABLE and names:
+            # "Spider (bite) (venom)", or "Venom, venomous (bite) (sting)" > "scorpion".
+            bite_layer = layer if names == titles[1:] else Layer.WORD_FORM
+            for bite in BITE_WORDS.intersection(modifiers):
+                add(bite_layer, " ".join([*names, bite]), default, f"{term} ({bite})")
+        # A syndrome is often said without the word: "dry eye", "carpal tunnel".
+        # So is a disease named after someone: "Alzheimer's".
+        if len(titles) == 2 and (
+            (titles[0] == SYNDROME and " " in titles[1])
+            or (titles[0] in (SYNDROME, DISEASE) and titles[1].endswith("'s"))
+        ):
+            add(Layer.SEE_ALSO_ONLY, titles[1], default, term)
         # NEC ("not elsewhere classified") is a note to coders: "Poisoning, opioid NEC".
         others = [NEC.sub("", t) for t in (term, lookup) if NEC.search(t)]
         others += _other_forms(titles)
@@ -369,16 +410,23 @@ class DefaultFirstRetriever:
 
         Words are tried as typed, then corrected, then with a term the Index points
         elsewhere swapped for its target ("cut finger" as "laceration finger"), then with
-        one word in another of its forms ("testicular" as "testis"). A query that is
-        a code's own description isn't reworded: the wrapped retriever finds it.
+        one word in another of its forms ("testicular" as "testis"), split in two or two
+        joined ("collarbone" as "collar bone"). Two kinds of query aren't reworded: a
+        code's own description, which the wrapped retriever finds, and a long one, such as
+        a sentence from a note, since the rewordings multiply with each word.
         """
         typed = frozenset(term_key(query).split())
         corrected = frozenset(term_key(self.correct_query(query)).split())
         tried = list(dict.fromkeys((typed, corrected)))
-        if not self._descriptions.isdisjoint(tried):
+        if len(typed) > MAX_REWORDED_WORDS or not self._descriptions.isdisjoint(tried):
             return self._match(tried)
         tried += [new for words in tried for new in self._with_targets(words)]
-        tried += [new for words in tried for new in self._with_other_forms(words)]
+        formed = [new for words in tried for new in self._with_other_forms(words)]
+        # "Bruised knee" is "bruise knee", and "Bruise" says "see Contusion". Here too, a
+        # rewording that only drops words loses what they said.
+        swapped = [new for words in formed for new in self._with_targets(words)]
+        tried += formed
+        tried += [new for new in swapped if not (new < typed or new < corrected)]
         return self._match(tried)
 
     def _match(self, tried: list[frozenset[str]]) -> tuple[str, str] | None:
@@ -401,6 +449,13 @@ class DefaultFirstRetriever:
         for word in sorted(words):
             for other in self._forms.get(word, ()):
                 yield (words - {word}) | {other}
+        # One word as two, and two as one: "collarbone" is "collar bone" in the Index, and
+        # "bed wetting" is "bedwetting".
+        for word in sorted(words):
+            for i in range(MIN_PART_LENGTH, len(word) - MIN_PART_LENGTH + 1):
+                yield (words - {word}) | {word[:i], word[i:]}
+        for pair in itertools.permutations(sorted(words), 2):
+            yield (words - set(pair)) | {"".join(pair)}
 
     def search(self, query: str, top_k: int = 5) -> list[SearchResult]:
         results = self._inner.search(query, top_k)
@@ -414,6 +469,12 @@ class DefaultFirstRetriever:
         self, query: str, top_k: int = 5
     ) -> list[SearchResultWithSiblings]:
         return self._book.with_siblings(self.search(query, top_k))
+
+    def is_good_match(self, query: str, top: Match) -> bool:
+        """True for an Index default: all of the query's words matched its term."""
+        return top.matched_text.endswith(self.SUFFIX) or self._inner.is_good_match(
+            query, top
+        )
 
     def save(self, directory: Path) -> None:
         self._inner.save(directory)

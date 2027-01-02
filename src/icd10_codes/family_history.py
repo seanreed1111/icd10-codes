@@ -21,6 +21,7 @@ from icd10_codes.index_defaults import DefaultFirstRetriever, term_key
 from icd10_codes.knowledge_base import KnowledgeBase
 from icd10_codes.retriever import (
     CodeBook,
+    Match,
     SearchResult,
     SearchResultWithSiblings,
 )
@@ -154,6 +155,9 @@ def split_family_history(query: str) -> str | None:
     return " ".join(condition.split()) or None
 
 
+MATCHED_PREFIX = "family history of "
+
+
 class FamilyHistoryRetriever:
     """Wraps DefaultFirstRetriever: "family history of X" gets X's family-history code.
 
@@ -190,13 +194,21 @@ class FamilyHistoryRetriever:
             return results
         code = self._family_code.get(found[0].code, OTHER_CONDITIONS_CODE)
         return self._book.put_first(
-            results, code, f"family history of {found[0].code}", top_k
+            results, code, f"{MATCHED_PREFIX}{found[0].code}", top_k
         )
 
     def search_with_siblings(
         self, query: str, top_k: int = 5
     ) -> list[SearchResultWithSiblings]:
         return self._book.with_siblings(self.search(query, top_k))
+
+    def is_good_match(self, query: str, top: Match) -> bool:
+        """A family-history code is only as good as the match for the condition itself."""
+        condition = split_family_history(query)
+        if condition is None or not top.matched_text.startswith(MATCHED_PREFIX):
+            return self._inner.is_good_match(query, top)
+        found = self._inner.search(condition, top_k=1)
+        return bool(found) and self._inner.is_good_match(condition, found[0])
 
     def save(self, directory: Path) -> None:
         self._inner.save(directory)

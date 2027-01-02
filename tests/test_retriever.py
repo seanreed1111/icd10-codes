@@ -13,8 +13,10 @@ from icd10_codes.retriever import (
     SearchResultWithSiblings,
     TfidfRetriever,
     TypoCorrector,
+    WordWeights,
     content_words,
     hyphenated_spellings,
+    singular,
     words_needed,
 )
 
@@ -288,6 +290,48 @@ def test_typo_corrector_fixes_one_edit_and_leaves_the_rest() -> None:
     assert fixer.correct("strep throat") == "strep throat"  # starts an index word
     assert fixer.correct("back pain") == "back pain"  # stop word; "pain" is too short
     assert fixer.correct("xylophone") == "xylophone"  # nothing one edit away
+
+
+def test_a_plural_in_ies_becomes_its_singular() -> None:
+    fixer = TypoCorrector({"allergy", "series"})
+    assert fixer.correct("allergies") == "allergy"
+    assert fixer.correct("series") == "series"  # already an index word
+
+
+def test_correct_words_are_never_corrected(kb: KnowledgeBase) -> None:
+    assert Bm25Retriever(kb).correct_query("cholero") == "cholera"
+    known = Bm25Retriever(kb, correct_words=frozenset({"cholero"}))
+    assert known.correct_query("cholero") == "cholero"
+
+
+@pytest.mark.parametrize(
+    ("word", "expected"),
+    [
+        ("gallstones", "gallstone"),
+        ("cavities", "cavity"),
+        ("eyes", "eye"),
+        ("calculus", "calculus"),
+        ("gas", "gas"),
+    ],
+)
+def test_singular(word: str, expected: str) -> None:
+    assert singular(word) == expected
+
+
+def test_share_matched_weighs_rare_words_more() -> None:
+    weights = WordWeights({"bite": 900.0, "spider": 9.0}, texts=1000)
+    bite = SearchResult(1, "W540XXA", "Bitten by dog", 1.0, "Bite, dog")
+    spider = SearchResult(1, "I781", "Nevus, non-neoplastic", 1.0, "Spider nevus")
+    assert weights.share_matched("spider bite", bite) < 0.3
+    assert weights.share_matched("spider bite", spider) > 0.7
+    assert weights.share_matched("dogs", bite) == 1.0  # singular or plural
+    assert weights.share_matched("dog zzz", bite) == 0.5  # neither is in the index
+    assert weights.share_matched("the", bite) == 0.0
+
+
+def test_is_good_match_needs_more_than_a_stray_word(retriever: TfidfRetriever) -> None:
+    for query, good in (("typhoid fever", True), ("typhoid xylophone lesson", False)):
+        assert retriever.is_good_match(query, retriever.search(query, 1)[0]) == good
 
 
 def test_a_word_the_index_hyphenates_gets_its_hyphen() -> None:

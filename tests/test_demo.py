@@ -38,6 +38,14 @@ def test_the_results_slider_sets_how_many(app: AppTest) -> None:
     assert len(app.subheader) == 2
 
 
+def test_a_stray_word_gives_no_good_match_until_asked(app: AppTest) -> None:
+    app.text_input[0].input("concert tickets").run()
+    assert not app.subheader
+    assert any("No good match" in i.value for i in app.info)
+    app.toggle[0].set_value(True).run()
+    assert app.subheader
+
+
 def test_a_phrase_with_no_shared_words_says_so(app: AppTest) -> None:
     app.text_input[0].input("zzzz qqqq").run()
     assert not app.subheader

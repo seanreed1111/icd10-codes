@@ -149,4 +149,7 @@ def test_read_drug_entries_keeps_only_accidental_poisoning() -> None:
     assert entries.select("term", "ICD10-CM-CODE").rows() == [
         ("Poisoning, Opiate NEC", "T40601"),
         ("Poisoning, Opiate NEC, antagonists", "T507X1"),
+        ("Poisoning, Spider", "T63391"),
+        ("Poisoning, Venom, venomous, scorpion", "T632X1"),
+        ("Poisoning, Venom, venomous, spider", "T63301"),
     ]

@@ -155,6 +155,7 @@ def test_build_aliases(files: tuple[Path, Path]) -> None:
     )
     assert by_code["I10"] == [
         "high blood pressure",
+        "hypertension",  # the same, rewritten by the everyday word list
         "hypertension (arterial) (benign)",
         "Hypertension, hypertensive",
         "Essential hypertension",

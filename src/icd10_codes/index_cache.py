@@ -16,7 +16,7 @@ import polars as pl
 from icd10_codes.family_history import FamilyHistoryRetriever
 from icd10_codes.index_defaults import DefaultFirstRetriever
 from icd10_codes.knowledge_base import KnowledgeBase
-from icd10_codes.lay_terms import LayTermRetriever
+from icd10_codes.lay_terms import EVERYDAY_WORDS, LayTermRetriever
 from icd10_codes.retriever import Bm25Retriever, Retriever, TfidfRetriever
 from icd10_codes.settings import Settings
 
@@ -76,10 +76,10 @@ def _load_base_retriever(settings: Settings) -> Retriever:
     if meta_path.is_file():
         try:
             if json.loads(meta_path.read_text(encoding="utf-8")) == fingerprint:
-                return cls.load(directory, kb)
+                return cls.load(directory, kb, EVERYDAY_WORDS)
         except (OSError, ValueError, KeyError) as err:
             log.warning("rebuilding the %s index: %s", cls.name, err)
-    retriever = cls(kb)
+    retriever = cls(kb, correct_words=EVERYDAY_WORDS)
     retriever.save(directory)
     meta_path.write_text(json.dumps(fingerprint, indent=2), encoding="utf-8")
     return retriever

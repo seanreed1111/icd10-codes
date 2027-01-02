@@ -25,6 +25,14 @@ def release_warning(release: Release, today: date) -> str | None:
     )
 
 
+def no_good_match(query: str) -> str:
+    """What to say instead of a code that shares only part of the phrase."""
+    return (
+        f'No good match for "{query}": the closest code fits only part of it. Try other '
+        "words, such as the medical name or just the main symptom."
+    )
+
+
 def _echo_match(matched_text: str, description: str) -> None:
     """Show which alias matched, when it wasn't the description itself."""
     if matched_text != description:
@@ -68,6 +76,12 @@ def search(
         "-g",
         help="Show each result's Excludes, code-first/also/additional notes and 7th character",
     ),
+    closest: bool = typer.Option(
+        False,
+        "--closest",
+        "-c",
+        help="Show the closest codes even when none is a good match",
+    ),
 ) -> None:
     warning = release_warning(Settings().release_info, date.today())
     if warning:
@@ -77,6 +91,12 @@ def search(
     corrected = retriever.correct_query(query)
     if corrected != query:
         typer.echo(f'Searched for "{corrected}" (corrected from "{query}")')
+
+    top = retriever.search(query, top_k=1)
+    if top and not closest and not retriever.is_good_match(query, top[0]):
+        typer.echo(no_good_match(query))
+        typer.echo("Add --closest to see the closest codes anyway.")
+        return
 
     if siblings:
         results = retriever.search_with_siblings(query, top_k=top_k)

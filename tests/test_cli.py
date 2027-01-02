@@ -290,3 +290,19 @@ class TestTypoNotice:
     ) -> None:
         result = runner.invoke(app, ["cholera", "-k", "1"])
         assert "corrected from" not in result.output
+
+
+class TestNoGoodMatch:
+    QUERY = "cholera xylophone lesson"
+
+    def test_says_so_instead_of_a_code(self, patched_retriever: TfidfRetriever) -> None:
+        for flags in ([], ["--siblings"]):
+            result = runner.invoke(app, [self.QUERY, *flags])
+            assert result.exit_code == 0
+            assert f'No good match for "{self.QUERY}"' in result.output
+            assert "[1]" not in result.output
+
+    def test_closest_shows_the_codes(self, patched_retriever: TfidfRetriever) -> None:
+        result = runner.invoke(app, [self.QUERY, "--closest"])
+        assert "No good match" not in result.output
+        assert "[1]" in result.output

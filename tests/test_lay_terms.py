@@ -5,12 +5,18 @@ from pathlib import Path
 import pytest
 
 from icd10_codes.lay_terms import (
+    EVERYDAY_WORDS,
     LAY_TERMS,
     WHOLE_QUERY_TERMS,
     LayTermRetriever,
     rewrite_lay_terms,
 )
-from icd10_codes.retriever import Retriever, SearchResult, SearchResultWithSiblings
+from icd10_codes.retriever import (
+    Match,
+    Retriever,
+    SearchResult,
+    SearchResultWithSiblings,
+)
 
 
 @pytest.mark.parametrize(
@@ -24,6 +30,8 @@ from icd10_codes.retriever import Retriever, SearchResult, SearchResultWithSibli
         ("broken wrist", "fracture wrist"),
         ("Smoking", "nicotine dependence"),
         ("opioid overdose", "opioid poisoning"),
+        ("cavity", "dental caries"),
+        ("knee hurts", "knee pain"),
     ],
 )
 def test_rewrite_replaces_listed_words(query: str, expected: str) -> None:
@@ -40,6 +48,7 @@ def test_rewrite_replaces_listed_words(query: str, expected: str) -> None:
         "chronic kidney disease",  # already medical
         "passive smoking",  # "smoking" only as the whole query
         "smoking during pregnancy",
+        "nasal cavity polyp",
     ],
 )
 def test_rewrite_leaves_other_words_alone(query: str) -> None:
@@ -81,6 +90,10 @@ class FakeRetriever:
         self.queries.append(query)
         return []
 
+    def is_good_match(self, query: str, top: Match) -> bool:
+        self.queries.append(query)
+        return True
+
     def save(self, directory: Path) -> None:
         raise NotImplementedError
 
@@ -95,7 +108,8 @@ def test_search_sends_the_rewritten_query() -> None:
     wrapped = LayTermRetriever(inner)
     wrapped.search("copd", top_k=1)
     wrapped.search_with_siblings("copd", top_k=1)
-    assert inner.queries == ["chronic obstructive pulmonary disease"] * 2
+    wrapped.is_good_match("copd", SearchResult(1, "J449", "COPD", 1.0, "COPD"))
+    assert inner.queries == ["chronic obstructive pulmonary disease"] * 3
     assert wrapped.name == "bm25"
 
 
@@ -146,6 +160,30 @@ def release_retriever(request: pytest.FixtureRequest) -> Retriever:
         ("dog bite", "W540XXA"),
         ("leukemia", "C9590"),
         ("snapping knee", "M238X9"),
+        # the last round
+        ("spider bite", "T63391A"),
+        ("wasp sting", "T63461A"),
+        ("snake bite", "T63001A"),
+        ("mosquito bite", "W57XXXA"),
+        ("tick bite", "W57XXXA"),
+        ("dry eyes", "H04129"),
+        ("tylenol overdose", "T391X1A"),
+        ("low testosterone", "E291"),
+        ("cavity", "K029"),
+        ("ringing in ears", "H9319"),
+        ("sprained wrist", "S63509A"),
+        ("dislocated shoulder", "S43006A"),
+        ("broken collarbone", "S42009A"),
+        ("blood clot in leg", "I82409"),
+        ("blood clot in lung", "I2699"),
+        ("swollen lymph nodes", "R599"),
+        ("cold sore", "B001"),
+        ("quit smoking", "Z716"),
+        ("earache", "H9209"),
+        ("hammertoe", "M2040"),
+        ("bed wetting", "R32"),
+        ("allergies", "T7840XA"),
+        ("irregular heartbeat", "I499"),
         # right before, and close to the ones above
         ("lung cancer", "C3490"),
         ("breast cancer", "C50919"),
@@ -177,3 +215,31 @@ def test_bm25_cancers_come_before_secondary_and_history_codes(
 
     retriever = load_retriever(Settings(search_uses_tfidf=False))
     assert retriever.search(query, top_k=1)[0].code == code
+
+
+def test_typo_correction_leaves_listed_words_alone(
+    release_retriever: Retriever,
+) -> None:
+    for phrase, medical in (LAY_TERMS | WHOLE_QUERY_TERMS).items():
+        assert release_retriever.correct_query(phrase) == medical
+    assert {"hurts", "tylenol"} <= EVERYDAY_WORDS
+
+
+@pytest.mark.parametrize(
+    ("query", "is_good"),
+    [
+        ("spider bite", True),
+        ("type 2 diabetes with hyperglycemia", True),
+        ("copd", True),
+        ("family history of hypertension", True),
+        ("dizzy", True),  # "dizziness"
+        # only a stray word fits
+        ("broken heart emoji", False),
+        ("concert tickets", False),
+        ("family history of concert tickets", False),
+        ("spider plant watering", False),
+    ],
+)
+def test_good_match(release_retriever: Retriever, query: str, is_good: bool) -> None:
+    found = release_retriever.search(query, top_k=1)
+    assert (bool(found) and release_retriever.is_good_match(query, found[0])) == is_good

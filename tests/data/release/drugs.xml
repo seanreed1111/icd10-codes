@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ICD10CM.index>
+  <version>2027</version>
+  <letter>
+    <title>O</title>
+    <mainTerm>
+      <title>Opiate NEC</title>
+      <cell col="2">T40.601</cell>
+      <cell col="3">T40.602</cell>
+      <cell col="6">T40.605</cell>
+      <term level="1">
+        <title>antagonists</title>
+        <cell col="2">T50.7X1</cell>
+        <cell col="6">--</cell>
+      </term>
+    </mainTerm>
+    <mainTerm>
+      <title>Hospital-only drug</title>
+      <cell col="2">--</cell>
+      <cell col="6">T50.905</cell>
+    </mainTerm>
+  </letter>
+</ICD10CM.index>

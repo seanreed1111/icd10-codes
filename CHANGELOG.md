@@ -4,6 +4,14 @@
 
 ### Added
 
+- The CDC Index's neoplasm table and Table of Drugs and Chemicals (`neoplasm.xml`, `drugs.xml`): "throat cancer" finds C14.0 instead of C05.2, "brain tumor" D49.6 instead of A52.17, "opioid overdose" T40.2X1A instead of Y63.2. Tabular inclusion terms give default codes too ("snapping knee" M23.8X9). `index-defaults.parquet` grows from 340,154 to 408,749 keys (4.9 to 6.0 MB)
+- A query no Index term matches is reworded as the Index does (new `index-words.parquet`): "stomach ache" as "stomach pain" (R10.9), "cut finger" as "laceration finger" (S61.219A), "testicular cancer" as cancer of the testis (C62.90)
+- A reference goes on to the target's subterm for the same thing ("foot pain" finds M79.673), and never takes a query that is a code's exact description ("hypertensive urgency" finds I16.0)
+- Assault, self-harm, undetermined-intent, remission and relapse codes need a word that says so: "bee sting" finds T63.441A and "leukemia" C95.90
+- Everyday word list: 99 entries ("lower back pain", "ingrown", "mouth ulcer", "acl", "dog bite", "overdose") and two that count only as the whole query ("smoking", "overdose")
+- Lookup benchmark: everyday phrases 0.866 to 0.903 hit@1, held-out Index terms 0.500 to 0.520; 240 new phrases not in the repo 0.629 to 0.762
+- Note-coding evaluation with the new search: micro F1 0.131 to 0.132 with BM25, and 0.176 to 0.165 with TF-IDF, whose tuning picked another setting of two that nearly tie (with the settings held fixed it is 0.176 to 0.177)
+
 - Index references are followed to their code whatever form of a word they use (`index_references.py`): "heart attack" finds I21.9, "broken hip" S72.009A, "flat feet" M21.40 and "bedsore" L89.90. A partial code now becomes the billable code under it that adds no detail, with the initial encounter and a closed fracture as the default. `index-defaults.parquet` grows from 204,614 to 340,154 keys (3.3 to 4.9 MB)
 - "Family history of X" looks up X and gives the family-history code whose "Conditions classifiable to ..." range in the tabular list holds it (`family_history.py`, new `family-history.parquet`): "family history of hypertension" finds Z82.49 instead of Z80.6, leukemia
 - A word the code set hyphenates is found without its hyphen: "preeclampsia" finds O14.90 instead of nothing
@@ -52,6 +60,8 @@
 - Tests that every expected code in `tests/data/test_v1.json` exists in the committed release
 
 ### Changed
+
+- **Breaking:** the first result changes again for many everyday queries, mostly cancers, tumors, poisonings and injuries. Search uses a new `index-words.parquet`, and `icd10-refresh-data` needs the neoplasm and drug XML files in the CMS tables zip: run it for any release built earlier. `build_index_defaults` takes the parsed Index entries (from `read_index_entries` and `read_neoplasm_entries`) instead of a path. `retriever.DESCRIPTION_START_WORDS` is replaced by `NEEDS_A_WORD`
 
 - **Breaking:** the first result changes for many everyday queries. `index_cache.load_retriever` returns a `FamilyHistoryRetriever` around a `DefaultFirstRetriever` around a `LayTermRetriever` (the last two swapped places), and needs a `family-history.parquet` for family-history queries: run `icd10-refresh-data` for any release built earlier. `read_index_entries` has new `see_also` and `titles` columns and returns terms that have only a "see also". The list entry "family history of heart attack" is gone, since the new rule covers it
 

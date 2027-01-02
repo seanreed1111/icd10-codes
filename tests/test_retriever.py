@@ -15,6 +15,7 @@ from icd10_codes.retriever import (
     TypoCorrector,
     content_words,
     hyphenated_spellings,
+    words_needed,
 )
 
 # ---------------------------------------------------------------------------
@@ -488,3 +489,22 @@ def test_a_description_that_says_without_a_query_word_goes_later(
     )
     found = context_retriever.search("calculus of gallbladder without cholecystitis", 1)
     assert found[0].code == "K8020"
+
+
+@pytest.mark.parametrize(
+    ("description", "word"),
+    [
+        ("Leukemia, unspecified, in remission", "remission"),
+        ("Toxic effect of venom of bees, assault, initial encounter", "assault"),
+        ("Poisoning by heroin, intentional self-harm, initial encounter", "suicide"),
+        ("Poisoning by heroin, undetermined, initial encounter", "undetermined"),
+        ("Family history of leukemia", "family"),
+    ],
+)
+def test_details_a_query_must_ask_for(description: str, word: str) -> None:
+    assert [word in words for words in words_needed(description)] == [True]
+
+
+def test_a_usual_code_needs_no_extra_word() -> None:
+    assert words_needed("Leukemia, unspecified not having achieved remission") == []
+    assert words_needed("Poisoning by heroin, accidental (unintentional)") == []

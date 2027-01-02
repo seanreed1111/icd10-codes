@@ -9,6 +9,8 @@ from icd10_codes.cdc_files import (
     diff_codes,
     enrich_codes,
     read_codes_txt,
+    read_drug_entries,
+    read_neoplasm_entries,
     read_tabular_xml,
 )
 
@@ -119,4 +121,32 @@ def test_read_tabular_xml_finds_categories_nested_in_another_diag(
     assert categories.rows() == [
         ("J47", "Bronchiectasis", "J40-J4A", 10),
         ("J4B", "Pulmonary mycetoma", "J40-J4A", 10),
+    ]
+
+
+def test_read_neoplasm_entries_gives_a_term_for_each_behavior() -> None:
+    entries = read_neoplasm_entries(RELEASE_DIR / "neoplasm.xml")
+    codes = dict(zip(entries["term"], entries["ICD10-CM-CODE"], strict=True))
+    assert codes["Neoplasm, malignant"] == "C801"
+    assert codes["Neoplasm, malignant, brain NEC"] == "C719"
+    assert codes["Neoplasm, unspecified behavior, brain NEC"] == "D496"
+    assert "Neoplasm, in situ, brain NEC" not in codes  # the table has a dash there
+    cervix = entries.filter(pl.col("term") == "Neoplasm, in situ, cervix").row(
+        0, named=True
+    )
+    assert cervix["titles"] == ["Neoplasm", "in situ", "cervix"]
+    assert cervix["modifiers"] == ["cervical", "uteri"]
+
+
+def test_a_neoplasm_site_that_points_to_another_keeps_the_behavior() -> None:
+    entries = read_neoplasm_entries(RELEASE_DIR / "neoplasm.xml")
+    sees = dict(zip(entries["term"], entries["see"], strict=True))
+    assert sees["Neoplasm, benign, cerebrum"] == "Neoplasm, brain, benign"
+
+
+def test_read_drug_entries_keeps_only_accidental_poisoning() -> None:
+    entries = read_drug_entries(RELEASE_DIR / "drugs.xml")
+    assert entries.select("term", "ICD10-CM-CODE").rows() == [
+        ("Poisoning, Opiate NEC", "T40601"),
+        ("Poisoning, Opiate NEC, antagonists", "T507X1"),
     ]

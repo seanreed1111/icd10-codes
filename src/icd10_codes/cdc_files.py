@@ -7,7 +7,11 @@ Inputs are the files CDC publishes for each release:
 - the tabular list XML (icd10cm-tabular-<release>.xml): chapters, sections and the
   3-character categories with their descriptions and notes;
 - the Alphabetic Index XML (icd10cm-index-<release>.xml): the terms coders look up, each
-  with a code or a "see" reference.
+  with a code or a "see" reference;
+- the neoplasm table XML (icd10cm-neoplasm-<release>.xml): the Index's table of tumors by
+  body site and behavior;
+- the drug table XML (icd10cm-drug-<release>.xml): the Index's Table of Drugs and Chemicals,
+  with the poisoning codes for each substance.
 
 The parsed tables keep the column names the rest of the package uses.
 """
@@ -199,19 +203,86 @@ def read_index_entries(path: Path) -> pl.DataFrame:
 
     for main_term in root.iter("mainTerm"):
         walk(main_term, [], [])
-    return pl.DataFrame(
-        rows,
-        schema={
-            "term": pl.String,
-            CODE_COLUMN: pl.String,
-            "see": pl.String,
-            "see_also": pl.String,
-            "lookup": pl.String,
-            "titles": pl.List(pl.String),
-            "modifiers": pl.List(pl.String),
-        },
-        orient="row",
+    return pl.DataFrame(rows, schema=_INDEX_SCHEMA, orient="row")
+
+
+_INDEX_SCHEMA = {
+    "term": pl.String,
+    CODE_COLUMN: pl.String,
+    "see": pl.String,
+    "see_also": pl.String,
+    "lookup": pl.String,
+    "titles": pl.List(pl.String),
+    "modifiers": pl.List(pl.String),
+}
+
+# The neoplasm table's columns, by the words the Index's references use for them.
+NEOPLASM_BEHAVIORS = {
+    "2": "malignant",
+    "3": "secondary",
+    "4": "in situ",
+    "5": "benign",
+    "6": "uncertain behavior",
+    "7": "unspecified behavior",
+}
+ACCIDENTAL_POISONING_COLUMN = "2"
+
+
+def _read_table_entries(path: Path, lead_titles: dict[str, list[str]]) -> pl.DataFrame:
+    """Read one of the Index's tables as entries like read_index_entries' own.
+
+    lead_titles maps a column number to the titles its terms start with. A row with no
+    codes that points to another row keeps that reference, with the lead titles' last
+    part added ("gastric - see Neoplasm, stomach").
+    """
+    rows: list[
+        tuple[str, str | None, str | None, str | None, str, list[str], list[str]]
+    ] = []
+
+    def walk(term: ET.Element, path_titles: list[str], path_mods: list[str]) -> None:
+        mods = [*path_mods, *(m for m in _modifiers(term) if m not in path_mods)]
+        cells = {c.get("col"): (c.text or "").strip(" -") for c in term.findall("cell")}
+        reference = term.findtext("see") or (
+            None if cells else term.findtext("seeAlso")
+        )
+        for column, lead in lead_titles.items():
+            code = cells.get(column, "").replace(".", "") or None
+            see = None
+            if code is None and reference is not None:
+                see = f"{' '.join(reference.split())}, {lead[-1]}"
+            if code is not None or see is not None:
+                titles = [*lead, *path_titles]
+                text = ", ".join(titles)
+                rows.append((text, code, see, None, text, titles, mods))
+        for child in term.findall("term"):
+            walk(child, [*path_titles, _title(child)], mods)
+
+    for main_term in ET.parse(path).getroot().iter("mainTerm"):
+        title = _title(main_term)
+        # The neoplasm table is one tree under "Neoplasm, neoplastic".
+        own_name = main_term_name(title) in {lead[0] for lead in lead_titles.values()}
+        walk(main_term, [] if own_name else [title], [])
+    return pl.DataFrame(rows, schema=_INDEX_SCHEMA, orient="row")
+
+
+def read_neoplasm_entries(path: Path) -> pl.DataFrame:
+    """Read the Index's neoplasm table: six terms for each body site, one per behavior.
+
+    The one for malignant at the cervix is "Neoplasm, malignant, cervix".
+    """
+    return _read_table_entries(
+        path, {col: ["Neoplasm", name] for col, name in NEOPLASM_BEHAVIORS.items()}
     )
+
+
+def read_drug_entries(path: Path) -> pl.DataFrame:
+    """Read the Index's Table of Drugs and Chemicals: "Poisoning, Heroin" and the like.
+
+    Only the codes for accidental poisoning are read. The Index has coders take those
+    when nothing says the poisoning was on purpose; self-harm, assault, adverse effects
+    and underdosing have columns of their own, which are left out.
+    """
+    return _read_table_entries(path, {ACCIDENTAL_POISONING_COLUMN: ["Poisoning"]})
 
 
 def read_index_terms(path: Path) -> pl.DataFrame:

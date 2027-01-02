@@ -6,7 +6,8 @@
 
 Writes:
 
-- data/raw/<release>/codes.txt, tabular.xml, index.xml: the release files as published
+- data/raw/<release>/codes.txt, tabular.xml, index.xml, neoplasm.xml, drugs.xml: the
+  release files as published
 - data/processed/<release>/codes-enriched.parquet: what KnowledgeBase loads
 - data/processed/<release>/categories.csv, sections.csv, chapters.csv
 - data/processed/<release>/changes.md when --compare-to is given
@@ -29,11 +30,15 @@ from icd10_codes.cdc_files import (
     diff_codes,
     enrich_codes,
     read_codes_txt,
+    read_drug_entries,
+    read_index_entries,
+    read_neoplasm_entries,
+    read_tabular_inclusion_terms,
     read_tabular_notes,
     read_tabular_xml,
 )
 from icd10_codes.family_history import build_family_history
-from icd10_codes.index_defaults import build_index_defaults
+from icd10_codes.index_defaults import build_index_defaults, build_index_words
 from icd10_codes.releases import RELEASES, Release
 from icd10_codes.settings import Settings
 from icd10_codes.synonyms import HELD_OUT_FILE, build_aliases, load_held_out_terms
@@ -54,6 +59,14 @@ MEMBER_PATTERNS: dict[str, tuple[str, re.Pattern[str]]] = {
     "index.xml": (
         "tables",
         re.compile(r"(^|/)icd10cm[-_]index[-_](?!addenda)[^/]*\.xml$", re.I),
+    ),
+    "neoplasm.xml": (
+        "tables",
+        re.compile(r"(^|/)icd10cm[-_]neoplasm[-_](?!addenda)[^/]*\.xml$", re.I),
+    ),
+    "drugs.xml": (
+        "tables",
+        re.compile(r"(^|/)icd10cm[-_]drug[-_](?!addenda)[^/]*\.xml$", re.I),
     ),
 }
 
@@ -101,7 +114,7 @@ async def download_release_zips(
 def extract_release_files(
     descriptions_zip: Path, tables_zip: Path, raw_dir: Path
 ) -> None:
-    """Copy the codes file, tabular XML and index XML out of the zips into raw_dir."""
+    """Copy the codes file and the tabular, index and table XML files out of the zips."""
     zips = {"descriptions": descriptions_zip, "tables": tables_zip}
     raw_dir.mkdir(parents=True, exist_ok=True)
     for target, (zip_key, pattern) in MEMBER_PATTERNS.items():
@@ -135,9 +148,20 @@ def build_processed(
     processed_dir.mkdir(parents=True, exist_ok=True)
     enriched.write_parquet(processed_dir / "codes-enriched.parquet")
     notes.write_parquet(processed_dir / "coding-notes.parquet")
-    build_index_defaults(raw_dir / "index.xml", codes, held_out).write_parquet(
-        processed_dir / "index-defaults.parquet"
+    entries = pl.concat(
+        [
+            read_index_entries(raw_dir / "index.xml"),
+            read_neoplasm_entries(raw_dir / "neoplasm.xml"),
+        ]
     )
+    build_index_defaults(
+        entries,
+        codes,
+        held_out,
+        read_tabular_inclusion_terms(raw_dir / "tabular.xml"),
+        read_drug_entries(raw_dir / "drugs.xml"),
+    ).write_parquet(processed_dir / "index-defaults.parquet")
+    build_index_words(entries).write_parquet(processed_dir / "index-words.parquet")
     build_family_history(raw_dir / "tabular.xml", codes, categories).write_parquet(
         processed_dir / "family-history.parquet"
     )

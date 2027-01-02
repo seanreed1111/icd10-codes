@@ -44,7 +44,8 @@ def load_retriever(settings: Settings | None = None) -> Retriever:
     It is wrapped in layers, innermost first: everyday words and abbreviations ("COPD") are
     rewritten into medical terms; a query that matches a CDC Index term gets that term's
     default code first; "family history of X" gets X's family-history code first. The last
-    two need the release's index-defaults.parquet and family-history.parquet.
+    two need the release's index-defaults.parquet, index-words.parquet and
+    family-history.parquet.
     """
     settings = settings or Settings()
     worded = LayTermRetriever(_load_base_retriever(settings))
@@ -52,7 +53,10 @@ def load_retriever(settings: Settings | None = None) -> Retriever:
         return worded
     kb = KnowledgeBase(settings.codes_path)
     defaults = DefaultFirstRetriever(
-        worded, kb, pl.read_parquet(settings.index_defaults_path)
+        worded,
+        kb,
+        pl.read_parquet(settings.index_defaults_path),
+        pl.read_parquet(settings.index_words_path),
     )
     if not settings.family_history_path.is_file():
         return defaults

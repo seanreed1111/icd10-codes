@@ -5,14 +5,22 @@ from pathlib import Path
 import polars as pl
 import pytest
 
-from icd10_codes.cdc_files import CODE_COLUMN
+from icd10_codes.cdc_files import (
+    CODE_COLUMN,
+    read_drug_entries,
+    read_index_entries,
+    read_neoplasm_entries,
+)
 from icd10_codes.index_defaults import (
     DefaultFirstRetriever,
     build_index_defaults,
+    build_index_words,
     term_key,
 )
 from icd10_codes.knowledge_base import KnowledgeBase
 from icd10_codes.retriever import Bm25Retriever
+
+RELEASE_DIR = Path(__file__).parent / "data" / "release"
 
 INDEX_XML = """<?xml version="1.0" encoding="utf-8"?>
 <ICD10CM.index>
@@ -91,6 +99,36 @@ INDEX_XML = """<?xml version="1.0" encoding="utf-8"?>
       <code>N39.0</code>
     </mainTerm>
     <mainTerm>
+      <title>Hypertension</title>
+      <code>I10</code>
+    </mainTerm>
+    <mainTerm>
+      <title>Urgency</title>
+      <term level="1"><title>hypertensive</title><see>Hypertension</see></term>
+    </mainTerm>
+    <mainTerm>
+      <title>Pain</title>
+      <term level="1"><title>foot</title><see>Pain, limb, lower</see></term>
+      <term level="1"><title>muscle</title><code>M79.10</code></term>
+      <term level="1"><title>limb</title>
+        <term level="2"><title>lower</title><code>M79.60-</code>
+          <term level="3"><title>foot</title><code>M79.67-</code></term>
+        </term>
+      </term>
+    </mainTerm>
+    <mainTerm><title>Ache</title><see>Pain</see></mainTerm>
+    <mainTerm><title>Tumor</title>
+      <seeAlso>Neoplasm, unspecified behavior, by site</seeAlso>
+    </mainTerm>
+    <mainTerm><title>Torsion</title>
+      <term level="1"><title>testis, testicular</title><code>N44.00</code></term>
+      <term level="1"><title>cervix, cervical</title><code>N88.8</code></term>
+    </mainTerm>
+    <mainTerm>
+      <title>Poisoning</title>
+      <term level="1"><title>opiate</title><code>K37</code></term>
+    </mainTerm>
+    <mainTerm>
       <title>Pharyngitis</title>
       <code>J02.9</code>
     </mainTerm>
@@ -109,6 +147,27 @@ CODES = [
     ("R051", "Acute cough"),
     ("J029", "Acute pharyngitis, unspecified"),
     ("J020", "Streptococcal pharyngitis"),
+    ("I10", "Essential (primary) hypertension"),
+    ("I160", "Hypertensive urgency"),
+    ("M7910", "Myalgia, unspecified site"),
+    ("M79606", "Pain in leg, unspecified"),
+    ("M79671", "Pain in right foot"),
+    ("M79673", "Pain in unspecified foot"),
+    ("M79676", "Pain in unspecified toe(s)"),
+    ("M238X9", "Other internal derangements of unspecified knee"),
+    ("N4400", "Torsion of testis, unspecified"),
+    ("N888", "Other specified noninflammatory disorders of cervix uteri"),
+    ("C719", "Malignant neoplasm of brain, unspecified"),
+    ("D496", "Neoplasm of unspecified behavior of brain"),
+    ("D499", "Neoplasm of unspecified behavior of unspecified site"),
+    ("C9500", "Acute leukemia of unspecified cell type not having achieved remission"),
+    ("C9501", "Acute leukemia of unspecified cell type, in remission"),
+    ("T40601A", "Poisoning by unspecified narcotics, accidental, initial encounter"),
+    ("T40601D", "Poisoning by unspecified narcotics, accidental, subsequent encounter"),
+    (
+        "T507X1A",
+        "Poisoning by opioid receptor antagonists, accidental, initial encounter",
+    ),
     ("N390", "Urinary tract infection, site not specified"),
     ("I219", "Acute myocardial infarction, unspecified"),
     ("C801", "Malignant (primary) neoplasm, unspecified"),
@@ -142,8 +201,18 @@ def codes() -> pl.DataFrame:
 
 
 @pytest.fixture()
-def defaults(index_xml: Path, codes: pl.DataFrame) -> dict[str, str]:
-    table = build_index_defaults(index_xml, codes)
+def entries(index_xml: Path) -> pl.DataFrame:
+    return pl.concat(
+        [
+            read_index_entries(index_xml),
+            read_neoplasm_entries(RELEASE_DIR / "neoplasm.xml"),
+        ]
+    )
+
+
+@pytest.fixture()
+def defaults(entries: pl.DataFrame, codes: pl.DataFrame) -> dict[str, str]:
+    table = build_index_defaults(entries, codes)
     return dict(zip(table["key"], table[CODE_COLUMN], strict=True))
 
 
@@ -214,9 +283,9 @@ def test_a_nonessential_modifier_gives_an_extra_key(defaults: dict[str, str]) ->
 
 
 def test_a_modifier_key_never_replaces_a_key_of_a_terms_own_words(
-    index_xml: Path, codes: pl.DataFrame
+    entries: pl.DataFrame, codes: pl.DataFrame
 ) -> None:
-    table = build_index_defaults(index_xml, codes)
+    table = build_index_defaults(entries, codes)
     terms = dict(zip(table["key"], table["term"], strict=True))
     # "Urinary tract infection" names these words itself, so its own term is kept
     assert terms["infection tract urinary"] == "Urinary tract infection"
@@ -227,17 +296,65 @@ def test_a_key_with_two_codes_is_dropped(defaults: dict[str, str]) -> None:
     assert "cough" not in defaults
 
 
-def test_held_out_terms_and_their_keys_are_left_out(
-    index_xml: Path, codes: pl.DataFrame
+def test_an_inclusion_term_gives_a_key(
+    entries: pl.DataFrame, codes: pl.DataFrame
 ) -> None:
-    table = build_index_defaults(index_xml, codes, held_out={"appendicitis"})
+    inclusion = pl.DataFrame(
+        [
+            ("Snapping knee", "M238"),
+            ("Cough", "J029"),  # the Index's own terms win
+            ("Sore throat NOS", "J02"),  # a whole category names no default
+            ("Held-out phrase", "I10"),
+        ],
+        schema=["term", CODE_COLUMN],
+        orient="row",
+    )
+    table = build_index_defaults(entries, codes, {"held-out phrase"}, inclusion)
+    found = dict(zip(table["key"], table[CODE_COLUMN], strict=True))
+    assert found[term_key("snapping knee")] == "M238X9"
+    assert term_key("cough") not in found
+    assert term_key("sore throat") not in found
+    assert term_key("held-out phrase") not in found
+
+
+def test_a_see_goes_on_to_the_same_subterm_and_its_own_code(
+    defaults: dict[str, str],
+) -> None:
+    # M79.67- has an unspecified foot and an unspecified toe
+    assert defaults["foot pain"] == "M79673"
+
+
+def test_a_reference_never_takes_a_codes_own_description(
+    defaults: dict[str, str],
+) -> None:
+    assert defaults.get(term_key("hypertensive urgency")) != "I10"
+
+
+def test_nec_is_left_out_of_a_key(defaults: dict[str, str]) -> None:
+    assert defaults[term_key("malignant neoplasm brain")] == "C719"
+
+
+def test_the_drug_table_only_fills_gaps(
+    entries: pl.DataFrame, codes: pl.DataFrame
+) -> None:
+    drugs = read_drug_entries(RELEASE_DIR / "drugs.xml")
+    table = build_index_defaults(entries, codes, drugs=drugs)
+    found = dict(zip(table["key"], table[CODE_COLUMN], strict=True))
+    assert found[term_key("opiate antagonists NEC poisoning")] == "T507X1A"
+    assert found[term_key("opiate poisoning")] == "K37"  # the Index's own term
+
+
+def test_held_out_terms_and_their_keys_are_left_out(
+    entries: pl.DataFrame, codes: pl.DataFrame
+) -> None:
+    table = build_index_defaults(entries, codes, held_out={"appendicitis"})
     assert "appendicitis" not in set(table["key"])
     assert "acute appendicitis" in set(table["key"])
 
 
 @pytest.fixture()
 def wrapped(
-    tmp_path: Path, index_xml: Path, codes: pl.DataFrame
+    tmp_path: Path, entries: pl.DataFrame, codes: pl.DataFrame
 ) -> DefaultFirstRetriever:
     csv = tmp_path / "codes.csv"
     codes.with_columns(
@@ -245,7 +362,10 @@ def wrapped(
     ).write_csv(csv)
     kb = KnowledgeBase(csv)
     return DefaultFirstRetriever(
-        Bm25Retriever(kb), kb, build_index_defaults(index_xml, codes)
+        Bm25Retriever(kb),
+        kb,
+        build_index_defaults(entries, codes),
+        build_index_words(entries),
     )
 
 
@@ -273,3 +393,33 @@ def test_siblings_come_with_the_default(wrapped: DefaultFirstRetriever) -> None:
     first = wrapped.search_with_siblings("cholelithiasis", top_k=2)[0]
     assert first.code == "K8020"
     assert {s["code"] for s in first.siblings} == {"K8020", "K8080"}
+
+
+def test_index_words_hold_terms_that_point_elsewhere_and_word_forms(
+    entries: pl.DataFrame,
+) -> None:
+    rows = set(build_index_words(entries).iter_rows())
+    assert ("ache", "pain", "term") in rows
+    assert ("tumor", term_key("neoplasm unspecified behavior"), "term") in rows
+    assert ("testicular", "testis", "form") in rows
+    # "cervical" can be the neck, so it is never read as the cervix
+    assert not [row for row in rows if "cervical" in row[:2]]
+
+
+@pytest.mark.parametrize(
+    ("query", "code"),
+    [
+        ("muscle ache", "M7910"),  # "Ache see Pain"
+        ("brain tumor", "D496"),  # "Tumor see Neoplasm, unspecified behavior"
+        ("testicular torsion", "N4400"),
+    ],
+)
+def test_a_query_is_reworded_as_the_index_does(
+    wrapped: DefaultFirstRetriever, query: str, code: str
+) -> None:
+    assert wrapped.search(query, top_k=1)[0].code == code
+
+
+def test_rewording_never_just_drops_a_word(wrapped: DefaultFirstRetriever) -> None:
+    # "Urgency, hypertensive see Hypertension" would lose the urgency
+    assert wrapped.search("hypertensive urgency", top_k=1)[0].code == "I160"

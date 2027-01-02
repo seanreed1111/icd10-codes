@@ -132,17 +132,42 @@ CONTEXT_WORDS = frozenset(
         "trimester",
     }
 )
-# Codes for a cancer that spread from elsewhere, or for a history of a condition rather
-# than the condition itself, need a word that says so, by how their description starts:
-# "kidney cancer" is C64.9, not "Family history of malignant neoplasm of kidney".
-DESCRIPTION_START_WORDS: dict[str, frozenset[str]] = {
-    "secondary malignant": frozenset(
-        {"metastases", "metastasis", "metastatic", "secondary", "spread"}
+# A cancer that spread from elsewhere, or a history of a condition rather than the
+# condition itself: "kidney cancer" is C64.9, not "Family history of malignant neoplasm of
+# kidney".
+SECONDARY_WORDS = frozenset(
+    {"metastases", "metastasis", "metastatic", "secondary", "spread"}
+)
+# Codes whose description holds one of these need one of the words beside it. Without them
+# ICD-10-CM's default is another code: the initial encounter, a closed fracture, an
+# accident (when the intent isn't given) and a cancer that isn't in remission.
+NEEDS_A_WORD: tuple[tuple[re.Pattern[str], frozenset[str]], ...] = (
+    (re.compile(r"subsequent encounter|sequela$"), LATER_ENCOUNTER_WORDS),
+    (re.compile(r"open fracture"), OPEN_FRACTURE_WORDS),
+    (re.compile(r"\bin (?:\w+ )?remission"), frozenset({"remission"})),
+    (re.compile(r"\bin relapse"), frozenset({"relapse", "relapsed"})),
+    (re.compile(r"\bassault\b"), frozenset({"assault", "assaulted", "attacked"})),
+    (
+        re.compile(r"intentional self-harm"),
+        frozenset({"harm", "intentional", "self", "suicidal", "suicide"}),
     ),
-    "family history": frozenset({"family", "familial"}),
-    "personal history": frozenset({"history", "hx", "past", "personal", "previous"}),
-}
+    (re.compile(r"\bundetermined\b"), frozenset({"undetermined"})),
+    (re.compile(r"^secondary malignant"), SECONDARY_WORDS),
+    (re.compile(r"^family history"), frozenset({"family", "familial"})),
+    (
+        re.compile(r"^personal history"),
+        frozenset({"history", "hx", "past", "personal", "previous"}),
+    ),
+)
 CONTEXT_PENALTY = 0.8
+
+
+def words_needed(description: str) -> list[frozenset[str]]:
+    """For each detail in a description that a query must ask for, the words that do."""
+    lowered = description.lower()
+    return [words for pattern, words in NEEDS_A_WORD if pattern.search(lowered)]
+
+
 NEGATORS = frozenset({"without", "no", "not", "nor"})
 _LIST_JOINERS = frozenset({"or", "and"})
 
@@ -398,21 +423,11 @@ class _CodeTexts:
         self.needs_context = np.array(
             [c.startswith(CONTEXT_CHAPTER_PREFIXES) for c in self.codes], dtype=bool
         )
-        self.later_encounter = np.array(
-            [
-                "subsequent encounter" in d.lower() or d.lower().endswith("sequela")
-                for d in self.descriptions
-            ],
-            dtype=bool,
-        )
-        self.open_fracture = np.array(
-            ["open fracture" in d.lower() for d in self.descriptions], dtype=bool
-        )
         lowered = [d.lower() for d in self.descriptions]
-        self.needs_start_words = {
-            words: np.array([d.startswith(start) for d in lowered], dtype=bool)
-            for start, words in DESCRIPTION_START_WORDS.items()
-        }
+        self.needs_a_word = [
+            (words, np.array([bool(pattern.search(d)) for d in lowered], dtype=bool))
+            for pattern, words in NEEDS_A_WORD
+        ]
         self.with_siblings = CodeBook(kb).with_siblings
 
     def rank(
@@ -424,11 +439,7 @@ class _CodeTexts:
         query_words = content_words(query)
         if not query_words & CONTEXT_WORDS:
             best = np.where(self.needs_context, best * CONTEXT_PENALTY, best)
-        if not query_words & LATER_ENCOUNTER_WORDS:
-            best = np.where(self.later_encounter, best * CONTEXT_PENALTY, best)
-        if not query_words & OPEN_FRACTURE_WORDS:
-            best = np.where(self.open_fracture, best * CONTEXT_PENALTY, best)
-        for words, flagged in self.needs_start_words.items():
+        for words, flagged in self.needs_a_word:
             if not query_words & words:
                 best = np.where(flagged, best * CONTEXT_PENALTY, best)
         # A description that says "without" a word the query asks for (or "with" one it

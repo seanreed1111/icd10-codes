@@ -18,7 +18,8 @@ How a term becomes a key:
   the term is skipped;
 - each form of a title's words gives a key of its own, so "myocardial infarction" matches
   "Infarct, infarction, myocardium, myocardial";
-- a key that leads to more than one code is ambiguous and dropped;
+- a key that leads to more than one code is ambiguous and dropped, and so is one that
+  a reference takes to another code than the one with that exact description;
 - a term's nonessential modifiers (the parenthesized words the Index marks as optional)
   give extra keys, so "urinary tract infection" matches "Infection, urinary (tract)".
   Those keys only fill gaps and never override a key made from a term's own words.
@@ -31,18 +32,26 @@ import bisect
 import itertools
 import math
 import re
+from collections import defaultdict
+from collections.abc import Iterator
+from enum import IntEnum
 from pathlib import Path
 
 import polars as pl
 
-from icd10_codes.cdc_files import CODE_COLUMN, read_index_entries
-from icd10_codes.index_references import IndexReferences, word_forms
+from icd10_codes.cdc_files import CODE_COLUMN, main_term_name
+from icd10_codes.index_references import (
+    IndexReferences,
+    reference_parts,
+    word_forms,
+)
 from icd10_codes.knowledge_base import KnowledgeBase
 from icd10_codes.retriever import (
     CodeBook,
     Retriever,
     SearchResult,
     SearchResultWithSiblings,
+    words_needed,
 )
 
 # A subterm that gives the code for its parent term with no more detail: "Cancer" has no code
@@ -77,19 +86,33 @@ def term_key(text: str) -> str:
     return " ".join(sorted(words))
 
 
-_OPEN_OR_LATER = re.compile(r"open fracture|subsequent encounter|sequela", re.I)
+# What each row of index-words.parquet is: a term that stands for another one ("cut, see
+# also Laceration"), or a word with its other forms in an Index title ("uterus, uterine").
+TERM_KIND = "term"
+FORM_KIND = "form"
+# A form with two meanings: "cervical" is the cervix or the neck.
+AMBIGUOUS_FORMS = frozenset({"cervical"})
+# Forms of one word are close in length ("testis, testicular"); "lumbar, lumbosacral"
+# are two places.
+MAX_FORM_LENGTH_GAP = 4
+# Swapping one of these for another changes what is being looked up: "Charcot's syndrome"
+# and "Charcot's disease" have different codes.
+GENERIC_TARGETS = frozenset({"condition", "disease", "disorder", "syndrome"})
+CATEGORY_LENGTH = 3
+NEC = re.compile(r"\bNEC\b")
 
 
 def _default_billable(
-    code: str, billable: list[str], descriptions: dict[str, str]
+    code: str, billable: list[str], descriptions: dict[str, str], about: str = ""
 ) -> str | None:
     """The code itself if billable, else the one code under it that adds no detail.
 
-    Codes for a later encounter or an open fracture are set aside first, since ICD-10-CM
-    takes the initial encounter and a closed fracture unless told otherwise. Of the rest it
+    Codes that need a word that says so (a later encounter, an open fracture, an assault,
+    remission; see retriever.NEEDS_A_WORD) are set aside first. Of the rest it
     is the only one left, or the one that says "unspecified" most often: S72.00- (fracture
     of neck of femur) becomes S72.009A, "unspecified part of neck of unspecified femur".
-    None when two codes tie.
+    When codes tie, the one that names what the term is about wins: M79.67- holds both
+    "Pain in unspecified foot" and "Pain in unspecified toe(s)". None when they still tie.
     """
     if code in descriptions:
         return code
@@ -102,13 +125,32 @@ def _default_billable(
     unspecified = [c for c in children if "unspecified" in descriptions[c].lower()]
     if len(unspecified) == 1:
         return unspecified[0]
-    usual = [c for c in children if not _OPEN_OR_LATER.search(descriptions[c])]
+    usual = [c for c in children if not words_needed(descriptions[c])]
     if len(usual) == 1:
         return usual[0]
     counts = {c: descriptions[c].lower().count("unspecified") for c in usual}
     most = max(counts.values(), default=0)
     best = [c for c, n in counts.items() if n == most]
+    if len(best) > 1 and about:
+        words = set(term_key(about).split())
+        best = [c for c in best if words <= set(term_key(descriptions[c]).split())]
     return best[0] if most > 0 and len(best) == 1 else None
+
+
+class Layer(IntEnum):
+    """Where a key comes from, the surest first.
+
+    Each layer fills only the gaps of the ones before it: it never replaces or blocks a
+    key of an earlier one.
+    """
+
+    OWN_CODE = 0  # the words of a term with a code
+    INCLUSION_TERM = 1  # a tabular inclusion term: "Snapping knee", under M23.8
+    REFERENCE = 2  # the words of a term with a "see"
+    DRUG_TABLE = 3  # the Table of Drugs and Chemicals: "Poisoning, Heroin"
+    MODIFIER = 4  # those words plus an optional one: "Infection, urinary (tract)"
+    WORD_FORM = 5  # other forms of its words, or the parent of an "unspecified site"
+    SEE_ALSO_ONLY = 6  # the words of a term with only a "see also"
 
 
 def _other_forms(titles: list[str]) -> list[str]:
@@ -123,58 +165,145 @@ def _other_forms(titles: list[str]) -> list[str]:
     return [" ".join(words) for words in itertools.product(*forms)]
 
 
+def build_index_words(entries: pl.DataFrame) -> pl.DataFrame:
+    """Columns words, replacement and kind: how to reword a query no Index term matches.
+
+    - "term": a term with no code that points to another one, both as term_key. "Cut" says
+      "see also Laceration", so "cut finger" can be looked up as "laceration finger".
+    - "form": a word and another form of it from one title. "Uterus, uteri, uterine" lets
+      "uterine pain" find "Pain, uterus".
+    """
+    references = IndexReferences(entries)
+    terms: dict[str, dict[str, None]] = {}
+    forms: dict[str, dict[str, None]] = {}
+    for titles, code, see, see_also in entries.select(
+        "titles", CODE_COLUMN, "see", "see_also"
+    ).iter_rows():
+        for title in titles:
+            words = [term_key(f) for f in word_forms(title)]
+            for word, other in itertools.permutations(words, 2):
+                if (
+                    word != other
+                    and abs(len(word) - len(other)) <= MAX_FORM_LENGTH_GAP
+                    and not {word, other} & AMBIGUOUS_FORMS
+                ):
+                    forms.setdefault(word, {})[other] = None
+        reference = see or see_also
+        # Deeper terms are mostly about one body site or cause, not a way to say a word.
+        if code or len(titles) > 2 or not references.leads_somewhere(reference):
+            continue
+        target = term_key(" ".join(reference_parts(reference)))
+        for first in {main_term_name(titles[0]), *word_forms(titles[0])}:
+            words = term_key(" ".join([first, *titles[1:]]))
+            if words != target and target not in GENERIC_TARGETS:
+                terms.setdefault(words, {})[target] = None
+    rows = [
+        (words, replacement, kind)
+        for kind, table in ((TERM_KIND, terms), (FORM_KIND, forms))
+        for words, replacements in sorted(table.items())
+        for replacement in replacements
+    ]
+    return pl.DataFrame(
+        rows,
+        schema={"words": pl.String, "replacement": pl.String, "kind": pl.String},
+        orient="row",
+    )
+
+
 def build_index_defaults(
-    index_xml: Path,
+    entries: pl.DataFrame,
     codes: pl.DataFrame,
     held_out: frozenset[str] | set[str] = frozenset(),
+    inclusion_terms: pl.DataFrame | None = None,
+    drugs: pl.DataFrame | None = None,
 ) -> pl.DataFrame:
-    """Columns key, ICD10-CM-CODE and term: one default code per unambiguous key."""
+    """Columns key, ICD10-CM-CODE and term: one default code per unambiguous key.
+
+    entries come from read_index_entries and read_neoplasm_entries, inclusion_terms from
+    read_tabular_inclusion_terms, drugs from read_drug_entries.
+    """
     descriptions = dict(zip(codes[CODE_COLUMN], codes["description"], strict=True))
     billable = sorted(descriptions)
-    entries = read_index_entries(index_xml)
-    references = IndexReferences(entries)
     held_out_keys = {term_key(t) for t in held_out}
 
-    # Four layers of keys, each filling only the gaps of the ones before it: the term's
-    # own words; those plus one nonessential modifier ("Infection, urinary (tract)" gives
-    # "infection tract urinary"); and other forms of its words, with and without a
-    # modifier, or its parent's words when it is the parent's "unspecified site"; and the
-    # own words of a term that has only a "see also", the Index's weakest pointer. A later
-    # layer never replaces or blocks a key of an earlier one.
-    layers: list[dict[str, dict[str, str]]] = [{}, {}, {}, {}]
+    layers: dict[Layer, dict[str, dict[str, str]]] = {layer: {} for layer in Layer}
 
-    def add(layer: int, text: str, code: str, label: str) -> None:
+    # "Hypertensive urgency" says "see Hypertension", but a code has that very name.
+    named = {term_key(text): code for code, text in descriptions.items()}
+
+    def add(layer: Layer, text: str, code: str, label: str) -> None:
         key = term_key(text)
+        if layer > Layer.INCLUSION_TERM and named.get(key, code) != code:
+            return
         if key and key not in held_out_keys:
             layers[layer].setdefault(key, {}).setdefault(code, label)
 
-    for term, code, see, see_also, lookup, titles, modifiers in entries.select(
-        "term", CODE_COLUMN, "see", "see_also", "lookup", "titles", "modifiers"
-    ).iter_rows():
+    if inclusion_terms is not None:
+        for term, raw in inclusion_terms.select("term", CODE_COLUMN).iter_rows():
+            # A note on a whole category doesn't say which of its codes is the default.
+            if raw not in descriptions and len(raw) == CATEGORY_LENGTH:
+                continue
+            default = _default_billable(raw, billable, descriptions)
+            if default and term.lower() not in held_out:
+                add(Layer.INCLUSION_TERM, term, default, term)
+
+    def add_entries(table: pl.DataFrame, layer: Layer | None = None) -> None:
+        references = IndexReferences(table)
+        for row in table.select(
+            "term", CODE_COLUMN, "see", "see_also", "lookup", "titles", "modifiers"
+        ).iter_rows():
+            add_entry(references, layer, *row)
+
+    def add_entry(
+        references: IndexReferences,
+        layer: Layer | None,
+        term: str,
+        code: str | None,
+        see: str | None,
+        see_also: str | None,
+        lookup: str,
+        titles: list[str],
+        modifiers: list[str],
+    ) -> None:
         if term.lower() in held_out:
-            continue
-        raw = code or references.code_for(see or see_also)
-        default = raw and _default_billable(raw, billable, descriptions)
+            return
+        target = code or references.code_for(
+            see or see_also or "", titles[-1] if len(titles) > 1 else ""
+        )
+        default = target and _default_billable(
+            target, billable, descriptions, titles[-1]
+        )
         if not default:
-            continue
-        if not code and not see:
-            add(3, term, default, term)
-            add(3, lookup, default, term)
-            continue
-        for text in (term, lookup):
-            add(0, text, default, term)
-            for modifier in modifiers:
-                add(1, f"{text} {modifier}", default, f"{term} ({modifier})")
+            return
+        own = layer or (
+            Layer.OWN_CODE if code else Layer.REFERENCE if see else Layer.SEE_ALSO_ONLY
+        )
+        if own is Layer.SEE_ALSO_ONLY:
+            for text in (term, lookup):
+                add(own, text, default, term)
+            return
+        # NEC ("not elsewhere classified") is a note to coders: "Poisoning, opioid NEC".
+        others = [NEC.sub("", t) for t in (term, lookup) if NEC.search(t)]
+        others += _other_forms(titles)
         if titles[-1].lower() in UNSPECIFIED_SUBTERMS:
-            add(2, lookup.removesuffix(titles[-1]), default, term)
-        for text in _other_forms(titles):
-            add(2, text, default, term)
-            for modifier in modifiers:
-                add(2, f"{text} {modifier}", default, f"{term} ({modifier})")
+            others.append(lookup.removesuffix(titles[-1]))
+        for texts, own_layer, modifier_layer in (
+            ([term, lookup], own, Layer.MODIFIER),
+            (others, Layer.WORD_FORM, Layer.WORD_FORM),
+        ):
+            for text in texts:
+                add(own_layer, text, default, term)
+                for modifier in modifiers:
+                    label = f"{term} ({modifier})"
+                    add(modifier_layer, f"{text} {modifier}", default, label)
+
+    add_entries(entries)
+    if drugs is not None:
+        add_entries(drugs, Layer.DRUG_TABLE)
 
     found: dict[str, dict[str, str]] = {}
-    for layer in layers:
-        for key, by_code in layer.items():
+    for layer in Layer:
+        for key, by_code in layers[layer].items():
             found.setdefault(key, by_code)
     rows = [
         (key, *next(iter(by_code.items())))
@@ -200,10 +329,26 @@ class DefaultFirstRetriever:
     SUFFIX = " (CDC Index default)"
 
     def __init__(
-        self, inner: Retriever, kb: KnowledgeBase, defaults: pl.DataFrame
+        self,
+        inner: Retriever,
+        kb: KnowledgeBase,
+        defaults: pl.DataFrame,
+        words: pl.DataFrame | None = None,
     ) -> None:
         self._inner = inner
+        self._terms: dict[frozenset[str], list[frozenset[str]]] = defaultdict(list)
+        self._forms: dict[str, list[str]] = defaultdict(list)
+        for said, replacement, kind in words.iter_rows() if words is not None else ():
+            if kind == TERM_KIND:
+                target = frozenset(replacement.split())
+                self._terms[frozenset(said.split())].append(target)
+            else:
+                self._forms[said].append(replacement)
         self._book = CodeBook(kb)
+        self._descriptions = {
+            frozenset(term_key(text).split())
+            for text in self._book.descriptions.values()
+        }
         self._defaults = {
             key: (code, term)
             for key, code, term in defaults.select(
@@ -220,10 +365,42 @@ class DefaultFirstRetriever:
         return self._inner.correct_query(query)
 
     def default_for(self, query: str) -> tuple[str, str] | None:
-        """The (code, Index term) that the query's words match, if any."""
-        return self._defaults.get(term_key(query)) or self._defaults.get(
-            term_key(self.correct_query(query))
-        )
+        """The (code, Index term) that the query's words match, if any.
+
+        Words are tried as typed, then corrected, then with a term the Index points
+        elsewhere swapped for its target ("cut finger" as "laceration finger"), then with
+        one word in another of its forms ("testicular" as "testis"). A query that is
+        a code's own description isn't reworded: the wrapped retriever finds it.
+        """
+        typed = frozenset(term_key(query).split())
+        corrected = frozenset(term_key(self.correct_query(query)).split())
+        tried = list(dict.fromkeys((typed, corrected)))
+        if not self._descriptions.isdisjoint(tried):
+            return self._match(tried)
+        tried += [new for words in tried for new in self._with_targets(words)]
+        tried += [new for words in tried for new in self._with_other_forms(words)]
+        return self._match(tried)
+
+    def _match(self, tried: list[frozenset[str]]) -> tuple[str, str] | None:
+        for words in tried:
+            found = self._defaults.get(" ".join(sorted(words)))
+            if found is not None:
+                return found
+        return None
+
+    def _with_targets(self, words: frozenset[str]) -> Iterator[frozenset[str]]:
+        for size in (2, 1):  # the longer term first: "benign tumor" before "tumor"
+            for said in itertools.combinations(sorted(words), size):
+                for target in self._terms.get(frozenset(said), ()):
+                    # A swap that only drops words loses what they said: "Urgency,
+                    # hypertensive" says "see Hypertension".
+                    if not target <= words:
+                        yield (words - frozenset(said)) | target
+
+    def _with_other_forms(self, words: frozenset[str]) -> Iterator[frozenset[str]]:
+        for word in sorted(words):
+            for other in self._forms.get(word, ()):
+                yield (words - {word}) | {other}
 
     def search(self, query: str, top_k: int = 5) -> list[SearchResult]:
         results = self._inner.search(query, top_k)

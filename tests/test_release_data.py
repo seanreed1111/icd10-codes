@@ -42,7 +42,13 @@ def test_every_test_v1_code_is_in_the_release(enriched: pl.DataFrame) -> None:
 
 
 def test_processed_tables_exist(settings: Settings) -> None:
-    for name in ("categories.csv", "sections.csv", "chapters.csv"):
+    for name in (
+        "categories.csv",
+        "sections.csv",
+        "chapters.csv",
+        "index-defaults.parquet",
+        "index-words.parquet",
+    ):
         assert (settings.processed_dir / name).is_file(), name
 
 

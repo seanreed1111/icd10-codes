@@ -22,13 +22,15 @@ from dataclasses import dataclass, field
 
 import polars as pl
 
-from icd10_codes.cdc_files import CODE_COLUMN, main_term_name
+from icd10_codes.cdc_files import CODE_COLUMN, NEOPLASM_BEHAVIORS, main_term_name
 
 # A reference can lead to another one: "Fracture, hip" > "Fracture, femur, neck" >
 # "Fracture, femur, upper end, neck". The limit only stops a loop.
 MAX_SEE_STEPS = 5
-_BY_SITE = re.compile(r",? by (site|type)\b[^,]*$")
+_BY_SITE = re.compile(r",? by (?:site|type)\b[^,]*(?=,|$)")
 _WORD_FORM_PREFIX = 3
+# Titles whose two words are forms of one another without sharing their first letters.
+_IRREGULAR_FORMS = ({"tear", "torn"}, {"tooth", "teeth"})
 
 
 def word_forms(title: str) -> list[str]:
@@ -36,17 +38,34 @@ def word_forms(title: str) -> list[str]:
 
     Only titles made of single words that start with the same three letters count: in
     "Ulcer, ulcerated" each word can stand for the title, but in "back, lower" they can't.
+    ("Tear, torn" and "tooth, teeth" count too.)
     Any other title is returned whole.
     """
     parts = [p.strip() for p in title.split(",") if p.strip()]
-    same_start = len({p[:_WORD_FORM_PREFIX].lower() for p in parts}) == 1
-    if len(parts) > 1 and same_start and all(" " not in p for p in parts):
+    lowered = {p.lower() for p in parts}
+    same_word = len({p[:_WORD_FORM_PREFIX] for p in lowered}) == 1
+    if lowered in _IRREGULAR_FORMS or (
+        len(parts) > 1 and same_word and all(" " not in p for p in parts)
+    ):
         return parts
     return [title]
 
 
 def _normal(text: str) -> str:
     return " ".join(text.lower().split())
+
+
+def reference_parts(reference: str) -> list[str]:
+    """A reference's parts, lower case, without "by site" and its like.
+
+    References name a neoplasm's behavior before or after its site ("Neoplasm, bone,
+    malignant"); it goes second here, as in read_neoplasm_entries.
+    """
+    parts = [p for p in _BY_SITE.sub("", _normal(reference)).split(", ") if p]
+    if parts[:1] == ["neoplasm"]:
+        behaviors = set(NEOPLASM_BEHAVIORS.values())
+        parts.sort(key=lambda p: (p != "neoplasm", p not in behaviors))
+    return parts
 
 
 @dataclass
@@ -95,10 +114,19 @@ class IndexReferences:
             for child in children:
                 yield from self._walk(child, parts[size:])
 
-    def code_for(self, reference: str) -> str | None:
-        """The code a reference ends at, billable or not; None when it leads nowhere."""
+    def code_for(self, reference: str, subterm: str = "") -> str | None:
+        """The code a reference ends at, billable or not; None when it leads nowhere.
+
+        subterm is what the referring term was about. When the target lists it too, that
+        is where a coder would go on to: "Pain, foot" says "see Pain, limb, lower", which
+        has a subterm "foot".
+        """
+        if subterm:
+            exact = self.code_for(f"{reference}, {subterm}")
+            if exact is not None:
+                return exact
         for _ in range(MAX_SEE_STEPS):
-            parts = [p for p in _BY_SITE.sub("", _normal(reference)).split(", ") if p]
+            parts = reference_parts(reference)
             if not parts:
                 return None
             found = list(self._walk(self._root, parts))
@@ -110,3 +138,8 @@ class IndexReferences:
                 return None
             reference = see
         return None
+
+    def leads_somewhere(self, reference: str) -> bool:
+        """Whether the Index has the term a reference names, with or without a code."""
+        parts = reference_parts(reference)
+        return bool(parts) and next(self._walk(self._root, parts), None) is not None
